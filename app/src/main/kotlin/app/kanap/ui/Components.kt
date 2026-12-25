@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import app.kanap.core.R as CoreR
@@ -502,11 +503,12 @@ fun CollectionGrid(
     sections: List<CollectionSection>,
     innerPadding: PaddingValues,
     onAction: (CollectionAction) -> Unit,
+    bottomSpace: Dp = 0.dp,
 ) {
     LazyVerticalGrid(
         columns = GridCellsAdaptiveWithMinColumns(minSize = 160.dp, minColumns = 2),
         modifier = Modifier.padding(innerPadding).fillMaxSize(),
-        contentPadding = PaddingValues(all = Space.S24),
+        contentPadding = PaddingValues(all = Space.S24) + PaddingValues(bottom = bottomSpace),
         horizontalArrangement = Arrangement.spacedBy(Space.S24),
         verticalArrangement = Arrangement.spacedBy(Space.S24),
     ) {

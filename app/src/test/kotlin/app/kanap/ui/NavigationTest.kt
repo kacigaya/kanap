@@ -1,0 +1,78 @@
+package app.kanap.ui
+
+import android.provider.Settings
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import app.kanap.KanapApp
+import app.kanap.core.R as CoreR
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class NavigationTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<KanapApp>()
+
+    @Before
+    fun setDeviceId() {
+        Settings.Secure.putString(app.contentResolver, Settings.Secure.ANDROID_ID, "test")
+    }
+
+    private fun open(offline: Boolean) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalOfflineMode provides offline) {
+                KanapTheme(dynamicColor = false) {
+                    KanapRoot(hasServers = true, hasCurrentServer = true, hasCurrentUser = true)
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+    }
+
+    private fun tab(title: Int) =
+        rule.onNode(hasContentDescription(app.getString(title)) and isSelectable())
+
+    private fun tap(title: Int) {
+        tab(title).performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+    }
+
+    @Test
+    fun tabOpensItsScreen() {
+        open(offline = false)
+        tab(CoreR.string.title_home).assertIsSelected()
+        tap(CoreR.string.title_requests)
+        tab(CoreR.string.title_requests).assertIsSelected()
+        rule.onNodeWithText(app.getString(CoreR.string.seerr_connect_title)).assertExists()
+    }
+
+    @Test
+    fun offlineShowsOnlyHomeAndDownloads() {
+        open(offline = true)
+        tab(CoreR.string.title_home).assertExists()
+        tab(CoreR.string.title_download).assertExists()
+        tab(CoreR.string.title_media).assertDoesNotExist()
+        tab(CoreR.string.title_requests).assertDoesNotExist()
+    }
+
+    @Test
+    fun searchHidesTheBar() {
+        open(offline = false)
+        tap(CoreR.string.title_media)
+        tap(CoreR.string.title_media)
+        tab(CoreR.string.title_home).assertDoesNotExist()
+    }
+}

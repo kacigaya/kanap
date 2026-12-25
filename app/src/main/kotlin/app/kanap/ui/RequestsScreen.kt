@@ -162,7 +162,12 @@ private fun RequestsScreenLayout(
                 scrollBehavior = scrollBehavior,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                snackbarHostState,
+                modifier = Modifier.padding(bottom = LocalBarSpace.current),
+            )
+        },
         contentWindowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
     ) { innerPadding ->
         if (state.session == null) {
@@ -205,7 +210,8 @@ private fun ConnectForm(
             modifier =
                 Modifier.widthIn(max = 480.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(Space.S24),
+                    .padding(Space.S24)
+                    .padding(bottom = LocalBarSpace.current),
             verticalArrangement = Arrangement.spacedBy(Space.S16),
         ) {
             Text(
@@ -293,7 +299,8 @@ private fun RequestsContent(
             LazyVerticalGrid(
                 columns = GridCellsAdaptiveWithMinColumns(minSize = 160.dp, minColumns = 2),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(all = Space.S24),
+                contentPadding =
+                    PaddingValues(all = Space.S24) + PaddingValues(bottom = LocalBarSpace.current),
                 horizontalArrangement = Arrangement.spacedBy(Space.S24),
                 verticalArrangement = Arrangement.spacedBy(Space.S24),
             ) {

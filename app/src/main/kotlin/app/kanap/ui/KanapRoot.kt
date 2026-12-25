@@ -2,11 +2,24 @@ package app.kanap.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
@@ -18,12 +31,19 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,6 +71,7 @@ import app.kanap.util.navigateOrReuse
 import app.kanap.util.resumedAction
 import app.kanap.viewmodel.PermissionAction
 import app.kanap.viewmodel.PermissionViewModel
+import app.kit.ui.FloatingNavBar
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -239,6 +260,19 @@ private fun MainNavigation(
             }
         }
 
+    val floatingBar =
+        customNavSuiteType == NavigationSuiteType.NavigationBar ||
+            customNavSuiteType == NavigationSuiteType.ShortNavigationBarCompact ||
+            customNavSuiteType == NavigationSuiteType.ShortNavigationBarMedium
+    val barSpace = if (floatingBar) floatingNavBarSpace() else 0.dp
+
+    val onTabClick: (TabBarItem) -> Unit = { item ->
+        if (item.route == MediaRoute && topLevelRoute == MediaRoute) {
+            scope.launch { searchBarState.animateToExpanded() }
+        }
+        navigator.navigate(item.route)
+    }
+
     val entryProvider = entryProvider {
         mainEntries(
             navigator = navigator,
@@ -258,13 +292,7 @@ private fun MainNavigation(
                 NavigationSuiteItem(
                     navigationSuiteType = customNavSuiteType,
                     selected = topLevelRoute == item.route,
-                    onClick = {
-                        if (item.route == MediaRoute && topLevelRoute == MediaRoute) {
-                            scope.launch { searchBarState.animateToExpanded() }
-                        }
-
-                        navigator.navigate(item.route)
-                    },
+                    onClick = { onTabClick(item) },
                     icon = {
                         Icon(
                             painter = painterResource(item.icon),
@@ -276,16 +304,79 @@ private fun MainNavigation(
                 )
             }
         },
-        navigationSuiteType = customNavSuiteType,
+        navigationSuiteType = if (floatingBar) NavigationSuiteType.None else customNavSuiteType,
         state = navigationSuiteScaffoldState,
     ) {
-        NavDisplay(
-            entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
-            onBack = { navigator.goBack() },
-            transitionSpec = { GLOBAL_TRANSITION_SPEC },
-            popTransitionSpec = { GLOBAL_TRANSITION_SPEC },
-            predictivePopTransitionSpec = { _ -> GLOBAL_TRANSITION_SPEC },
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalBarSpace provides barSpace) {
+                NavDisplay(
+                    entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
+                    onBack = { navigator.goBack() },
+                    transitionSpec = { GLOBAL_TRANSITION_SPEC },
+                    popTransitionSpec = { GLOBAL_TRANSITION_SPEC },
+                    predictivePopTransitionSpec = { _ -> GLOBAL_TRANSITION_SPEC },
+                )
+            }
+            if (floatingBar) {
+                KanapNavBar(
+                    items = navigationItems,
+                    selectedRoute = topLevelRoute,
+                    visible = showBottomBar,
+                    onSelect = onTabClick,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun floatingNavBarSpace(): Dp =
+    FloatingToolbarDefaults.ContainerSize +
+        FloatingToolbarDefaults.ScreenOffset +
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+@Composable
+internal fun KanapNavBar(
+    items: List<TabBarItem>,
+    selectedRoute: NavKey,
+    visible: Boolean,
+    onSelect: (TabBarItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val surface = MaterialTheme.colorScheme.surface
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = slideInVertically(spatial) { it } + fadeIn(effects),
+        exit = slideOutVertically(spatial) { it } + fadeOut(effects),
+    ) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(floatingNavBarSpace())
+                    .background(
+                        Brush.verticalGradient(
+                            0f to surface.copy(alpha = 0f),
+                            0.6f to surface.copy(alpha = 0.45f),
+                            1f to surface.copy(alpha = 0.75f),
+                        ),
+                    ),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            FloatingNavBar(
+                tabs =
+                    items.map { item ->
+                        Triple(item, stringResource(item.title)) {
+                            Icon(painterResource(item.icon), contentDescription = null)
+                        }
+                    },
+                selected = items.firstOrNull { it.route == selectedRoute },
+                onSelect = onSelect,
+            )
+        }
     }
 }
 

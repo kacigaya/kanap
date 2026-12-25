@@ -113,7 +113,7 @@ private fun MediaScreenLayout(
 
     val paddingStart = safePadding.start + Space.S24
     val paddingEnd = safePadding.end + Space.S24
-    val paddingBottom = safePadding.bottom + Space.S24
+    val paddingBottom = maxOf(safePadding.bottom, LocalBarSpace.current) + Space.S24
 
     val contentPaddingTop by
         animateDpAsState(

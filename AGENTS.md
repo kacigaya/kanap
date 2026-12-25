@@ -71,6 +71,7 @@ To record the screenshots again after an intended visual change, run `./gradlew 
 
 ## Design
 
+- The phone navigation bar is `FloatingNavBar` from kit. It covers the content, so each tab screen adds `LocalBarSpace` to its bottom padding. Wide screens keep the rail.
 - The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings rows and About use kit components. The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
 - `KanapBrand.kt` is generated. Regenerate it instead of editing it: `uv run kit/tools/gen_color_schemes.py "#FF6B4A" core/src/main/kotlin/app/kanap/KanapBrand.kt`, then run `./gradlew ktfmtFormat`. The colors in `colors.xml` come from the same seed.
 - `core/src/main/res/font/allo_variable.ttf` replaces the kit font of the same name in the APKs. It is kit's Allo with the `ROND` axis fixed at 50, which cuts it from 2.4 MB to 1 MB. Build it as Muzik's `AGENTS.md` says. Keep `licenses/Allo-OFL.txt`.

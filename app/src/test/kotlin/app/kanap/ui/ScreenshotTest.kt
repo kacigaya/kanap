@@ -1,8 +1,11 @@
 package app.kanap.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import app.kanap.core.R as CoreR
@@ -63,6 +66,12 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "+night") fun homeDark() = capture("home-dark") { Home() }
 
+    @Test fun navbarLight() = capture("navbar-light") { HomeWithNavBar() }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun navbarDark() = capture("navbar-dark") { HomeWithNavBar() }
+
     @Test fun movieLight() = capture("movie-light") { Movie() }
 
     @Test @Config(qualifiers = "+night") fun movieDark() = capture("movie-dark") { Movie() }
@@ -91,6 +100,20 @@ class ScreenshotTest {
                 ),
             onAction = {},
         )
+
+    @Composable
+    private fun HomeWithNavBar() {
+        Box {
+            Home()
+            KanapNavBar(
+                items = listOf(homeTab, mediaTab, requestsTab, downloadsTab),
+                selectedRoute = HomeRoute,
+                visible = true,
+                onSelect = {},
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
 
     @Composable
     private fun Movie() =

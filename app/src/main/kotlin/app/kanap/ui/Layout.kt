@@ -58,6 +58,8 @@ class GridCellsAdaptiveWithMinColumns(private val minSize: Dp, private val minCo
     }
 }
 
+val LocalBarSpace = compositionLocalOf { 0.dp }
+
 val LocalOfflineMode = compositionLocalOf<Boolean> { error("Offline mode not defined") }
 
 @Composable

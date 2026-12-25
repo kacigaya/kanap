@@ -88,7 +88,7 @@ The debug APKs are in `app/build/outputs/apk/debug/`, one for each processor typ
 <summary><b>Technical specifications</b></summary>
 
 - **Core platform**: Kotlin 2.5.0, AGP 9.5.3, JDK 21. Compile SDK 37.2, min SDK 29 (Android 10).
-- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3, and `NavigationSuiteScaffold`. Dynamic color (Material You) on Android 12+, brand colors from the seed `#FF6B4A` otherwise. The theme, the Allo typeface, and the settings and About components come from [kit](https://github.com/kacigaya/kit).
+- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3, a floating navigation bar on phones, and a rail on wide screens. Dynamic color (Material You) on Android 12+, brand colors from the seed `#FF6B4A` otherwise. The theme, the Allo typeface, and the settings and About components come from [kit](https://github.com/kacigaya/kit).
 - **Jellyfin**: the official [Jellyfin Kotlin SDK](https://github.com/jellyfin/jellyfin-sdk-kotlin).
 - **Seerr**: a small client over OkHttp and kotlinx.serialization.
 - **Playback**: Media3 ExoPlayer and libmpv.

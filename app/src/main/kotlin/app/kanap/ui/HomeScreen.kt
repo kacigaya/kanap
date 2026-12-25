@@ -143,7 +143,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     val paddingStart = safePadding.start + Space.S24
     val paddingTop = safePadding.top + Space.S8
     val paddingEnd = safePadding.end + Space.S24
-    val paddingBottom = safePadding.bottom + Space.S24
+    val paddingBottom = maxOf(safePadding.bottom, LocalBarSpace.current) + Space.S24
 
     val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
 
