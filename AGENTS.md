@@ -72,4 +72,11 @@ The only tests are the unit tests of the Seerr client: `./gradlew :data:testDebu
 - Room schema export directory is `data/schemas/` and the JSON files are committed. Changing `@Database` entities requires a migration and produces a new schema file — don't delete old ones.
 - Non-English `strings.xml` files come from upstream, which manages them with Weblate; don't hand-edit them. Root `lint.xml` ignores `MissingTranslation` for this reason.
 - `local.properties` (SDK path) is gitignored and required for builds.
-- Releases are published by the `Publish` GitHub workflow on `v*` tags via fastlane (`bundle exec fastlane publish`); it requires keystore/Play credentials that are not available locally.
+
+## Releases
+
+- A `v*` tag runs the `Publish` workflow. It checks that the tag matches `APP_NAME`, builds and signs the phone APKs, checks the certificate, and makes a draft GitHub release with the notes from `changelogs/<versionCode>.txt`. Publish the draft by hand.
+- Tag only a commit on `main` with a green `Build` run. `Format` runs only when Kotlin files change.
+- The Findroid tags in the clone use the same names, such as `v0.1.0`. Do not move them. Make the tag object with `git mktag`, then run `git push --no-follow-tags origin <tag object>:refs/tags/v<version>`.
+- The release key is a PKCS12 keystore (alias `kanap`, subject `CN=Kanap`, valid until 2056). The repository secrets `KANAP_KEYSTORE_BASE64`, `KANAP_KEYSTORE_PASSWORD`, `KANAP_KEY_ALIAS` and `KANAP_KEY_PASSWORD` hold it. The local copy and its password file are in `~/.config/kanap/`. If the key is lost, users must uninstall before they can update.
+- `fastlane publish` uploads to Google Play. No workflow uses it, and there are no Play credentials.
