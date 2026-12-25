@@ -1,0 +1,6 @@
+- Explore: trending and popular titles to request with Seerr
+- Home starts with Continue Watching and resumes in one tap
+- Play shows the time left or the next episode
+- Downloads shows progress and sizes
+- New navigation bar and larger titles
+- French has all texts
