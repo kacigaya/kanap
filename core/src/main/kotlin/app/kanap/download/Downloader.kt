@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Environment
 import android.os.StatFs
 import android.text.format.Formatter
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -45,7 +47,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import timber.log.Timber
+
+data class DownloadProgress(
+    val status: Int,
+    val downloadedBytes: Long = 0,
+    val totalBytes: Long = 0,
+) {
+    val fraction: Float
+        get() =
+            when {
+                status == DownloadManager.STATUS_SUCCESSFUL -> 1f
+                totalBytes > 0 -> downloadedBytes.toFloat() / totalBytes
+                else -> 0f
+            }
+}
 
 interface Downloader {
     suspend fun downloadItem(
@@ -58,7 +75,7 @@ interface Downloader {
 
     suspend fun deleteItem(item: KanapItem, source: KanapSource)
 
-    suspend fun getProgress(downloadId: Long?): Pair<Int, Int>
+    suspend fun getProgress(downloadId: Long?): DownloadProgress
 }
 
 class DownloaderImpl(
@@ -231,46 +248,22 @@ class DownloaderImpl(
         File(context.filesDir, "images/${item.id}").deleteRecursively()
     }
 
-    override suspend fun getProgress(downloadId: Long?): Pair<Int, Int> {
-        var downloadStatus = -1
-        var progress = -1
-        if (downloadId == null) {
-            return Pair(downloadStatus, progress)
-        }
-        val query = DownloadManager.Query().setFilterById(downloadId)
-        downloadManager.query(query).use { cursor ->
-            if (cursor.moveToFirst()) {
-                downloadStatus =
-                    cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                when (downloadStatus) {
-                    DownloadManager.STATUS_RUNNING -> {
-                        val totalBytes =
-                            cursor.getLong(
-                                cursor.getColumnIndexOrThrow(
-                                    DownloadManager.COLUMN_TOTAL_SIZE_BYTES,
-                                ),
-                            )
-                        if (totalBytes > 0) {
-                            val downloadedBytes =
-                                cursor.getLong(
-                                    cursor.getColumnIndexOrThrow(
-                                        DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR,
-                                    ),
-                                )
-                            progress = downloadedBytes.times(100).div(totalBytes).toInt()
-                        }
-                    }
-
-                    DownloadManager.STATUS_SUCCESSFUL -> {
-                        progress = 100
-                    }
+    override suspend fun getProgress(downloadId: Long?): DownloadProgress =
+        withContext(Dispatchers.IO) {
+            if (downloadId == null) return@withContext DownloadProgress(status = -1)
+            val query = DownloadManager.Query().setFilterById(downloadId)
+            downloadManager.query(query).use { cursor ->
+                if (!cursor.moveToFirst()) {
+                    return@withContext DownloadProgress(DownloadManager.STATUS_FAILED)
                 }
-            } else {
-                downloadStatus = DownloadManager.STATUS_FAILED
+                fun long(column: String) = cursor.getLong(cursor.getColumnIndexOrThrow(column))
+                DownloadProgress(
+                    status = long(DownloadManager.COLUMN_STATUS).toInt(),
+                    downloadedBytes = long(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR),
+                    totalBytes = long(DownloadManager.COLUMN_TOTAL_SIZE_BYTES),
+                )
             }
         }
-        return Pair(downloadStatus, progress)
-    }
 
     private suspend fun downloadExternalMediaStreams(
         item: KanapItem,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -77,6 +78,8 @@ import app.kanap.viewmodel.SettingsAction
 import app.kit.theme.Space
 import app.kit.ui.SettingsGroup
 import app.kit.ui.SettingsRow
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.add
 
 @Composable
 fun SettingsGroupCard(
@@ -239,6 +242,7 @@ private fun PreferenceRow(
         modifier = modifier,
         summary = summary,
         icon = preference.iconDrawableId?.let { painterResource(it) },
+        plainIcon = true,
         index = index,
         count = count,
         enabled = preference.enabled,
@@ -309,6 +313,7 @@ fun SettingsSwitchCard(
         modifier = modifier,
         summary = preference.descriptionStringRes?.let { stringResource(it) },
         icon = preference.iconDrawableId?.let { painterResource(it) },
+        plainIcon = true,
         index = index,
         count = count,
         enabled = preference.enabled,

@@ -1,9 +1,11 @@
 package app.kanap.viewmodel
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.kanap.core.R
+import app.kanap.data.SeerrDiscovery
 import app.kanap.data.SeerrError
 import app.kanap.data.SeerrException
 import app.kanap.data.SeerrMedia
@@ -11,6 +13,7 @@ import app.kanap.data.SeerrMediaType
 import app.kanap.data.SeerrRequest
 import app.kanap.data.SeerrSeason
 import app.kanap.data.SeerrSession
+import app.kanap.data.SeerrStatus
 import app.kanap.data.UiText
 import app.kanap.kanap
 import kotlinx.coroutines.CancellationException
@@ -21,62 +24,76 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-sealed interface RequestsAction {
-    data class OnConnectClick(val address: String) : RequestsAction
-
-    data object OnDisconnectClick : RequestsAction
-
-    data class Search(val query: String) : RequestsAction
-
-    data object OnLoadMoreClick : RequestsAction
-
-    data object OnRefresh : RequestsAction
-
-    data class OnMediaClick(val media: SeerrMedia) : RequestsAction
-
-    data class OnRequestClick(val media: SeerrMedia, val seasons: List<Int>) : RequestsAction
-
-    data object OnDialogDismiss : RequestsAction
+enum class ExploreList(@param:StringRes val title: Int, val discovery: SeerrDiscovery? = null) {
+    TRENDING(R.string.explore_trending, SeerrDiscovery.TRENDING),
+    REQUESTS(R.string.seerr_your_requests),
+    MOVIES(R.string.explore_popular_movies, SeerrDiscovery.MOVIES),
+    SHOWS(R.string.explore_popular_shows, SeerrDiscovery.SHOWS),
 }
 
-sealed interface RequestsEvent {
-    data class Requested(val title: String) : RequestsEvent
+sealed interface ExploreAction {
+    data class OnConnectClick(val address: String) : ExploreAction
+
+    data object OnDisconnectClick : ExploreAction
+
+    data class Search(val query: String) : ExploreAction
+
+    data object OnLoadMoreClick : ExploreAction
+
+    data class OnListClick(val list: ExploreList) : ExploreAction
+
+    data object OnBackClick : ExploreAction
+
+    data object OnRefresh : ExploreAction
+
+    data class OnMediaClick(val media: SeerrMedia) : ExploreAction
+
+    data class OnRequestClick(val media: SeerrMedia, val seasons: List<Int>) : ExploreAction
+
+    data object OnSheetDismiss : ExploreAction
 }
 
-data class RequestsState(
+sealed interface ExploreEvent {
+    data class Requested(val title: String) : ExploreEvent
+}
+
+data class ExploreState(
     val session: SeerrSession? = null,
     val address: String = "",
     val isLoading: Boolean = false,
     val requests: List<SeerrRequest>? = null,
+    val lists: Map<SeerrDiscovery, List<SeerrMedia>> = emptyMap(),
     val isSearching: Boolean = false,
     val results: List<SeerrMedia>? = null,
     val hasMoreResults: Boolean = false,
-    val dialog: RequestDialogState? = null,
+    val sheet: RequestSheetState? = null,
     val error: UiText? = null,
 )
 
-data class RequestDialogState(
+data class RequestSheetState(
     val media: SeerrMedia,
     val seasons: List<SeerrSeason>? = null,
     val isLoading: Boolean = false,
     val error: UiText? = null,
 )
 
-class RequestsViewModel(application: Application) : AndroidViewModel(application) {
+class ExploreViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = application.kanap.seerr
     private var session = repository.getSession()
     private var query = ""
+    private var list: SeerrDiscovery? = null
     private var page = 1
     private var searchJob: Job? = null
-    private var dialogJob: Job? = null
+    private var sheetJob: Job? = null
 
-    private val _state = MutableStateFlow(RequestsState(session = session))
+    private val _state = MutableStateFlow(ExploreState(session = session))
     val state = _state.asStateFlow()
 
-    private val eventsChannel = Channel<RequestsEvent>()
+    private val eventsChannel = Channel<ExploreEvent>()
     val events = eventsChannel.receiveAsFlow()
 
     fun load() {
@@ -85,19 +102,46 @@ class RequestsViewModel(application: Application) : AndroidViewModel(application
             viewModelScope.coroutineContext.cancelChildren()
             session = currentSession
             query = ""
-            _state.value = RequestsState(session = currentSession)
+            _state.value = ExploreState(session = currentSession)
         }
-        loadRequests()
+        loadLists()
     }
 
-    private fun loadRequests() {
-        val session = session ?: return
-        launchCatching(onError = { error -> copy(isLoading = false, error = error) }) {
-            _state.update { it.copy(isLoading = true, error = null) }
-            val requests = repository.getRequests(session)
-            _state.update { it.copy(session = session, isLoading = false, requests = requests) }
+    fun loadList(list: ExploreList) {
+        val discovery = list.discovery
+        if (discovery == null) {
+            loadRequests()
+        } else if (this.list != discovery) {
+            this.list = discovery
+            loadPage(1)
         }
     }
+
+    private fun loadLists() {
+        val session = session ?: return
+        val jobs =
+            SeerrDiscovery.entries.map { discovery ->
+                launchCatching(onError = { error -> copy(error = error) }) {
+                    val items =
+                        repository.discover(session, discovery, 1).items.distinctBy {
+                            it.type to it.id
+                        }
+                    _state.update { it.copy(lists = it.lists + (discovery to items)) }
+                }
+            } + loadRequests()
+        _state.update { it.copy(isLoading = true, error = null) }
+        viewModelScope.launch {
+            jobs.joinAll()
+            _state.update { it.copy(isLoading = false) }
+        }
+    }
+
+    private fun loadRequests(): Job =
+        launchCatching(onError = { error -> copy(error = error) }) {
+            val session = session ?: return@launchCatching
+            val requests = repository.getRequests(session)
+            _state.update { it.copy(session = session, requests = requests) }
+        }
 
     private fun connect(address: String) {
         launchCatching(onError = { error -> copy(isLoading = false, error = error) }) {
@@ -134,7 +178,10 @@ class RequestsViewModel(application: Application) : AndroidViewModel(application
         searchJob =
             launchCatching(onError = { error -> copy(isSearching = false, error = error) }) {
                 _state.update { it.copy(isSearching = true, error = null) }
-                val result = repository.search(session, query, newPage)
+                val discovery = list
+                val result =
+                    if (discovery == null) repository.search(session, query, newPage)
+                    else repository.discover(session, discovery, newPage)
                 page = newPage
                 _state.update { state ->
                     val previous = if (newPage == 1) emptyList() else state.results.orEmpty()
@@ -147,18 +194,18 @@ class RequestsViewModel(application: Application) : AndroidViewModel(application
             }
     }
 
-    private fun openDialog(media: SeerrMedia) {
+    private fun openSheet(media: SeerrMedia) {
         val session = session ?: return
-        dialogJob?.cancel()
-        _state.update { it.copy(dialog = RequestDialogState(media)) }
+        sheetJob?.cancel()
+        _state.update { it.copy(sheet = RequestSheetState(media)) }
         if (media.type != SeerrMediaType.TV) return
-        dialogJob =
+        sheetJob =
             launchCatching(
-                onError = { error -> copy(dialog = RequestDialogState(media, error = error)) },
+                onError = { error -> copy(sheet = RequestSheetState(media, error = error)) },
             ) {
-                _state.update { it.copy(dialog = RequestDialogState(media, isLoading = true)) }
+                _state.update { it.copy(sheet = RequestSheetState(media, isLoading = true)) }
                 val seasons = repository.getSeasons(session, media.id)
-                _state.update { it.copy(dialog = RequestDialogState(media, seasons)) }
+                _state.update { it.copy(sheet = RequestSheetState(media, seasons)) }
             }
     }
 
@@ -166,31 +213,31 @@ class RequestsViewModel(application: Application) : AndroidViewModel(application
         val session = session ?: return
         launchCatching(
             onError = { error ->
-                if (dialog?.media == media) {
-                    copy(dialog = dialog.copy(isLoading = false, error = error))
+                if (sheet?.media == media) {
+                    copy(sheet = sheet.copy(isLoading = false, error = error))
                 } else {
                     copy(error = error)
                 }
             },
         ) {
             _state.update {
-                it.copy(dialog = it.dialog?.copy(isLoading = true, error = null))
+                it.copy(sheet = it.sheet?.copy(isLoading = true, error = null))
             }
             val status = repository.request(session, media, seasons)
             _state.update { state ->
                 state.copy(
-                    dialog = state.dialog?.takeIf { it.media != media },
-                    results =
-                        state.results?.map { if (it == media) it.copy(status = status) else it },
+                    sheet = state.sheet?.takeIf { it.media != media },
+                    results = state.results?.withStatus(media, status),
+                    lists = state.lists.mapValues { it.value.withStatus(media, status) },
                 )
             }
             loadRequests()
-            eventsChannel.send(RequestsEvent.Requested(media.title))
+            eventsChannel.send(ExploreEvent.Requested(media.title))
         }
     }
 
     private fun launchCatching(
-        onError: RequestsState.(UiText) -> RequestsState,
+        onError: ExploreState.(UiText) -> ExploreState,
         block: suspend () -> Unit,
     ): Job = viewModelScope.launch {
         try {
@@ -207,7 +254,7 @@ class RequestsViewModel(application: Application) : AndroidViewModel(application
             ) {
                 repository.forgetSession(expiredSession)
                 session = null
-                _state.value = RequestsState(address = expiredSession.address, error = e.toUiText())
+                _state.value = ExploreState(address = expiredSession.address, error = e.toUiText())
             } else {
                 _state.update { it.onError(e.toUiText()) }
             }
@@ -232,22 +279,28 @@ class RequestsViewModel(application: Application) : AndroidViewModel(application
         return message?.let(UiText::DynamicString) ?: UiText.StringResource(resId)
     }
 
-    fun onAction(action: RequestsAction) {
+    fun onAction(action: ExploreAction) {
         when (action) {
-            is RequestsAction.OnConnectClick -> connect(action.address)
-            is RequestsAction.OnDisconnectClick -> disconnect()
-            is RequestsAction.Search -> search(action.query)
-            is RequestsAction.OnLoadMoreClick -> loadPage(page + 1)
-            is RequestsAction.OnRefresh -> {
-                loadRequests()
+            is ExploreAction.OnConnectClick -> connect(action.address)
+            is ExploreAction.OnDisconnectClick -> disconnect()
+            is ExploreAction.Search -> search(action.query)
+            is ExploreAction.OnLoadMoreClick -> loadPage(page + 1)
+            is ExploreAction.OnRefresh -> {
+                if (list == null) loadLists() else loadPage(1)
                 if (query.isNotBlank()) search(query)
             }
-            is RequestsAction.OnMediaClick -> openDialog(action.media)
-            is RequestsAction.OnRequestClick -> request(action.media, action.seasons)
-            is RequestsAction.OnDialogDismiss -> {
-                dialogJob?.cancel()
-                _state.update { it.copy(dialog = null) }
+            is ExploreAction.OnListClick,
+            is ExploreAction.OnBackClick -> Unit
+            is ExploreAction.OnMediaClick -> openSheet(action.media)
+            is ExploreAction.OnRequestClick -> request(action.media, action.seasons)
+            is ExploreAction.OnSheetDismiss -> {
+                sheetJob?.cancel()
+                _state.update { it.copy(sheet = null) }
             }
         }
     }
+}
+
+internal fun List<SeerrMedia>.withStatus(media: SeerrMedia, status: SeerrStatus) = map {
+    if (it.id == media.id && it.type == media.type) it.copy(status = status) else it
 }

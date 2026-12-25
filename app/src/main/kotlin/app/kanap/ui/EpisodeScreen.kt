@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -172,10 +173,10 @@ private fun EpisodeScreenLayout(
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(Space.S8))
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(Space.S8),
-                        verticalAlignment = Alignment.Bottom,
+                        itemVerticalAlignment = Alignment.Bottom,
                     ) {
                         episode.premiereDate?.let { premiereDate ->
                             Text(
@@ -183,14 +184,9 @@ private fun EpisodeScreenLayout(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
-                        Text(
-                            text =
-                                stringResource(
-                                    CoreR.string.runtime_minutes,
-                                    episode.runtimeTicks.div(600000000),
-                                ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        runtimeText(episode.runtimeTicks)?.let {
+                            Text(text = it, style = MaterialTheme.typography.bodyMedium)
+                        }
                         episode.communityRating?.let { communityRating ->
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Icon(
@@ -217,19 +213,18 @@ private fun EpisodeScreenLayout(
                         onPlayClick = { startFromBeginning ->
                             onAction(EpisodeAction.Play(startFromBeginning = startFromBeginning))
                         },
-                        onMarkAsPlayedClick = {
-                            when (episode.played) {
-                                true -> onAction(EpisodeAction.UnmarkAsPlayed)
-                                false -> onAction(EpisodeAction.MarkAsPlayed)
-                            }
+                        onPlayedChange = { played ->
+                            onAction(
+                                if (played) EpisodeAction.MarkAsPlayed
+                                else EpisodeAction.UnmarkAsPlayed,
+                            )
                         },
-                        onMarkAsFavoriteClick = {
-                            when (episode.favorite) {
-                                true -> onAction(EpisodeAction.UnmarkAsFavorite)
-                                false -> onAction(EpisodeAction.MarkAsFavorite)
-                            }
+                        onFavoriteChange = { favorite ->
+                            onAction(
+                                if (favorite) EpisodeAction.MarkAsFavorite
+                                else EpisodeAction.UnmarkAsFavorite,
+                            )
                         },
-                        onTrailerClick = {},
                         onDownloadClick = { storageIndex ->
                             onDownloaderAction(DownloaderAction.Download(episode, storageIndex))
                         },

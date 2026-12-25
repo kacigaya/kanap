@@ -64,7 +64,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 
 ## Seerr
 
-- Code: `data/Seerr.kt` and `viewmodel/RequestsViewModel.kt` in `core`, and `ui/RequestsScreen.kt` in `app`.
+- Code: `data/Seerr.kt` and `viewmodel/ExploreViewModel.kt` in `core`, and `ui/ExploreScreen.kt` in `app`. Explore shows the lists of `SeerrDiscovery` (`discover/trending`, `discover/movies`, `discover/tv`) and your requests.
 - The session (address, cookie, Seerr user id) is stored per Jellyfin user id in the app preferences. Removing the user or server removes it.
 - Sign-in uses Jellyfin Quick Connect and must stay a user action: it gives the server at that address a Jellyfin token, so never repeat it in the background.
 - Seerr answers 403 for a missing session, and also for quota, permission and blocklist errors. `SeerrClient` checks `auth/me` to tell them apart.
@@ -73,7 +73,9 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 ## Design
 
 - The phone navigation bar is `FloatingNavBar` from kit. It covers the content, so each tab screen adds `LocalBarSpace` to its bottom padding. Wide screens keep the rail.
-- The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings rows and About use kit components. The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
+- Use few containers: no filled cards behind rows, statuses, or seasons. The approved design of the main screens is `docs/mockups/ux-improvements/index.html`.
+- Show messages in `LocalSnackbar`, which `KanapRoot` places above the navigation bar.
+- The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings rows (with `plainIcon`) and About use kit components. `PageTopBar` draws the large page titles. The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
 - `KanapBrand.kt` is generated. Regenerate it instead of editing it: `uv run https://raw.githubusercontent.com/kacigaya/kit/v0.1.0/tools/gen_color_schemes.py "#FF6B4A" core/src/main/kotlin/app/kanap/KanapBrand.kt`, then run `./gradlew ktfmtFormat`. The colors in `colors.xml` come from the same seed.
 - `core/src/main/res/font/allo_variable.ttf` replaces the kit font of the same name in the APKs. It is kit's Allo with the `ROND` axis fixed at 50, which cuts it from 2.4 MB to 1 MB. Build it as Muzik's `AGENTS.md` says. Keep `licenses/Allo-OFL.txt`.
 - README images: `uv run tools/readme-art.py` writes `assets/readme/`. Run it after a change to their texts, the logo or the colors.

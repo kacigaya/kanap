@@ -18,6 +18,7 @@ import androidx.savedstate.compose.serialization.serializers.MutableStateSeriali
 import app.kanap.data.CollectionType
 import app.kanap.util.navigateOrReuse
 import app.kanap.util.truncateTo
+import app.kanap.viewmodel.ExploreList
 import kotlinx.serialization.Serializable
 
 @Serializable data object WelcomeRoute : NavKey
@@ -38,7 +39,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object MediaRoute : NavKey
 
-@Serializable data object RequestsRoute : NavKey
+@Serializable data object ExploreRoute : NavKey
+
+@Serializable data class ExploreListRoute(val list: ExploreList) : NavKey
 
 @Serializable data object DownloadsRoute : NavKey
 
