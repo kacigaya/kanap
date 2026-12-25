@@ -26,12 +26,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,8 +47,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -58,6 +59,7 @@ import app.kanap.data.KanapEpisode
 import app.kanap.data.KanapItem
 import app.kanap.data.KanapShow
 import app.kanap.data.UiText
+import app.kanap.download.DownloadProgress
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyMovie
 import app.kanap.viewmodel.ActiveDownload
@@ -67,6 +69,7 @@ import app.kanap.viewmodel.DownloadsState
 import app.kanap.viewmodel.DownloadsViewModel
 import app.kanap.viewmodel.ReadyDownload
 import app.kit.theme.Space
+import app.kit.ui.StatusMessage
 
 @Composable
 fun DownloadsScreen(
@@ -89,6 +92,7 @@ fun DownloadsScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DownloadsScreenLayout(state: DownloadsState, onAction: (DownloadsAction) -> Unit) {
     val context = LocalContext.current
@@ -119,12 +123,20 @@ internal fun DownloadsScreenLayout(state: DownloadsState, onAction: (DownloadsAc
         ) {
             if (!state.isLoading && state.active.isEmpty() && state.ready.isEmpty()) {
                 item(key = "empty") {
-                    Text(
-                        text =
+                    StatusMessage(
+                        title =
                             state.error?.localizedMessage
                                 ?: stringResource(CoreR.string.no_downloads),
-                        modifier = Modifier.padding(horizontal = Space.S24, vertical = Space.S16),
-                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(top = 80.dp),
+                        icon =
+                            painterResource(
+                                if (state.error == null) CoreR.drawable.ic_download
+                                else CoreR.drawable.ic_alert_circle,
+                            ),
+                        body =
+                            if (state.error == null) stringResource(CoreR.string.no_downloads_text)
+                            else null,
+                        iconShape = MaterialShapes.Cookie9Sided.toShape(),
                     )
                 }
             }
@@ -138,17 +150,9 @@ internal fun DownloadsScreenLayout(state: DownloadsState, onAction: (DownloadsAc
             }
             if (state.ready.isNotEmpty()) {
                 item(key = "ready") {
-                    Text(
-                        text = stringResource(CoreR.string.downloads_ready),
-                        modifier =
-                            Modifier.padding(
-                                    start = Space.S24,
-                                    top = Space.S16,
-                                    end = Space.S24,
-                                    bottom = Space.S8,
-                                )
-                                .semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge,
+                    SectionHeader(
+                        title = stringResource(CoreR.string.downloads_ready),
+                        modifier = Modifier.padding(horizontal = Space.S24).padding(top = Space.S8),
                     )
                 }
             }
@@ -224,7 +228,7 @@ private fun DownloadRow(
                 details()
             }
         }
-        IconButton(onClick = onActionClick) {
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onActionClick) {
             Icon(
                 painter = painterResource(actionIcon),
                 contentDescription = actionDescription,
@@ -242,9 +246,6 @@ private fun ActiveDownloadRow(
     onCancelClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val progress = download.progress
-    val failed = progress?.status == DownloadManager.STATUS_FAILED
     DownloadRow(
         item = download.item,
         onClick = onClick,
@@ -254,43 +255,51 @@ private fun ActiveDownloadRow(
         onActionClick = onCancelClick,
         modifier = modifier,
     ) {
-        if (!failed) {
-            val barModifier = Modifier.fillMaxWidth().padding(vertical = Space.S8)
-            if (progress == null || progress.totalBytes <= 0) {
-                LinearWavyProgressIndicator(modifier = barModifier)
-            } else {
-                val fraction by
-                    animateFloatAsState(
-                        targetValue = progress.fraction,
-                        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
-                        label = "download",
-                    )
-                LinearWavyProgressIndicator(progress = { fraction }, modifier = barModifier)
-            }
-        }
-        val status =
-            when {
-                failed -> stringResource(CoreR.string.download_failed)
-                progress?.status == DownloadManager.STATUS_PAUSED ->
-                    stringResource(CoreR.string.download_paused)
-                progress == null || progress.totalBytes <= 0 ->
-                    stringResource(CoreR.string.download_pending)
-                else ->
-                    stringResource(
-                        CoreR.string.download_progress,
-                        (progress.fraction * 100).toInt(),
-                        Formatter.formatShortFileSize(context, progress.downloadedBytes),
-                        Formatter.formatShortFileSize(context, progress.totalBytes),
-                    )
-            }
-        Text(
-            text = status,
-            color =
-                if (failed) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        DownloadStatus(download.progress)
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun DownloadStatus(progress: DownloadProgress?) {
+    val context = LocalContext.current
+    val failed = progress?.status == DownloadManager.STATUS_FAILED
+    if (!failed) {
+        val barModifier = Modifier.fillMaxWidth().padding(vertical = Space.S8)
+        if (progress == null || progress.totalBytes <= 0) {
+            LinearWavyProgressIndicator(modifier = barModifier)
+        } else {
+            val fraction by
+                animateFloatAsState(
+                    targetValue = progress.fraction,
+                    animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                    label = "download",
+                )
+            LinearWavyProgressIndicator(progress = { fraction }, modifier = barModifier)
+        }
+    }
+    val status =
+        when {
+            failed -> stringResource(CoreR.string.download_failed)
+            progress?.status == DownloadManager.STATUS_PAUSED ->
+                stringResource(CoreR.string.download_paused)
+            progress == null || progress.totalBytes <= 0 ->
+                stringResource(CoreR.string.download_pending)
+            else ->
+                stringResource(
+                    CoreR.string.download_progress,
+                    (progress.fraction * 100).toInt(),
+                    Formatter.formatShortFileSize(context, progress.downloadedBytes),
+                    Formatter.formatShortFileSize(context, progress.totalBytes),
+                )
+        }
+    Text(
+        text = status,
+        color =
+            if (failed) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Composable

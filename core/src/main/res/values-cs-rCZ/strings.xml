@@ -99,11 +99,9 @@
     <string name="offline_mode_go_online">Jdi online</string>
     <string name="select_audio_track">Vyberte zvukovou stopu</string>
     <string name="select_subtitle_track">Vyberte titulky</string>
-    <string name="select_playback_speed">Zvolte rychlost přehrávání</string>
     <string name="select_a_version">Vybrat verzi</string>
     <string name="player_controls_lock">Uzamkne přehrávač</string>
     <string name="player_controls_skip_back">Přeskočit zpět</string>
-    <string name="player_controls_play_pause">Přehrát pauza</string>
     <string name="player_controls_rewind">Přetočit</string>
     <string name="player_controls_skip_intro">Přeskočit úvod</string>
     <string name="player_controls_exit">Ukončit přehrávač</string>

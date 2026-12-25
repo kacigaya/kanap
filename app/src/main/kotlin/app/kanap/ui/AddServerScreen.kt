@@ -19,9 +19,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +38,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -107,7 +111,8 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
             Spacer(modifier = Modifier.height(32.dp))
             Text(
                 text = stringResource(CoreR.string.add_server),
-                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineMediumEmphasized,
             )
             Spacer(modifier = Modifier.height(16.dp))
             AnimatedVisibility(state.discoveredServers.isNotEmpty()) {
@@ -125,7 +130,7 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
+            TextField(
                 value = serverAddress,
                 leadingIcon = {
                     Icon(
@@ -147,16 +152,15 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
                 keyboardActions = KeyboardActions(onGo = { doConnect() }),
                 isError = state.error != null,
                 enabled = !state.isLoading,
-                supportingText = {
-                    if (state.error != null) {
-                        Text(
-                            text = state.error!!.joinToString { it.asString(context.resources) },
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                },
+                supportingText =
+                    state.error?.let { errors ->
+                        { Text(text = errors.joinToString { it.asString(context.resources) }) }
+                    },
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                shape = TextFieldDefaults.roundedShape,
+                colors = TextFieldDefaults.tonalColors(),
             )
+            Spacer(modifier = Modifier.height(16.dp))
             LoadingButton(
                 text = stringResource(CoreR.string.add_server_btn_connect),
                 onClick = { doConnect() },
@@ -165,6 +169,7 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
             )
         }
         IconButton(
+            shapes = IconButtonDefaults.shapes(),
             onClick = { onAction(AddServerAction.OnBackClick) },
             modifier = Modifier.padding(start = 8.dp),
         ) {

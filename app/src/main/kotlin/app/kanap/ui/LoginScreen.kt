@@ -3,16 +3,13 @@ package app.kanap.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -26,12 +23,14 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -54,6 +57,7 @@ import app.kanap.viewmodel.LoginAction
 import app.kanap.viewmodel.LoginEvent
 import app.kanap.viewmodel.LoginState
 import app.kanap.viewmodel.LoginViewModel
+import app.kit.theme.Space
 
 @Composable
 fun LoginScreen(
@@ -93,7 +97,7 @@ fun LoginScreen(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LoginScreenLayout(
+internal fun LoginScreenLayout(
     state: LoginState,
     onAction: (LoginAction) -> Unit,
     prefilledUsername: String? = null,
@@ -123,7 +127,8 @@ private fun LoginScreenLayout(
             Spacer(modifier = Modifier.height(32.dp))
             Text(
                 text = stringResource(CoreR.string.login),
-                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineMediumEmphasized,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -131,7 +136,7 @@ private fun LoginScreenLayout(
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(modifier = Modifier.height(24.dp))
-            OutlinedTextField(
+            TextField(
                 value = username,
                 leadingIcon = {
                     Icon(
@@ -147,9 +152,11 @@ private fun LoginScreenLayout(
                 isError = state.error != null,
                 enabled = !state.isLoading,
                 modifier = Modifier.fillMaxWidth(),
+                shape = TextFieldDefaults.roundedShape,
+                colors = TextFieldDefaults.tonalColors(),
             )
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedSecureTextField(
+            SecureTextField(
                 state = passwordState,
                 leadingIcon = {
                     Icon(
@@ -158,12 +165,19 @@ private fun LoginScreenLayout(
                     )
                 },
                 trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    IconButton(
+                        shapes = IconButtonDefaults.shapes(),
+                        onClick = { passwordVisible = !passwordVisible },
+                    ) {
                         Icon(
                             painter =
                                 if (passwordVisible) painterResource(CoreR.drawable.ic_eye_off)
                                 else painterResource(CoreR.drawable.ic_eye),
-                            contentDescription = null,
+                            contentDescription =
+                                stringResource(
+                                    if (passwordVisible) CoreR.string.hide_password
+                                    else CoreR.string.show_password,
+                                ),
                         )
                     }
                 },
@@ -180,16 +194,12 @@ private fun LoginScreenLayout(
                     else TextObfuscationMode.Hidden,
                 isError = state.error != null,
                 enabled = !state.isLoading,
-                supportingText = {
-                    if (state.error != null) {
-                        Text(
-                            text = state.error!!.asString(),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                },
+                supportingText = state.error?.let { { Text(text = it.asString()) } },
                 modifier = Modifier.fillMaxWidth(),
+                shape = TextFieldDefaults.roundedShape,
+                colors = TextFieldDefaults.tonalColors(),
             )
+            Spacer(modifier = Modifier.height(16.dp))
             LoadingButton(
                 text = stringResource(CoreR.string.login_btn_login),
                 onClick = { doLogin() },
@@ -213,26 +223,16 @@ private fun LoginScreenLayout(
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Box {
-                        if (state.quickConnectCode != null) {
-                            LoadingIndicator(
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier =
-                                    Modifier.size(24.dp)
-                                        .align(Alignment.CenterStart)
-                                        .offset(x = 8.dp),
-                            )
-                        }
+                    val code = state.quickConnectCode
+                    if (code != null) {
+                        QuickConnectCode(code)
+                    } else {
                         OutlinedButton(
                             shapes = ButtonDefaults.shapes(),
                             onClick = { onAction(LoginAction.OnQuickConnectClick) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(
-                                text =
-                                    if (state.quickConnectCode != null) state.quickConnectCode!!
-                                    else stringResource(CoreR.string.login_btn_quick_connect),
-                            )
+                            Text(text = stringResource(CoreR.string.login_btn_quick_connect))
                         }
                     }
                 }
@@ -243,17 +243,50 @@ private fun LoginScreenLayout(
             }
         }
         IconButton(
+            shapes = IconButtonDefaults.shapes(),
             onClick = { onAction(LoginAction.OnBackClick) },
             modifier = Modifier.padding(start = 8.dp),
         ) {
-            Icon(painter = painterResource(CoreR.drawable.ic_arrow_left), contentDescription = null)
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_arrow_left),
+                contentDescription = stringResource(CoreR.string.back),
+            )
         }
         IconButton(
+            shapes = IconButtonDefaults.shapes(),
             onClick = { onAction(LoginAction.OnChangeServerClick) },
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
         ) {
-            Icon(painter = painterResource(CoreR.drawable.ic_server), contentDescription = null)
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_server),
+                contentDescription = stringResource(CoreR.string.home_choose_server),
+            )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QuickConnectCode(code: String) {
+    Column(
+        modifier =
+            Modifier.fillMaxWidth().padding(vertical = Space.S16).semantics {
+                liveRegion = LiveRegionMode.Polite
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.S8),
+    ) {
+        Text(
+            text = code.chunked(3).joinToString(" "),
+            maxLines = 1,
+            style = MaterialTheme.typography.displayLargeEmphasized,
+        )
+        Text(
+            text = stringResource(CoreR.string.quick_connect_hint),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        LoadingIndicator()
     }
 }
 

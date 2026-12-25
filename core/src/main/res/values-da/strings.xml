@@ -102,9 +102,7 @@
     <string name="image_description_backdrop">%1$s baggrund</string>
     <string name="none">Ingen</string>
     <string name="select_audio_track">Vælg lyd spor</string>
-    <string name="player_controls_play_pause">Afspilnings pause</string>
     <string name="select_subtitle_track">Vælg undertekster</string>
-    <string name="select_playback_speed">Vælg afspilnings hastighed</string>
     <string name="select_a_version">Vælg en version</string>
     <string name="player_controls_picture_in_picture">Start billed i billed</string>
     <string name="player_controls_lock">Låser afspilleren</string>

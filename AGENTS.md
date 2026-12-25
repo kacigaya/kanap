@@ -74,9 +74,14 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 ## Design
 
 - The phone navigation bar is `FloatingNavBar` from kit. It covers the content, so each tab screen adds `LocalBarSpace` to its bottom padding. Wide screens keep the rail.
-- Use few containers: no filled cards behind rows, statuses, or seasons. The approved design of the main screens is `docs/mockups/ux-improvements/index.html`.
+- Use few containers: no filled cards behind rows, statuses, or seasons. The approved design is `docs/mockups/consistent-ui/index.html`, which replaces `docs/mockups/ux-improvements/index.html` where they differ.
 - Show messages in `LocalSnackbar`, which `KanapRoot` places above the navigation bar.
-- The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings rows (with `plainIcon`) and About use kit components. `PageTopBar` draws the large page titles. The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
+- The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings rows (with `plainIcon`) and About use kit components. `PageTopBar` draws the large page titles, and `CollapsingTopBar` the ones that shrink on scroll. `SectionHeader` draws every section title (`headlineSmallEmphasized`, because the emphasized title styles of kit are not bold). The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
+- `ItemTitle` shows the logo of a movie or show, and the bold title if there is no logo or it does not load. The logo URL of a season has the tag of the poster, so a missing logo is only known from the failed request.
+- The predictive back card comes from kit (`BackCard`). `withBackCard` in `KanapRoot.kt` adds it to both back stacks, and `NavigationState.depth` tells it that a pop happened.
+- `KanapSearchBar` is the search of My media and Explore. Its two scopes show only with a Seerr session. Each tab has its own `SearchBarState` in `KanapRoot`.
+- The player keeps `PlayerView` and `PlayerControlView` from media3, which own the visibility, the timeout and the gestures. The controls (`PlayerControls.kt`) and the sliders and options sheet (`PlayerOverlay.kt`) are Compose views in their layouts, always with the dark scheme.
+- Form inputs are filled `TextField`s with `TextFieldDefaults.roundedShape` and `tonalColors()`.
 - `KanapBrand.kt` is generated. Regenerate it instead of editing it: `uv run https://raw.githubusercontent.com/kacigaya/kit/v0.1.0/tools/gen_color_schemes.py "#FF6B4A" core/src/main/kotlin/app/kanap/KanapBrand.kt`, then run `./gradlew ktfmtFormat`. The colors in `colors.xml` come from the same seed.
 - `core/src/main/res/font/allo_variable.ttf` replaces the kit font of the same name in the APKs. It is kit's Allo with the `ROND` axis fixed at 50, which cuts it from 2.4 MB to 1 MB. Build it as Muzik's `AGENTS.md` says. Keep `licenses/Allo-OFL.txt`.
 - README images: `uv run tools/readme-art.py` writes `assets/readme/`. Run it after a change to their texts, the logo or the colors.

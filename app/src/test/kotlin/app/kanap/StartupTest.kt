@@ -2,6 +2,7 @@ package app.kanap
 
 import android.provider.Settings
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.kanap.core.R as CoreR
@@ -24,7 +25,10 @@ class StartupTest {
 
     @Test
     fun setupOpensAScreenWithItsOwnViewModel() {
-        rule.onNodeWithText(rule.activity.getString(CoreR.string.welcome)).assertExists()
+        val welcome = rule.activity.getString(CoreR.string.welcome)
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText(welcome).fetchSemanticsNodes().isNotEmpty()
+        }
         rule.mainClock.autoAdvance = false
         rule
             .onNodeWithText(rule.activity.getString(CoreR.string.welcome_btn_continue))

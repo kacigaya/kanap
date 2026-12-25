@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,7 +81,7 @@ fun SeasonScreen(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> Unit) {
+internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> Unit) {
     val safePadding = rememberSafePadding()
 
     val paddingStart = safePadding.start + Space.S24
@@ -117,18 +116,19 @@ private fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> U
                                         Modifier.width(120.dp).clip(MaterialTheme.shapes.small),
                                 )
                                 Spacer(Modifier.width(Space.S16))
-                                Column(modifier = Modifier) {
-                                    Text(
-                                        text = season.seriesName,
-                                        overflow = TextOverflow.Ellipsis,
-                                        maxLines = 1,
+                                Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
+                                    ItemTitle(
+                                        title = season.seriesName,
+                                        logo = season.images.showLogo,
+                                        maxWidth = 184.dp,
+                                        maxHeight = 64.dp,
                                         style = MaterialTheme.typography.bodyLarge,
                                     )
                                     Text(
                                         text = season.name,
                                         overflow = TextOverflow.Ellipsis,
                                         maxLines = 3,
-                                        style = MaterialTheme.typography.headlineMedium,
+                                        style = MaterialTheme.typography.headlineMediumEmphasized,
                                     )
                                 }
                             }
@@ -165,7 +165,7 @@ private fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> U
                     )
                 }
             }
-        } ?: run { LoadingIndicator(modifier = Modifier.align(Alignment.Center)) }
+        } ?: DetailsSkeleton()
 
         ItemTopBar(
             hasBackButton = true,

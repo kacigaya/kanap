@@ -97,6 +97,11 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
     val events = eventsChannel.receiveAsFlow()
 
     fun load() {
+        refreshSession()
+        loadLists()
+    }
+
+    fun refreshSession() {
         val currentSession = repository.getSession()
         if (currentSession != session) {
             viewModelScope.coroutineContext.cancelChildren()
@@ -104,7 +109,6 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
             query = ""
             _state.value = ExploreState(session = currentSession)
         }
-        loadLists()
     }
 
     fun loadList(list: ExploreList) {

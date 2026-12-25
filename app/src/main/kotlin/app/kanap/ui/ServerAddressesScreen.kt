@@ -22,11 +22,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -102,7 +104,10 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
             TopAppBar(
                 title = { Text(stringResource(CoreR.string.addresses)) },
                 navigationIcon = {
-                    IconButton(onClick = { onAction(ServerAddressesAction.OnBackClick) }) {
+                    IconButton(
+                        shapes = IconButtonDefaults.shapes(),
+                        onClick = { onAction(ServerAddressesAction.OnBackClick) },
+                    ) {
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_arrow_left),
                             contentDescription = null,
@@ -215,7 +220,7 @@ fun AddServerAddressDialog(onAdd: (address: String) -> Unit, onDismiss: () -> Un
             }
         },
     ) { contentPadding ->
-        OutlinedTextField(
+        TextField(
             value = textFieldValue,
             onValueChange = { textFieldValue = it },
             modifier =
@@ -224,6 +229,8 @@ fun AddServerAddressDialog(onAdd: (address: String) -> Unit, onDismiss: () -> Un
             keyboardOptions =
                 KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
             singleLine = true,
+            shape = TextFieldDefaults.roundedShape,
+            colors = TextFieldDefaults.tonalColors(),
         )
     }
 }

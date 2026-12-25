@@ -22,22 +22,28 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +69,7 @@ import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyMovie
 import app.kanap.viewmodel.CollectionAction
 import app.kit.theme.Space
+import app.kit.ui.StatusMessage
 import coil3.compose.AsyncImage
 
 @Composable
@@ -453,6 +460,34 @@ private fun ProgressBarPreview() {
     KanapTheme { ProgressBar(item = dummyMovie) }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ErrorMessage(
+    onRetryClick: () -> Unit,
+    onDetailsClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        StatusMessage(
+            title = stringResource(CoreR.string.load_error_title),
+            icon = painterResource(CoreR.drawable.ic_server_off),
+            body = stringResource(CoreR.string.load_error_text),
+            actionLabel = stringResource(CoreR.string.retry),
+            onAction = onRetryClick,
+            iconShape = MaterialShapes.Cookie9Sided.toShape(),
+        )
+        TextButton(onClick = onDetailsClick, shapes = ButtonDefaults.shapes()) {
+            Text(text = stringResource(CoreR.string.load_error_details))
+        }
+    }
+}
+
+@Composable
+@Preview(showBackground = true)
+private fun ErrorMessagePreview() {
+    KanapTheme { ErrorMessage(onRetryClick = {}, onDetailsClick = {}) }
+}
+
 @Composable
 fun ErrorCard(
     onShowStacktrace: () -> Unit,
@@ -480,13 +515,13 @@ fun ErrorCard(
                 text = stringResource(CoreR.string.error_loading_data),
                 modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
             )
-            IconButton(onClick = onShowStacktrace) {
+            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onShowStacktrace) {
                 Icon(
                     painter = painterResource(CoreR.drawable.ic_logs),
                     contentDescription = stringResource(CoreR.string.show_stacktrace),
                 )
             }
-            IconButton(onClick = onRetryClick) {
+            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onRetryClick) {
                 Icon(
                     painter = painterResource(CoreR.drawable.ic_rotate_ccw),
                     contentDescription = stringResource(CoreR.string.retry),
@@ -516,19 +551,8 @@ fun CollectionGrid(
         verticalArrangement = Arrangement.spacedBy(Space.S24),
     ) {
         sections.forEach { section ->
-            stickyHeader {
-                Card {
-                    Text(
-                        text = section.name.asString(),
-                        modifier =
-                            Modifier.padding(
-                                horizontal = Space.S16,
-                                vertical = Space.S16,
-                            ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
+            item(key = "header-${section.id}", span = { GridItemSpan(maxLineSpan) }) {
+                SectionHeader(title = section.name.asString())
             }
             items(items = section.items, key = { it.id }) { item ->
                 ItemCard(

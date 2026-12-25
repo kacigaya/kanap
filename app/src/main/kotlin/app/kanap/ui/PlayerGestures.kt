@@ -11,7 +11,6 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewPropertyAnimator
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
@@ -20,10 +19,8 @@ import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import androidx.core.view.isVisible
-import androidx.media3.common.Player
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import androidx.media3.ui.TimeBar
 import app.kanap.PlayerActivity
 import app.kanap.data.AppPreferences
 import app.kanap.isControlsLocked
@@ -46,6 +43,7 @@ class PlayerGestureHelper(
     private val activity: PlayerActivity,
     private val playerView: PlayerView,
     private val audioManager: AudioManager,
+    private val overlay: PlayerOverlayState,
 ) {
     /**
      * Tracks whether video content should fill the screen, cutting off unwanted content on the
@@ -341,30 +339,7 @@ class PlayerGestureHelper(
                         if (swipeGestureValueTrackerVolume == -1f)
                             swipeGestureValueTrackerVolume = currentVolume.toFloat()
 
-                        val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                        val change = ratioChange * maxVolume
-                        swipeGestureValueTrackerVolume =
-                            (swipeGestureValueTrackerVolume + change).coerceIn(
-                                0f,
-                                maxVolume.toFloat(),
-                            )
-
-                        audioManager.setStreamVolume(
-                            AudioManager.STREAM_MUSIC,
-                            swipeGestureValueTrackerVolume.toInt(),
-                            0,
-                        )
-
-                        activity.binding.gestureVolumeLayout.visibility = View.VISIBLE
-                        activity.binding.gestureVolumeProgressBar.max = maxVolume.times(100)
-                        activity.binding.gestureVolumeProgressBar.progress =
-                            swipeGestureValueTrackerVolume.times(100).toInt()
-                        val process =
-                            (swipeGestureValueTrackerVolume / maxVolume.toFloat())
-                                .times(100)
-                                .toInt()
-                        activity.binding.gestureVolumeText.text = "$process%"
-                        activity.binding.gestureVolumeImage.setImageLevel(process)
+                        changeVolume(swipeGestureValueTrackerVolume / maxVolume + ratioChange)
 
                         swipeGestureVolumeOpen = true
                     } else {
@@ -388,23 +363,7 @@ class PlayerGestureHelper(
                                         ) / 255
                                 }
                         }
-                        swipeGestureValueTrackerBrightness =
-                            (swipeGestureValueTrackerBrightness + ratioChange).coerceIn(
-                                brightnessRange,
-                            )
-                        val lp = window.attributes
-                        lp.screenBrightness = swipeGestureValueTrackerBrightness
-                        window.attributes = lp
-
-                        activity.binding.gestureBrightnessLayout.visibility = View.VISIBLE
-                        activity.binding.gestureBrightnessProgressBar.max =
-                            BRIGHTNESS_OVERRIDE_FULL.times(100).toInt()
-                        activity.binding.gestureBrightnessProgressBar.progress =
-                            lp.screenBrightness.times(100).toInt()
-                        val process =
-                            (lp.screenBrightness / BRIGHTNESS_OVERRIDE_FULL).times(100).toInt()
-                        activity.binding.gestureBrightnessText.text = "$process%"
-                        activity.binding.gestureBrightnessImage.setImageLevel(process)
+                        changeBrightness(swipeGestureValueTrackerBrightness + ratioChange)
 
                         swipeGestureBrightnessOpen = true
                     }
@@ -413,12 +372,57 @@ class PlayerGestureHelper(
             },
         )
 
+    private val maxVolume
+        get() = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+
+    private fun changeVolume(level: Float) {
+        swipeGestureValueTrackerVolume = level.coerceIn(0f, 1f) * maxVolume
+        audioManager.setStreamVolume(
+            AudioManager.STREAM_MUSIC,
+            swipeGestureValueTrackerVolume.toInt(),
+            0,
+        )
+        overlay.volume = level.coerceIn(0f, 1f)
+        overlay.isVolumeVisible = true
+    }
+
+    private fun changeBrightness(level: Float) {
+        swipeGestureValueTrackerBrightness =
+            level.coerceIn(BRIGHTNESS_OVERRIDE_OFF, BRIGHTNESS_OVERRIDE_FULL)
+        activity.window.attributes =
+            activity.window.attributes.apply {
+                screenBrightness = swipeGestureValueTrackerBrightness
+            }
+        overlay.brightness = swipeGestureValueTrackerBrightness
+        overlay.isBrightnessVisible = true
+    }
+
+    fun setVolume(level: Float) {
+        changeVolume(level)
+        hideVolumeLater()
+    }
+
+    fun setBrightness(level: Float) {
+        changeBrightness(level)
+        hideBrightnessLater()
+    }
+
+    private fun hideVolumeLater() {
+        playerView.removeCallbacks(hideGestureVolumeIndicatorOverlayAction)
+        playerView.postDelayed(hideGestureVolumeIndicatorOverlayAction, 1000)
+    }
+
+    private fun hideBrightnessLater() {
+        playerView.removeCallbacks(hideGestureBrightnessIndicatorOverlayAction)
+        playerView.postDelayed(hideGestureBrightnessIndicatorOverlayAction, 1000)
+    }
+
     private val hideGestureVolumeIndicatorOverlayAction = Runnable {
-        activity.binding.gestureVolumeLayout.visibility = View.GONE
+        overlay.isVolumeVisible = false
     }
 
     private val hideGestureBrightnessIndicatorOverlayAction = Runnable {
-        activity.binding.gestureBrightnessLayout.visibility = View.GONE
+        overlay.isBrightnessVisible = false
         if (appPreferences.getValue(appPreferences.playerGesturesBrightnessRemember)) {
             appPreferences.setValue(
                 appPreferences.playerBrightness,
@@ -471,19 +475,13 @@ class PlayerGestureHelper(
 
     private fun releaseAction(event: MotionEvent) {
         if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
-            activity.binding.gestureVolumeLayout.apply {
-                if (isVisible) {
-                    removeCallbacks(hideGestureVolumeIndicatorOverlayAction)
-                    postDelayed(hideGestureVolumeIndicatorOverlayAction, 1000)
-                    swipeGestureVolumeOpen = false
-                }
+            if (overlay.isVolumeVisible) {
+                hideVolumeLater()
+                swipeGestureVolumeOpen = false
             }
-            activity.binding.gestureBrightnessLayout.apply {
-                if (isVisible) {
-                    removeCallbacks(hideGestureBrightnessIndicatorOverlayAction)
-                    postDelayed(hideGestureBrightnessIndicatorOverlayAction, 1000)
-                    swipeGestureBrightnessOpen = false
-                }
+            if (overlay.isBrightnessVisible) {
+                hideBrightnessLater()
+                swipeGestureBrightnessOpen = false
             }
             activity.binding.progressScrubberLayout.apply {
                 if (isVisible) {
@@ -607,73 +605,5 @@ class PlayerGestureHelper(
             releaseAction(event)
             true
         }
-    }
-}
-
-class PreviewScrubListener(
-    private val scrubbingPreview: ImageView,
-    private val timeBarView: View,
-    private val player: Player,
-) : TimeBar.OnScrubListener {
-    var currentTrickplay: Trickplay? = null
-    private val roundedCorners = RoundedCornersTransformation(10f)
-    private var currentBitMap: Bitmap? = null
-
-    override fun onScrubStart(timeBar: TimeBar, position: Long) {
-        Timber.d("Scrubbing started at $position")
-
-        if (currentTrickplay == null) {
-            return
-        }
-
-        scrubbingPreview.visibility = View.VISIBLE
-        onScrubMove(timeBar, position)
-    }
-
-    override fun onScrubMove(timeBar: TimeBar, position: Long) {
-        Timber.d("Scrubbing to $position")
-
-        try {
-            val trickplay = currentTrickplay ?: return
-            val image = trickplay.images[position.div(trickplay.interval).toInt()]
-
-            val parent = scrubbingPreview.parent as ViewGroup
-
-            val offset = position.toFloat() / player.duration
-            val minX = scrubbingPreview.left
-            val maxX = parent.width - parent.paddingRight
-
-            val startX =
-                timeBarView.left + (timeBarView.right - timeBarView.left) * offset -
-                    scrubbingPreview.width / 2
-            val endX = startX + scrubbingPreview.width
-
-            val layoutX =
-                when {
-                    startX >= minX && endX <= maxX -> startX
-                    startX < minX -> minX
-                    else -> maxX - scrubbingPreview.width
-                }.toFloat()
-
-            scrubbingPreview.x = layoutX
-
-            if (currentBitMap != image) {
-                scrubbingPreview.load(image) {
-                    coroutineContext(Dispatchers.Main.immediate)
-                    crossfade(false)
-                    transformations(roundedCorners)
-                }
-                currentBitMap = image
-            }
-        } catch (e: Exception) {
-            scrubbingPreview.visibility = View.GONE
-            Timber.e(e)
-        }
-    }
-
-    override fun onScrubStop(timeBar: TimeBar, position: Long, canceled: Boolean) {
-        Timber.d("Scrubbing stopped at $position")
-
-        scrubbingPreview.visibility = View.GONE
     }
 }
