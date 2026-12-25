@@ -6,29 +6,15 @@ platform :android do
     gradle(task: "clean")
 
     gradle(
-      task: "app:phone:assemble",
-      flavor: "libre",
+      task: "app:assemble",
       build_type: "release",
-      print_command: false,
-      properties: {
-        "android.injected.signing.store.file" => ENV["KANAP_KEYSTORE"],
-        "android.injected.signing.store.password" => ENV["KANAP_KEYSTORE_PASSWORD"],
-        "android.injected.signing.key.alias" => ENV["KANAP_KEY_ALIAS"],
-        "android.injected.signing.key.password" => ENV["KANAP_KEY_PASSWORD"],
-      }
+      print_command: false
     )
 
     gradle(
-      task: "app:phone:bundle",
-      flavor: "libre",
+      task: "app:bundle",
       build_type: "release",
-      print_command: false,
-      properties: {
-        "android.injected.signing.store.file" => ENV["KANAP_KEYSTORE"],
-        "android.injected.signing.store.password" => ENV["KANAP_KEYSTORE_PASSWORD"],
-        "android.injected.signing.key.alias" => ENV["KANAP_KEY_ALIAS"],
-        "android.injected.signing.key.password" => ENV["KANAP_KEY_PASSWORD"],
-      }
+      print_command: false
     )
 
     upload_to_play_store(
