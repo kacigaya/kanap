@@ -47,6 +47,7 @@ class NavigationTest {
 
     private fun tap(title: Int) {
         tab(title).performClick()
+        rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_000)
     }
 
