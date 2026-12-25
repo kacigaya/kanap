@@ -55,8 +55,8 @@ class NavigationTest {
     fun tabOpensItsScreen() {
         open(offline = false)
         tab(CoreR.string.title_home).assertIsSelected()
-        tap(CoreR.string.title_requests)
-        tab(CoreR.string.title_requests).assertIsSelected()
+        tap(CoreR.string.title_explore)
+        tab(CoreR.string.title_explore).assertIsSelected()
         rule.onNodeWithText(app.getString(CoreR.string.seerr_connect_title)).assertExists()
     }
 
@@ -66,7 +66,7 @@ class NavigationTest {
         tab(CoreR.string.title_home).assertExists()
         tab(CoreR.string.title_download).assertExists()
         tab(CoreR.string.title_media).assertDoesNotExist()
-        tab(CoreR.string.title_requests).assertDoesNotExist()
+        tab(CoreR.string.title_explore).assertDoesNotExist()
     }
 
     @Test

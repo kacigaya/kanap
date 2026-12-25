@@ -2,6 +2,7 @@ package app.kanap
 
 import android.app.AppOpsManager
 import android.app.PictureInPictureParams
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -39,6 +40,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
+import app.kanap.data.KanapEpisode
+import app.kanap.data.KanapItem
 import app.kanap.databinding.ActivityPlayerBinding
 import app.kanap.ui.PlayerGestureHelper
 import app.kanap.ui.PreviewScrubListener
@@ -49,9 +52,19 @@ import app.kanap.viewmodel.PlayerViewModel
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jellyfin.sdk.model.api.BaseItemKind
 import timber.log.Timber
 
 var isControlsLocked: Boolean = false
+
+fun Context.startPlayer(item: KanapItem) {
+    val kind = if (item is KanapEpisode) BaseItemKind.EPISODE else BaseItemKind.MOVIE
+    startActivity(
+        Intent(this, PlayerActivity::class.java)
+            .putExtra("itemId", item.id.toString())
+            .putExtra("itemKind", kind.serialName),
+    )
+}
 
 class PlayerActivity : BasePlayerActivity() {
 

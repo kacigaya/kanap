@@ -1,13 +1,14 @@
 package app.kanap.ui
 
 import android.app.DownloadManager
+import android.text.format.Formatter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,47 +18,55 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
-import app.kanap.data.CollectionSection
+import app.kanap.data.KanapEpisode
 import app.kanap.data.KanapItem
+import app.kanap.data.KanapShow
 import app.kanap.data.UiText
-import app.kanap.preview.dummyMovies
-import app.kanap.viewmodel.CollectionAction
-import app.kanap.viewmodel.CollectionState
+import app.kanap.preview.dummyEpisode
+import app.kanap.preview.dummyMovie
+import app.kanap.viewmodel.ActiveDownload
 import app.kanap.viewmodel.DownloaderState
+import app.kanap.viewmodel.DownloadsAction
+import app.kanap.viewmodel.DownloadsState
 import app.kanap.viewmodel.DownloadsViewModel
+import app.kanap.viewmodel.ReadyDownload
 import app.kit.theme.Space
-import kotlin.math.roundToInt
 
 @Composable
 fun DownloadsScreen(
@@ -66,53 +75,257 @@ fun DownloadsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadItems() }
+    LifecycleStartEffect(viewModel) {
+        viewModel.start()
+        onStopOrDispose { viewModel.stop() }
+    }
 
     DownloadsScreenLayout(
         state = state,
         onAction = { action ->
-            when (action) {
-                is CollectionAction.OnItemClick -> onItemClick(action.item)
-                is CollectionAction.OnBackClick -> Unit
-            }
+            if (action is DownloadsAction.OnItemClick) onItemClick(action.item)
+            viewModel.onAction(action)
         },
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DownloadsScreenLayout(state: CollectionState, onAction: (CollectionAction) -> Unit) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+internal fun DownloadsScreenLayout(state: DownloadsState, onAction: (DownloadsAction) -> Unit) {
+    val context = LocalContext.current
+    var cancelItem by remember { mutableStateOf<KanapItem?>(null) }
+    var deleteDownload by remember { mutableStateOf<ReadyDownload?>(null) }
 
     Scaffold(
-        modifier =
-            Modifier.fillMaxSize()
-                .recalculateWindowInsets()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize().recalculateWindowInsets(),
         topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(CoreR.string.title_download)) },
-                windowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
-                scrollBehavior = scrollBehavior,
+            PageTopBar(
+                title = stringResource(CoreR.string.title_download),
+                details =
+                    state.readyBytes
+                        .takeIf { it > 0 }
+                        ?.let {
+                            stringResource(
+                                CoreR.string.downloads_total,
+                                Formatter.formatShortFileSize(context, it),
+                            )
+                        },
             )
         },
         contentWindowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (state.sections.isEmpty()) {
-                Text(
-                    text = stringResource(CoreR.string.no_downloads),
-                    modifier = Modifier.align(Alignment.Center),
-                    style = MaterialTheme.typography.bodyMedium,
+        LazyColumn(
+            modifier = Modifier.padding(innerPadding).fillMaxSize(),
+            contentPadding = PaddingValues(bottom = Space.S24 + LocalBarSpace.current),
+        ) {
+            if (!state.isLoading && state.active.isEmpty() && state.ready.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        text =
+                            state.error?.localizedMessage
+                                ?: stringResource(CoreR.string.no_downloads),
+                        modifier = Modifier.padding(horizontal = Space.S24, vertical = Space.S16),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            items(state.active, key = { "active-${it.item.id}" }) { download ->
+                ActiveDownloadRow(
+                    download = download,
+                    onClick = { onAction(DownloadsAction.OnItemClick(download.item)) },
+                    onCancelClick = { cancelItem = download.item },
+                    modifier = Modifier.animateItem(),
+                )
+            }
+            if (state.ready.isNotEmpty()) {
+                item(key = "ready") {
+                    Text(
+                        text = stringResource(CoreR.string.downloads_ready),
+                        modifier =
+                            Modifier.padding(
+                                    start = Space.S24,
+                                    top = Space.S16,
+                                    end = Space.S24,
+                                    bottom = Space.S8,
+                                )
+                                .semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+            }
+            items(state.ready, key = { "ready-${it.item.id}" }) { download ->
+                ReadyDownloadRow(
+                    download = download,
+                    onClick = { onAction(DownloadsAction.OnItemClick(download.item)) },
+                    onDeleteClick = { deleteDownload = download },
+                    modifier = Modifier.animateItem(),
                 )
             }
         }
+    }
 
-        CollectionGrid(
-            sections = state.sections,
-            innerPadding = innerPadding,
-            onAction = onAction,
-            bottomSpace = LocalBarSpace.current,
+    cancelItem?.let { item ->
+        CancelDownloadDialog(
+            onCancel = {
+                cancelItem = null
+                onAction(DownloadsAction.OnCancelClick(item))
+            },
+            onDismiss = { cancelItem = null },
+        )
+    }
+    deleteDownload?.let { download ->
+        DeleteDownloadDialog(
+            onDelete = {
+                deleteDownload = null
+                onAction(DownloadsAction.OnDeleteClick(download))
+            },
+            onDismiss = { deleteDownload = null },
+        )
+    }
+}
+
+@Composable
+private fun itemTitle(item: KanapItem): String =
+    if (item is KanapEpisode) "${item.seriesName} · ${item.number}" else item.name
+
+@Composable
+private fun DownloadRow(
+    item: KanapItem,
+    onClick: () -> Unit,
+    actionIcon: Int,
+    actionDescription: String,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    details: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(end = Space.S12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier =
+                Modifier.weight(1f)
+                    .clickable(onClick = onClick)
+                    .padding(start = Space.S24, top = Space.S8, bottom = Space.S8),
+            horizontalArrangement = Arrangement.spacedBy(Space.S12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ItemPoster(
+                item = item,
+                direction = Direction.VERTICAL,
+                modifier = Modifier.width(56.dp).clip(MaterialTheme.shapes.small),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = itemTitle(item),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                details()
+            }
+        }
+        IconButton(onClick = onActionClick) {
+            Icon(
+                painter = painterResource(actionIcon),
+                contentDescription = actionDescription,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ActiveDownloadRow(
+    download: ActiveDownload,
+    onClick: () -> Unit,
+    onCancelClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val progress = download.progress
+    val failed = progress?.status == DownloadManager.STATUS_FAILED
+    DownloadRow(
+        item = download.item,
+        onClick = onClick,
+        actionIcon = CoreR.drawable.ic_x,
+        actionDescription =
+            stringResource(CoreR.string.download_cancel_item, itemTitle(download.item)),
+        onActionClick = onCancelClick,
+        modifier = modifier,
+    ) {
+        if (!failed) {
+            val barModifier = Modifier.fillMaxWidth().padding(vertical = Space.S8)
+            if (progress == null || progress.totalBytes <= 0) {
+                LinearWavyProgressIndicator(modifier = barModifier)
+            } else {
+                val fraction by
+                    animateFloatAsState(
+                        targetValue = progress.fraction,
+                        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                        label = "download",
+                    )
+                LinearWavyProgressIndicator(progress = { fraction }, modifier = barModifier)
+            }
+        }
+        val status =
+            when {
+                failed -> stringResource(CoreR.string.download_failed)
+                progress?.status == DownloadManager.STATUS_PAUSED ->
+                    stringResource(CoreR.string.download_paused)
+                progress == null || progress.totalBytes <= 0 ->
+                    stringResource(CoreR.string.download_pending)
+                else ->
+                    stringResource(
+                        CoreR.string.download_progress,
+                        (progress.fraction * 100).toInt(),
+                        Formatter.formatShortFileSize(context, progress.downloadedBytes),
+                        Formatter.formatShortFileSize(context, progress.totalBytes),
+                    )
+            }
+        Text(
+            text = status,
+            color =
+                if (failed) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun ReadyDownloadRow(
+    download: ReadyDownload,
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val item = download.item
+    val context = LocalContext.current
+    val length =
+        if (item is KanapShow) {
+            pluralStringResource(
+                CoreR.plurals.episode_count,
+                download.files.size,
+                download.files.size,
+            )
+        } else {
+            runtimeText(item.runtimeTicks)
+        }
+    DownloadRow(
+        item = item,
+        onClick = onClick,
+        actionIcon = CoreR.drawable.ic_trash,
+        actionDescription = stringResource(CoreR.string.download_delete_item, itemTitle(item)),
+        onActionClick = onDeleteClick,
+        modifier = modifier,
+    ) {
+        Text(
+            text =
+                listOfNotNull(length, Formatter.formatShortFileSize(context, download.bytes))
+                    .joinToString(" · "),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -123,169 +336,50 @@ private fun DownloadsScreenLayoutPreview() {
     KanapTheme {
         DownloadsScreenLayout(
             state =
-                CollectionState(
-                    sections =
-                        listOf(
-                            CollectionSection(
-                                id = 0,
-                                name = UiText.StringResource(CoreR.string.movies_label),
-                                items = dummyMovies,
-                            ),
-                        ),
+                DownloadsState(
+                    isLoading = false,
+                    active = listOf(ActiveDownload(dummyEpisode)),
+                    ready = listOf(ReadyDownload(dummyMovie, listOf(dummyMovie))),
                 ),
             onAction = {},
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun DownloaderCard(state: DownloaderState, onCancelClick: () -> Unit, onRetryClick: () -> Unit) {
-    val animatedProgress by
-        animateFloatAsState(
-            targetValue = state.progress,
-            animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+fun DownloadError(
+    state: DownloaderState,
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(top = Space.S8),
+        horizontalArrangement = Arrangement.spacedBy(Space.S12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = state.errorText?.asString() ?: stringResource(CoreR.string.download_failed),
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
         )
-
-    val textColor =
-        when (state.status) {
-            DownloadManager.STATUS_PAUSED -> Color.Yellow
-            DownloadManager.STATUS_FAILED -> MaterialTheme.colorScheme.error
-            else -> MaterialTheme.colorScheme.onSurface
-        }
-
-    val statusText =
-        when (state.status) {
-            DownloadManager.STATUS_PENDING -> stringResource(CoreR.string.download_pending)
-            DownloadManager.STATUS_PAUSED -> stringResource(CoreR.string.download_paused)
-            DownloadManager.STATUS_FAILED -> stringResource(CoreR.string.download_failed)
-            else -> stringResource(CoreR.string.download_downloading)
-        }
-
-    val progressIndicatorColor =
-        when (state.status) {
-            DownloadManager.STATUS_PAUSED -> Color.Yellow
-            DownloadManager.STATUS_SUCCESSFUL -> Color.Green
-            DownloadManager.STATUS_FAILED -> MaterialTheme.colorScheme.error
-            else -> ProgressIndicatorDefaults.linearColor
-        }
-
-    val progressTrackColor =
-        when (state.status) {
-            DownloadManager.STATUS_FAILED -> MaterialTheme.colorScheme.errorContainer
-            else -> ProgressIndicatorDefaults.linearTrackColor
-        }
-
-    OutlinedCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(Space.S16),
-            horizontalArrangement = Arrangement.spacedBy(Space.S16),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = statusText,
-                        color = textColor,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = animatedProgress.times(100).roundToInt().toString() + "%",
-                        color = textColor,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-                Spacer(Modifier.height(Space.S8))
-                when (state.status) {
-                    DownloadManager.STATUS_PENDING -> {
-                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                    else -> {
-                        LinearWavyProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = progressIndicatorColor,
-                            trackColor = progressTrackColor,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(Space.S8))
-                if (state.errorText != null) {
-                    Text(
-                        text = state.errorText!!.asString(),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                when (state.status) {
-                    DownloadManager.STATUS_PENDING,
-                    DownloadManager.STATUS_RUNNING -> {
-                        FilledTonalIconButton(
-                            shapes = IconButtonDefaults.shapes(),
-                            onClick = onCancelClick,
-                        ) {
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_x),
-                                contentDescription = null,
-                            )
-                        }
-                    }
-                    DownloadManager.STATUS_FAILED -> {
-                        FilledTonalIconButton(
-                            shapes = IconButtonDefaults.shapes(),
-                            onClick = onRetryClick,
-                        ) {
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_rotate_ccw),
-                                contentDescription = null,
-                            )
-                        }
-                    }
-                }
-            }
+        TextButton(onClick = onRetryClick, shapes = ButtonDefaults.shapes()) {
+            Text(stringResource(CoreR.string.retry))
         }
     }
 }
 
 @Composable
 @Preview
-private fun DownloaderCardPendingPreview() {
+private fun DownloadErrorPreview() {
     KanapTheme {
-        DownloaderCard(
-            state = DownloaderState(status = DownloadManager.STATUS_PENDING),
-            onCancelClick = {},
-            onRetryClick = {},
-        )
-    }
-}
-
-@Composable
-@Preview
-private fun DownloaderCardDownloadingPreview() {
-    KanapTheme {
-        DownloaderCard(
-            state = DownloaderState(status = DownloadManager.STATUS_RUNNING, progress = 0.5f),
-            onCancelClick = {},
-            onRetryClick = {},
-        )
-    }
-}
-
-@Composable
-@Preview
-private fun DownloaderCardFailedPreview() {
-    KanapTheme {
-        DownloaderCard(
+        DownloadError(
             state =
                 DownloaderState(
                     status = DownloadManager.STATUS_FAILED,
-                    progress = 0.5f,
                     errorText = UiText.DynamicString("Not enough storage space"),
                 ),
-            onCancelClick = {},
             onRetryClick = {},
         )
     }

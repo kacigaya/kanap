@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.core.graphics.toColorInt
@@ -49,6 +49,7 @@ import app.kanap.viewmodel.MovieState
 import app.kanap.viewmodel.MovieViewModel
 import app.kit.theme.Space
 import java.util.UUID
+import kotlinx.coroutines.flow.update
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 @Composable
@@ -165,10 +166,10 @@ internal fun MovieScreenLayout(
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(Space.S8))
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(Space.S8),
-                        verticalAlignment = Alignment.Bottom,
+                        itemVerticalAlignment = Alignment.Bottom,
                     ) {
                         movie.premiereDate?.let { premiereDate ->
                             Text(
@@ -176,14 +177,9 @@ internal fun MovieScreenLayout(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
-                        Text(
-                            text =
-                                stringResource(
-                                    CoreR.string.runtime_minutes,
-                                    movie.runtimeTicks.div(600000000),
-                                ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        runtimeText(movie.runtimeTicks)?.let {
+                            Text(text = it, style = MaterialTheme.typography.bodyMedium)
+                        }
                         movie.officialRating?.let { officialRating ->
                             Text(text = officialRating, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -213,17 +209,17 @@ internal fun MovieScreenLayout(
                         onPlayClick = { startFromBeginning ->
                             onAction(MovieAction.Play(startFromBeginning = startFromBeginning))
                         },
-                        onMarkAsPlayedClick = {
-                            when (movie.played) {
-                                true -> onAction(MovieAction.UnmarkAsPlayed)
-                                false -> onAction(MovieAction.MarkAsPlayed)
-                            }
+                        onPlayedChange = { played ->
+                            onAction(
+                                if (played) MovieAction.MarkAsPlayed
+                                else MovieAction.UnmarkAsPlayed,
+                            )
                         },
-                        onMarkAsFavoriteClick = {
-                            when (movie.favorite) {
-                                true -> onAction(MovieAction.UnmarkAsFavorite)
-                                false -> onAction(MovieAction.MarkAsFavorite)
-                            }
+                        onFavoriteChange = { favorite ->
+                            onAction(
+                                if (favorite) MovieAction.MarkAsFavorite
+                                else MovieAction.UnmarkAsFavorite,
+                            )
                         },
                         onTrailerClick = { uri -> onAction(MovieAction.PlayTrailer(uri)) },
                         onDownloadClick = { storageIndex ->

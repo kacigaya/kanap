@@ -43,6 +43,7 @@ data class DownloaderState(
                 arrayOf(
                     DownloadManager.STATUS_PENDING,
                     DownloadManager.STATUS_RUNNING,
+                    DownloadManager.STATUS_PAUSED,
                     DownloadManager.STATUS_FAILED,
                 )
 }
@@ -119,11 +120,11 @@ class DownloaderViewModel(application: Application) : AndroidViewModel(applicati
             object : Runnable {
                 override fun run() {
                     viewModelScope.launch {
-                        val (status, progress) = downloader.getProgress(downloadId)
+                        val progress = downloader.getProgress(downloadId)
                         _state.emit(
                             DownloaderState(
-                                status = status,
-                                progress = progress.coerceAtLeast(0) / 100f,
+                                status = progress.status,
+                                progress = progress.fraction,
                             ),
                         )
                     }

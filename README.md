@@ -26,7 +26,7 @@ Kanap is a third-party Android app for [Jellyfin](https://jellyfin.org). It play
 
 - Browse movies, shows, seasons, episodes, collections, and favorites. Home shows Continue Watching, Next Up, suggestions, and the latest media.
 - Connect to Seerr with your Jellyfin account. You enter only the Seerr address.
-- Search Seerr for movies and shows, and request a movie or chosen seasons. The status of your 20 most recent requests shows in the Requests tab.
+- Explore trending and popular titles from Seerr, search for movies and shows, and request a movie or chosen seasons. The status of your 20 most recent requests shows in Explore.
 - Download movies and episodes, and play them in offline mode. Watch state syncs back to the server.
 - Direct play only. Kanap does not ask the server to transcode.
 - ExoPlayer
@@ -61,7 +61,7 @@ To verify a download, run `apksigner verify --print-certs` and compare the certi
 <h2 id="seerr"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-seerr.svg"><img src="assets/readme/light/h-seerr.svg" alt="Connect Seerr"></picture></h2>
 
 1. In Jellyfin, check that Quick Connect is on.
-2. In Kanap, open **Requests** and enter the address of your Seerr server.
+2. In Kanap, open **Explore** and enter the address of your Seerr server.
 3. Tap **Connect**. Kanap signs you in with the Jellyfin account that you use in the app.
 
 - This gives the Seerr server an access token for your Jellyfin account, so only connect to a server that you trust.

@@ -46,7 +46,7 @@ Out of scope — will not be added:
 - **Phone app (released).** Server discovery and login (including Quick Connect), multiple servers and users, a home screen (Next Up, Continue Watching, suggestions, latest media), libraries, favorites, search, collections, person pages and settings.
 - **Playback.** Two interchangeable backends — ExoPlayer (default) and mpv — with chapters, trickplay, media-segment skipping, audio and subtitle track selection (including external subtitles served by the Jellyfin server), playback speed and picture-in-picture. Direct play only today; transcoding is planned (below).
 - **Downloads and offline.** Downloading movies and episodes into storage managed by Kanap (internal or removable, picked per download), an offline mode, and syncing watch state back to the server. Phone only for now.
-- **Seerr requests.** Connecting to a Seerr server with the Jellyfin account (Quick Connect), searching, requesting a movie or chosen seasons, and seeing the status of your recent requests. Phone only.
+- **Seerr requests.** Connecting to a Seerr server with the Jellyfin account (Quick Connect), browsing trending and popular titles in Explore, searching, requesting a movie or chosen seasons, and seeing the status of your recent requests. Phone only.
 - **Android TV app.** Built, not yet released.
 
 ## Features that will be added
@@ -87,7 +87,6 @@ Everything below fits the principles and is genuinely considered — but nothing
 
 **Seerr**
 
-- Discovery lists, such as trending and popular
 - Requests on the TV app
 - 4K requests
 - Cancelling your own requests

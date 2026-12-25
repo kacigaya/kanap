@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="discovered_servers">
+        <item quantity="one">%d serveur trouvé</item>
+        <item quantity="many">%d serveurs trouvés</item>
+        <item quantity="other">%d serveurs trouvés</item>
+    </plurals>
+    <plurals name="season_count">
+        <item quantity="one">%d saison</item>
+        <item quantity="many">%d saisons</item>
+        <item quantity="other">%d saisons</item>
+    </plurals>
+    <plurals name="episode_count">
+        <item quantity="one">%d épisode</item>
+        <item quantity="many">%d épisodes</item>
+        <item quantity="other">%d épisodes</item>
+    </plurals>
+    <plurals name="seerr_request_seasons">
+        <item quantity="one">Demander %d saison</item>
+        <item quantity="many">Demander %d saisons</item>
+        <item quantity="other">Demander %d saisons</item>
+    </plurals>
+</resources>

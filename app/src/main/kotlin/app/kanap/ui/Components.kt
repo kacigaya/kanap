@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -49,7 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import app.kanap.core.R as CoreR
@@ -222,6 +222,7 @@ fun ItemCard(
     onClick: (KanapItem) -> Unit,
     modifier: Modifier = Modifier,
     showSeriesName: Boolean = false,
+    details: String? = null,
 ) {
     val width =
         when (direction) {
@@ -249,7 +250,6 @@ fun ItemCard(
                 if (direction == Direction.HORIZONTAL) {
                     ProgressBar(
                         item = item,
-                        width = width,
                         modifier = Modifier.align(Alignment.BottomStart).padding(Space.S8),
                     )
                 }
@@ -263,17 +263,18 @@ fun ItemCard(
                 else -> item.name
             }
         val subtitle =
-            when (item) {
-                is KanapEpisode ->
-                    stringResource(
-                        id = CoreR.string.episode_name_extended,
-                        item.parentIndexNumber,
-                        item.indexNumber,
-                        item.name,
-                    )
-                is KanapSeason -> if (showSeriesName) item.name else null
-                else -> null
-            }
+            details
+                ?: when (item) {
+                    is KanapEpisode ->
+                        stringResource(
+                            id = CoreR.string.episode_name_extended,
+                            item.parentIndexNumber,
+                            item.indexNumber,
+                            item.name,
+                        )
+                    is KanapSeason -> if (showSeriesName) item.name else null
+                    else -> null
+                }
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
@@ -426,19 +427,22 @@ private fun ItemCountBadgePreview() {
 }
 
 @Composable
-fun ProgressBar(item: KanapItem, width: Int, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
+fun ProgressBar(item: KanapItem, modifier: Modifier = Modifier) {
+    if (item.playbackPositionTicks <= 0) return
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.35f)),
+    ) {
         Box(
             modifier =
-                Modifier.height(4.dp)
-                    .width(
-                        item.playbackPositionTicks
-                            .div(item.runtimeTicks.toFloat())
-                            .times(width - 16)
-                            .dp,
-                    )
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.primary),
+                Modifier.fillMaxWidth(item.playedFraction.coerceIn(0f, 1f))
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
         )
     }
 }
@@ -446,7 +450,7 @@ fun ProgressBar(item: KanapItem, width: Int, modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 private fun ProgressBarPreview() {
-    KanapTheme { ProgressBar(item = dummyMovie, width = 142) }
+    KanapTheme { ProgressBar(item = dummyMovie) }
 }
 
 @Composable
@@ -503,12 +507,11 @@ fun CollectionGrid(
     sections: List<CollectionSection>,
     innerPadding: PaddingValues,
     onAction: (CollectionAction) -> Unit,
-    bottomSpace: Dp = 0.dp,
 ) {
     LazyVerticalGrid(
         columns = GridCellsAdaptiveWithMinColumns(minSize = 160.dp, minColumns = 2),
         modifier = Modifier.padding(innerPadding).fillMaxSize(),
-        contentPadding = PaddingValues(all = Space.S24) + PaddingValues(bottom = bottomSpace),
+        contentPadding = PaddingValues(all = Space.S24),
         horizontalArrangement = Arrangement.spacedBy(Space.S24),
         verticalArrangement = Arrangement.spacedBy(Space.S24),
     ) {

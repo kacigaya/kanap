@@ -2,10 +2,10 @@ package app.kanap.ui
 
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,11 +30,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -99,7 +100,7 @@ fun ShowScreen(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
+internal fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
     val safePadding = rememberSafePadding()
 
     val paddingStart = safePadding.start + Space.S24
@@ -141,23 +142,29 @@ private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(Space.S8))
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(Space.S8),
-                        verticalAlignment = Alignment.Bottom,
+                        itemVerticalAlignment = Alignment.Bottom,
                     ) {
                         Text(
                             text = getShowDateString(show),
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        Text(
-                            text =
-                                stringResource(
-                                    CoreR.string.runtime_minutes,
-                                    show.runtimeTicks.div(600000000),
-                                ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        runtimeText(show.runtimeTicks)?.let {
+                            Text(text = it, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (state.seasons.isNotEmpty()) {
+                            Text(
+                                text =
+                                    pluralStringResource(
+                                        CoreR.plurals.season_count,
+                                        state.seasons.size,
+                                        state.seasons.size,
+                                    ),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
                         show.officialRating?.let { officialRating ->
                             Text(text = officialRating, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -177,27 +184,31 @@ private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(Space.S8))
+                    state.nextUp?.let { nextUp ->
+                        NextUpRow(
+                            episode = nextUp,
+                            onClick = { onAction(ShowAction.NavigateToItem(nextUp)) },
+                            modifier = Modifier.widthIn(max = 480.dp),
+                        )
+                    }
                     ItemButtonsBar(
                         item = show,
+                        nextUp = state.nextUp,
                         onPlayClick = { startFromBeginning ->
                             onAction(ShowAction.Play(startFromBeginning = startFromBeginning))
                         },
-                        onMarkAsPlayedClick = {
-                            when (show.played) {
-                                true -> onAction(ShowAction.UnmarkAsPlayed)
-                                false -> onAction(ShowAction.MarkAsPlayed)
-                            }
+                        onPlayedChange = { played ->
+                            onAction(
+                                if (played) ShowAction.MarkAsPlayed else ShowAction.UnmarkAsPlayed,
+                            )
                         },
-                        onMarkAsFavoriteClick = {
-                            when (show.favorite) {
-                                true -> onAction(ShowAction.UnmarkAsFavorite)
-                                false -> onAction(ShowAction.MarkAsFavorite)
-                            }
+                        onFavoriteChange = { favorite ->
+                            onAction(
+                                if (favorite) ShowAction.MarkAsFavorite
+                                else ShowAction.UnmarkAsFavorite,
+                            )
                         },
                         onTrailerClick = { uri -> onAction(ShowAction.PlayTrailer(uri)) },
-                        onDownloadClick = {},
-                        onDownloadCancelClick = {},
-                        onDownloadDeleteClick = {},
                         modifier = Modifier.fillMaxWidth(),
                         canPlay = state.seasons.isNotEmpty(),
                     )
@@ -210,37 +221,6 @@ private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
                         writers = state.writers,
                     )
                     Spacer(Modifier.height(Space.S16))
-                    state.nextUp?.let { nextUp ->
-                        Text(
-                            text = stringResource(CoreR.string.next_up),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Spacer(Modifier.height(Space.S8))
-                        Column(
-                            modifier =
-                                Modifier.widthIn(max = 420.dp)
-                                    .clip(MaterialTheme.shapes.small)
-                                    .clickable { onAction(ShowAction.NavigateToItem(nextUp)) },
-                        ) {
-                            ItemPoster(
-                                item = nextUp,
-                                direction = Direction.HORIZONTAL,
-                                modifier = Modifier.clip(MaterialTheme.shapes.medium),
-                            )
-                            Spacer(Modifier.height(Space.S4))
-                            Text(
-                                text =
-                                    stringResource(
-                                        id = CoreR.string.episode_name_extended,
-                                        nextUp.parentIndexNumber,
-                                        nextUp.indexNumber,
-                                        nextUp.name,
-                                    ),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        Spacer(Modifier.height(Space.S16))
-                    }
                 }
 
                 if (state.seasons.isNotEmpty()) {

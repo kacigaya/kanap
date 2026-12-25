@@ -1,5 +1,7 @@
 package app.kanap.data
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import java.io.IOException
 import java.net.URLEncoder
 import java.security.cert.CertificateException
@@ -82,6 +84,12 @@ class SeerrRepository(
 
     suspend fun search(session: SeerrSession, query: String, page: Int): SeerrSearchPage =
         withContext(Dispatchers.IO) { client.search(session, query, page) }
+
+    suspend fun discover(
+        session: SeerrSession,
+        discovery: SeerrDiscovery,
+        page: Int,
+    ): SeerrSearchPage = withContext(Dispatchers.IO) { client.discover(session, discovery, page) }
 
     suspend fun getSeasons(session: SeerrSession, showId: Int): List<SeerrSeason> =
         withContext(Dispatchers.IO) { client.getSeasons(session, showId) }
@@ -181,6 +189,18 @@ class SeerrClient(private val discoveryClient: OkHttpClient) {
         val result = get<SearchDto>(session, "search?query=$encodedQuery&page=$page")
         return SeerrSearchPage(
             items = result.results.mapNotNull { it.toMedia(session.address) },
+            hasMore = result.page < result.totalPages,
+        )
+    }
+
+    suspend fun discover(
+        session: SeerrSession,
+        discovery: SeerrDiscovery,
+        page: Int,
+    ): SeerrSearchPage {
+        val result = get<SearchDto>(session, "discover/${discovery.path}?page=$page")
+        return SeerrSearchPage(
+            items = result.results.mapNotNull { it.toMedia(session.address, discovery.type) },
             hasMore = result.page < result.totalPages,
         )
     }
@@ -318,6 +338,12 @@ enum class SeerrMediaType(val path: String) {
     TV("tv"),
 }
 
+enum class SeerrDiscovery(val path: String, val type: SeerrMediaType?) {
+    TRENDING("trending", null),
+    MOVIES("movies", SeerrMediaType.MOVIE),
+    SHOWS("tv", SeerrMediaType.TV),
+}
+
 enum class SeerrStatus {
     NONE,
     PENDING,
@@ -356,6 +382,7 @@ data class SeerrRequest(
     val seasons: List<Int>,
     val is4k: Boolean,
     val status: SeerrStatus,
+    val media: SeerrMedia? = null,
 )
 
 enum class SeerrError {
@@ -452,8 +479,9 @@ internal fun mediaStatus(status: Int?): SeerrStatus =
         else -> SeerrStatus.NONE
     }
 
-internal fun MediaDto.toMedia(address: String): SeerrMedia? {
-    val type = SeerrMediaType.entries.find { it.path == mediaType } ?: return null
+internal fun MediaDto.toMedia(address: String, defaultType: SeerrMediaType? = null): SeerrMedia? {
+    val path = mediaType ?: defaultType?.path
+    val type = SeerrMediaType.entries.find { it.path == path } ?: return null
     return SeerrMedia(
         id = id,
         type = type,
@@ -484,14 +512,16 @@ private fun MediaDto.seasonStatus(number: Int): SeerrStatus {
 }
 
 internal fun RequestDto.toRequest(address: String, details: MediaDto?): SeerrRequest? {
+    val mediaType = SeerrMediaType.entries.find { it.path == type } ?: return null
     return SeerrRequest(
         id = id,
-        type = SeerrMediaType.entries.find { it.path == type } ?: return null,
+        type = mediaType,
         title = details?.title ?: details?.name,
         posterUrl = details?.posterUrl(address),
         seasons = seasons.map { it.seasonNumber }.sorted(),
         is4k = is4k,
         status = displayStatus(details?.mediaInfo ?: media),
+        media = details?.toMedia(address, mediaType),
     )
 }
 

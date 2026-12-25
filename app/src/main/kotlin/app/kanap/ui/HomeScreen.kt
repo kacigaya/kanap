@@ -1,40 +1,40 @@
 package app.kanap.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PageSize
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -43,8 +43,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -60,25 +61,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.core.view.isVisible
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
 import app.kanap.data.HomeItem
 import app.kanap.data.HomeSection
 import app.kanap.data.KanapCollection
+import app.kanap.data.KanapEpisode
 import app.kanap.data.KanapImages
 import app.kanap.data.KanapItem
 import app.kanap.data.KanapMovie
@@ -91,6 +98,7 @@ import app.kanap.preview.dummyMovie
 import app.kanap.preview.dummyMovies
 import app.kanap.preview.dummyServer
 import app.kanap.preview.dummyServerAddress
+import app.kanap.startPlayer
 import app.kanap.util.ObserveAsEvents
 import app.kanap.viewmodel.HomeAction
 import app.kanap.viewmodel.HomeState
@@ -102,7 +110,6 @@ import app.kanap.viewmodel.ServersViewModel
 import app.kit.theme.Space
 import coil3.compose.AsyncImage
 import java.util.UUID
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -114,15 +121,20 @@ fun HomeScreen(
     onItemClick: (item: KanapItem) -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
+    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadData() }
+    LifecycleStartEffect(viewModel) {
+        viewModel.loadData()
+        onStopOrDispose {}
+    }
 
     HomeScreenLayout(
         state = state,
         onAction = { action ->
             when (action) {
                 is HomeAction.OnItemClick -> onItemClick(action.item)
+                is HomeAction.OnPlayClick -> context.startPlayer(action.item)
                 is HomeAction.OnLibraryClick -> onLibraryClick(action.library)
                 is HomeAction.OnSearchClick -> onSearchClick()
                 is HomeAction.OnSettingsClick -> onSettingsClick()
@@ -164,19 +176,21 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                 contentPadding = PaddingValues(top = contentPaddingTop, bottom = paddingBottom),
                 verticalArrangement = Arrangement.spacedBy(Space.S16),
             ) {
-                state.suggestionsSection?.let { section ->
-                    item(key = section.id) {
-                        HomeCarousel(
-                            items = section.items,
-                            itemsPadding = itemsPadding,
-                            onAction = onAction,
-                        )
-                    }
-                }
                 state.resumeSection?.let { section ->
                     item(key = section.id) {
                         HomeSection(
                             section = section.homeSection,
+                            itemsPadding = itemsPadding,
+                            onAction = onAction,
+                            resumable = true,
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+                state.suggestionsSection?.let { section ->
+                    item(key = section.id) {
+                        HomeCarousel(
+                            items = section.items,
                             itemsPadding = itemsPadding,
                             onAction = onAction,
                             modifier = Modifier.animateItem(),
@@ -210,7 +224,6 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     }
 
     HomeHeader(
-        serverName = state.server?.name ?: "",
         isLoading = state.isLoading,
         isError = state.error != null,
         onServerClick = { showServerSelectionBottomSheet = true },
@@ -265,7 +278,6 @@ private fun HomeScreenLayoutPreview() {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeHeader(
-    serverName: String,
     isLoading: Boolean,
     isError: Boolean,
     onServerClick: () -> Unit,
@@ -277,124 +289,86 @@ fun HomeHeader(
 ) {
     val isOfflineMode = LocalOfflineMode.current
 
-    Row(
-        modifier = modifier.fillMaxWidth().height(56.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Surface(
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        HeaderButton(
             onClick = onServerClick,
-            modifier = Modifier.fillMaxHeight().weight(1f, fill = false),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            description = stringResource(CoreR.string.home_choose_server),
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = Space.S16),
-                horizontalArrangement = Arrangement.spacedBy(Space.S8),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    tint = Color.Unspecified,
-                )
-                Text(
-                    text = serverName,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.animateContentSize(),
-                )
-            }
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_logo),
+                contentDescription = null,
+                modifier = Modifier.size(32.dp),
+                tint = Color.Unspecified,
+            )
         }
-
-        Spacer(Modifier.width(Space.S16))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.S16)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S12)) {
             AnimatedVisibility(visible = isError, enter = fadeIn(), exit = fadeOut()) {
-                Surface(
+                HeaderButton(
                     onClick = onErrorClick,
-                    modifier = Modifier.fillMaxHeight().aspectRatio(1f),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.errorContainer,
+                    description = stringResource(CoreR.string.home_show_error),
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 ) {
-                    Box {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_alert_circle),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.align(Alignment.Center),
-                        )
-                    }
+                    Icon(painterResource(CoreR.drawable.ic_alert_circle), contentDescription = null)
                 }
             }
-
             AnimatedVisibility(visible = isLoading || isError, enter = fadeIn(), exit = fadeOut()) {
-                Surface(
+                HeaderButton(
                     onClick = onRetryClick,
-                    modifier = Modifier.fillMaxHeight().aspectRatio(1f),
+                    description = stringResource(CoreR.string.retry),
                     enabled = !isLoading,
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    Box {
-                        when {
-                            isError -> {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_rotate_ccw),
-                                    contentDescription = null,
-                                    modifier = Modifier.align(Alignment.Center),
-                                )
-                            }
-                            isLoading -> {
-                                Box(modifier = Modifier.size(32.dp).align(Alignment.Center)) {
-                                    LoadingIndicator()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (!isOfflineMode) {
-                Surface(
-                    onClick = onSearchClick,
-                    modifier = Modifier.fillMaxHeight().aspectRatio(1f),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    if (isError) {
                         Icon(
-                            painter = painterResource(CoreR.drawable.ic_search),
+                            painterResource(CoreR.drawable.ic_rotate_ccw),
                             contentDescription = null,
                         )
+                    } else {
+                        LoadingIndicator(modifier = Modifier.size(32.dp))
                     }
                 }
             }
-
-            Surface(
-                onClick = onUserClick,
-                modifier = Modifier.fillMaxHeight().aspectRatio(1f),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+            if (!isOfflineMode) {
+                HeaderButton(
+                    onClick = onSearchClick,
+                    description = stringResource(CoreR.string.search),
                 ) {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_user),
-                        contentDescription = null,
-                    )
+                    Icon(painterResource(CoreR.drawable.ic_search), contentDescription = null)
                 }
+            }
+            HeaderButton(
+                onClick = onUserClick,
+                description = stringResource(CoreR.string.title_settings),
+            ) {
+                Icon(painterResource(CoreR.drawable.ic_user), contentDescription = null)
             }
         }
     }
+}
+
+@Composable
+private fun HeaderButton(
+    onClick: () -> Unit,
+    description: String,
+    enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    content: @Composable () -> Unit,
+) {
+    FilledIconButton(
+        onClick = onClick,
+        modifier = Modifier.size(56.dp).semantics { contentDescription = description },
+        enabled = enabled,
+        shape = CircleShape,
+        colors =
+            IconButtonDefaults.filledIconButtonColors(
+                containerColor = containerColor,
+                contentColor = contentColor,
+                disabledContainerColor = containerColor,
+                disabledContentColor = contentColor,
+            ),
+        content = content,
+    )
 }
 
 @Composable
@@ -402,7 +376,6 @@ fun HomeHeader(
 private fun HomeHeaderLoadingPreview() {
     KanapTheme {
         HomeHeader(
-            serverName = "Jellyfin",
             isLoading = true,
             isError = false,
             onServerClick = {},
@@ -419,7 +392,6 @@ private fun HomeHeaderLoadingPreview() {
 private fun HomeHeaderErrorPreview() {
     KanapTheme {
         HomeHeader(
-            serverName = "Jellyfin",
             isLoading = false,
             isError = true,
             onServerClick = {},
@@ -431,56 +403,84 @@ private fun HomeHeaderErrorPreview() {
     }
 }
 
-private val dynamicPageSize =
-    object : PageSize {
-        override fun Density.calculateMainAxisPageSize(availableSpace: Int, pageSpacing: Int): Int {
-            val nPages =
-                when {
-                    availableSpace.toDp() >= 840.dp -> 3
-                    availableSpace.toDp() >= 600.dp -> 2
-                    else -> 1
-                }
-
-            return (availableSpace - (nPages - 1) * pageSpacing) / nPages
-        }
-    }
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeCarousel(
     items: List<KanapItem>,
     itemsPadding: PaddingValues,
     onAction: (HomeAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val pagerState = rememberPagerState(pageCount = { items.size })
-    val pagerIsDragged by pagerState.interactionSource.collectIsDraggedAsState()
+    val carouselState = rememberCarouselState { items.size }
 
-    val autoScrollDelay = 5000L
-
-    if (!pagerIsDragged) {
-        LaunchedEffect(pagerState) {
-            while (true) {
-                delay(autoScrollDelay)
-                val nextPage =
-                    if (pagerState.canScrollForward) {
-                        pagerState.currentPage + 1
-                    } else {
-                        0
-                    }
-                pagerState.animateScrollToPage(nextPage)
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp).padding(itemsPadding),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(CoreR.string.home_suggested),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text =
+                    stringResource(
+                        CoreR.string.position_of,
+                        carouselState.currentItem + 1,
+                        items.size,
+                    ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Spacer(modifier = Modifier.height(Space.S4))
+        BoxWithConstraints {
+            val layoutDirection = LocalLayoutDirection.current
+            val inset = Space.S24 - Space.S16
+            val padding =
+                PaddingValues(
+                    start =
+                        (itemsPadding.calculateStartPadding(layoutDirection) - inset).coerceAtLeast(
+                            0.dp,
+                        ),
+                    end =
+                        (itemsPadding.calculateEndPadding(layoutDirection) - inset).coerceAtLeast(
+                            0.dp,
+                        ),
+                )
+            val available =
+                maxWidth -
+                    padding.calculateStartPadding(layoutDirection) -
+                    padding.calculateEndPadding(layoutDirection)
+            HorizontalMultiBrowseCarousel(
+                state = carouselState,
+                preferredItemWidth = (available - PeekWidth - Space.S8).coerceAtMost(HeroMaxWidth),
+                modifier = Modifier.fillMaxWidth(),
+                itemSpacing = Space.S8,
+                minSmallItemWidth = PeekWidth,
+                maxSmallItemWidth = PeekWidth,
+                contentPadding = padding,
+            ) { index ->
+                HomeCarouselItem(
+                    item = items[index],
+                    onAction = onAction,
+                    modifier =
+                        Modifier.height(HeroHeight).maskClip(MaterialTheme.shapes.extraLarge),
+                    textAlpha = {
+                        val info = carouselItemDrawInfo
+                        ((info.size / info.maxSize - 0.8f) / 0.2f).coerceIn(0f, 1f)
+                    },
+                )
             }
         }
     }
-
-    HorizontalPager(
-        state = pagerState,
-        contentPadding = itemsPadding,
-        pageSize = dynamicPageSize,
-        pageSpacing = Space.S16,
-    ) { page ->
-        val item = items[page]
-        HomeCarouselItem(item = item, onAction = onAction)
-    }
 }
+
+private val PeekWidth = 56.dp
+private val HeroHeight = 220.dp
+private val HeroMaxWidth = 480.dp
 
 @Composable
 @Preview(showBackground = true)
@@ -495,7 +495,12 @@ private fun HomeCarouselPreview() {
 }
 
 @Composable
-fun HomeCarouselItem(item: KanapItem, onAction: (HomeAction) -> Unit) {
+fun HomeCarouselItem(
+    item: KanapItem,
+    onAction: (HomeAction) -> Unit,
+    modifier: Modifier = Modifier,
+    textAlpha: () -> Float = { 1f },
+) {
     val colorStops =
         arrayOf(
             0.0f to Color.Black.copy(alpha = 0.1f),
@@ -503,18 +508,13 @@ fun HomeCarouselItem(item: KanapItem, onAction: (HomeAction) -> Unit) {
             1f to Color.Black.copy(alpha = 0.6f),
         )
 
-    Box(
-        modifier =
-            Modifier.aspectRatio(1.77f).clip(MaterialTheme.shapes.large).clickable {
-                onAction(HomeAction.OnItemClick(item))
-            },
-    ) {
+    Box(modifier = modifier.clickable { onAction(HomeAction.OnItemClick(item)) }) {
         AsyncImage(
             model = item.images.backdrop,
             placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
         )
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(brush = Brush.verticalGradient(colorStops = colorStops))
@@ -522,12 +522,9 @@ fun HomeCarouselItem(item: KanapItem, onAction: (HomeAction) -> Unit) {
         Column(
             verticalArrangement = Arrangement.spacedBy(Space.S8),
             modifier =
-                Modifier.padding(
-                        horizontal = Space.S24,
-                        vertical = Space.S16,
-                    )
-                    .align(Alignment.BottomStart)
-                    .onGloballyPositioned { coordinates -> coordinates.size },
+                Modifier.align(Alignment.BottomStart)
+                    .graphicsLayer { alpha = textAlpha() }
+                    .padding(horizontal = Space.S24, vertical = Space.S16),
         ) {
             val genres =
                 when (item) {
@@ -535,16 +532,17 @@ fun HomeCarouselItem(item: KanapItem, onAction: (HomeAction) -> Unit) {
                     is KanapShow -> item.genres
                     else -> emptyList()
                 }
-            Text(
-                text = genres.joinToString(),
-                color = Color.LightGray,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-                style = MaterialTheme.typography.labelMedium,
-            )
+            if (genres.isNotEmpty()) {
+                Text(
+                    text = genres.joinToString(),
+                    color = Color.LightGray,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
             Text(
                 text = item.name,
-                modifier = Modifier,
                 color = Color.White,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
@@ -566,6 +564,7 @@ fun HomeSection(
     itemsPadding: PaddingValues,
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
+    resumable: Boolean = false,
 ) {
     Column(modifier = modifier) {
         Box(modifier = Modifier.fillMaxWidth().height(42.dp).padding(itemsPadding)) {
@@ -581,12 +580,42 @@ fun HomeSection(
             horizontalArrangement = Arrangement.spacedBy(Space.S24),
         ) {
             items(section.items, key = { it.id }) { item ->
+                if (resumable) {
+                    ResumeCard(item = item, onAction = onAction)
+                    return@items
+                }
                 ItemCard(
                     item = item,
                     direction = Direction.HORIZONTAL,
                     onClick = { onAction(HomeAction.OnItemClick(item)) },
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ResumeCard(item: KanapItem, onAction: (HomeAction) -> Unit) {
+    val left = timeLeftText(item)
+    val title = if (item is KanapEpisode) item.seriesName else item.name
+    Box {
+        ItemCard(
+            item = item,
+            direction = Direction.HORIZONTAL,
+            onClick = { onAction(HomeAction.OnItemClick(item)) },
+            details = if (item is KanapEpisode) "${item.number} · $left" else left,
+        )
+        FilledIconButton(
+            onClick = { onAction(HomeAction.OnPlayClick(item)) },
+            shapes = IconButtonDefaults.shapes(),
+            modifier =
+                Modifier.align(Alignment.TopEnd).padding(top = 82.dp, end = Space.S8).size(48.dp),
+        ) {
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_play),
+                contentDescription = stringResource(CoreR.string.resume_item, title),
+            )
         }
     }
 }
@@ -622,7 +651,7 @@ fun HomeView(
             ) {
                 Icon(
                     painter = painterResource(CoreR.drawable.ic_arrow_right),
-                    contentDescription = null,
+                    contentDescription = stringResource(CoreR.string.show_all, view.view.name),
                 )
             }
         }

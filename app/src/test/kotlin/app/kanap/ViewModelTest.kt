@@ -11,6 +11,7 @@ import app.kanap.viewmodel.CollectionViewModel
 import app.kanap.viewmodel.DownloaderViewModel
 import app.kanap.viewmodel.DownloadsViewModel
 import app.kanap.viewmodel.EpisodeViewModel
+import app.kanap.viewmodel.ExploreViewModel
 import app.kanap.viewmodel.FavoritesViewModel
 import app.kanap.viewmodel.HomeViewModel
 import app.kanap.viewmodel.LibraryViewModel
@@ -21,7 +22,6 @@ import app.kanap.viewmodel.MovieViewModel
 import app.kanap.viewmodel.PermissionViewModel
 import app.kanap.viewmodel.PersonViewModel
 import app.kanap.viewmodel.PlayerViewModel
-import app.kanap.viewmodel.RequestsViewModel
 import app.kanap.viewmodel.SearchViewModel
 import app.kanap.viewmodel.SeasonViewModel
 import app.kanap.viewmodel.ServerAddressesViewModel
@@ -66,7 +66,7 @@ class ViewModelTest {
                 MovieViewModel::class.java,
                 PermissionViewModel::class.java,
                 PersonViewModel::class.java,
-                RequestsViewModel::class.java,
+                ExploreViewModel::class.java,
                 SearchViewModel::class.java,
                 SeasonViewModel::class.java,
                 ServerAddressesViewModel::class.java,

@@ -17,11 +17,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
@@ -74,8 +79,9 @@ import app.kanap.viewmodel.PermissionViewModel
 import app.kit.ui.FloatingNavBar
 import java.util.UUID
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.add
 
-private val TOP_LEVEL_ROUTES = setOf(HomeRoute, MediaRoute, RequestsRoute, DownloadsRoute)
+private val TOP_LEVEL_ROUTES = setOf(HomeRoute, MediaRoute, ExploreRoute, DownloadsRoute)
 private val GLOBAL_TRANSITION_SPEC = fadeIn(tween(300)) togetherWith fadeOut(tween(300))
 
 data class TabBarItem(
@@ -95,11 +101,11 @@ val mediaTab =
         route = MediaRoute,
     )
 
-val requestsTab =
+val exploreTab =
     TabBarItem(
-        title = CoreR.string.title_requests,
-        icon = CoreR.drawable.ic_inbox,
-        route = RequestsRoute,
+        title = CoreR.string.title_explore,
+        icon = CoreR.drawable.ic_compass,
+        route = ExploreRoute,
     )
 
 val downloadsTab =
@@ -215,7 +221,7 @@ private fun MainNavigation(
 
     val navigationItems =
         when (isOfflineMode) {
-            false -> listOf(homeTab, mediaTab, requestsTab, downloadsTab)
+            false -> listOf(homeTab, mediaTab, exploreTab, downloadsTab)
             true -> listOf(homeTab, downloadsTab)
         }
     val tabRoutes = navigationItems.map { it.route }
@@ -237,6 +243,7 @@ private fun MainNavigation(
     }
 
     val navigationSuiteScaffoldState = rememberNavigationSuiteScaffoldState()
+    val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(showBottomBar) {
         if (showBottomBar) {
@@ -308,7 +315,10 @@ private fun MainNavigation(
         state = navigationSuiteScaffoldState,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalBarSpace provides barSpace) {
+            CompositionLocalProvider(
+                LocalBarSpace provides barSpace,
+                LocalSnackbar provides snackbar,
+            ) {
                 NavDisplay(
                     entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
                     onBack = { navigator.goBack() },
@@ -326,6 +336,21 @@ private fun MainNavigation(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
+            SnackbarHost(
+                hostState = snackbar,
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(
+                            bottom =
+                                if (floatingBar && showBottomBar) {
+                                    FloatingToolbarDefaults.ContainerSize +
+                                        FloatingToolbarDefaults.ScreenOffset
+                                } else {
+                                    0.dp
+                                },
+                        ),
+            )
         }
     }
 }
@@ -537,7 +562,17 @@ private fun EntryProviderScope<NavKey>.mainEntries(
             searchBarState = searchBarState,
         )
     }
-    entry<RequestsRoute> { RequestsScreen() }
+    entry<ExploreRoute> {
+        ExploreScreen(
+            navigateToList = resumedAction { list -> navigator.navigate(ExploreListRoute(list)) },
+        )
+    }
+    entry<ExploreListRoute> { route ->
+        ExploreListScreen(
+            list = route.list,
+            navigateBack = dropUnlessResumed { navigator.goBack() },
+        )
+    }
     entry<DownloadsRoute> {
         DownloadsScreen(
             onItemClick =

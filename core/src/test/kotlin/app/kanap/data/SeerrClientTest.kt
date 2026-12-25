@@ -180,6 +180,35 @@ class SeerrClientTest {
     }
 
     @Test
+    fun discoverUsesTheListPathAndDropsPeople() = runBlocking {
+        val client = client { request ->
+            Reply(
+                if (request.url.encodedPath.endsWith("trending")) {
+                    """{"page":2,"totalPages":2,"results":[
+                    {"id":1,"mediaType":"movie","title":"Film","mediaInfo":{"status":5}},
+                    {"id":2,"mediaType":"person","name":"Someone"},
+                    {"id":3,"mediaType":"tv","name":"Show"}]}"""
+                } else {
+                    """{"page":1,"totalPages":2,"results":[{"id":4,"title":"T","name":"T"}]}"""
+                },
+            )
+        }
+        val trending = client.discover(SESSION, SeerrDiscovery.TRENDING, 2)
+        assertEquals(listOf(1, 3), trending.items.map { it.id })
+        assertEquals(SeerrStatus.AVAILABLE, trending.items.first().status)
+        assertFalse(trending.hasMore)
+        val movies = client.discover(SESSION, SeerrDiscovery.MOVIES, 1)
+        val shows = client.discover(SESSION, SeerrDiscovery.SHOWS, 1)
+        assertTrue(movies.hasMore)
+        assertEquals(SeerrMediaType.MOVIE, movies.items.single().type)
+        assertEquals(SeerrMediaType.TV, shows.items.single().type)
+        assertEquals(
+            listOf("discover/trending?page=2", "discover/movies?page=1", "discover/tv?page=1"),
+            requests.map { it.url.toString().substringAfter("/api/v1/") },
+        )
+    }
+
+    @Test
     fun searchEncodesReservedCharactersAndDropsOtherTypes() = runBlocking {
         val client = client {
             Reply(

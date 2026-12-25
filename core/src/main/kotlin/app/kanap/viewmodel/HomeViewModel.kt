@@ -1,6 +1,7 @@
 package app.kanap.viewmodel
 
 import android.app.Application
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.kanap.core.R
@@ -23,6 +24,8 @@ import timber.log.Timber
 
 sealed interface HomeAction {
     data class OnItemClick(val item: KanapItem) : HomeAction
+
+    data class OnPlayClick(val item: KanapItem) : HomeAction
 
     data class OnLibraryClick(val library: KanapCollection) : HomeAction
 
