@@ -81,6 +81,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 - The predictive back card comes from kit (`BackCard`). `withBackCard` in `KanapRoot.kt` adds it to both back stacks, and `NavigationState.depth` tells it that a pop happened.
 - `KanapSearchBar` is the search of My media and Explore. Its two scopes show only with a Seerr session. Each tab has its own `SearchBarState` in `KanapRoot`.
 - The player keeps `PlayerView` and `PlayerControlView` from media3, which own the visibility, the timeout and the gestures. The controls (`PlayerControls.kt`) and the sliders and options sheet (`PlayerOverlay.kt`) are Compose views in their layouts, always with the dark scheme.
+- Form inputs are filled `TextField`s with `TextFieldDefaults.roundedShape` and `tonalColors()`.
 - `KanapBrand.kt` is generated. Regenerate it instead of editing it: `uv run https://raw.githubusercontent.com/kacigaya/kit/v0.1.0/tools/gen_color_schemes.py "#FF6B4A" core/src/main/kotlin/app/kanap/KanapBrand.kt`, then run `./gradlew ktfmtFormat`. The colors in `colors.xml` come from the same seed.
 - `core/src/main/res/font/allo_variable.ttf` replaces the kit font of the same name in the APKs. It is kit's Allo with the `ROND` axis fixed at 50, which cuts it from 2.4 MB to 1 MB. Build it as Muzik's `AGENTS.md` says. Keep `licenses/Allo-OFL.txt`.
 - README images: `uv run tools/readme-art.py` writes `assets/readme/`. Run it after a change to their texts, the logo or the colors.

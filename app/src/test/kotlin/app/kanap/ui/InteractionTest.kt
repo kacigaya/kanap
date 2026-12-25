@@ -135,6 +135,7 @@ class InteractionTest {
         }
 
         rule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("dune")
+        rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_000)
         rule.runOnIdle {
             assertTrue(SearchAction.Search("dune") in library)
@@ -142,6 +143,7 @@ class InteractionTest {
         }
 
         rule.onNodeWithText("To request").performClick()
+        rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_000)
         rule.runOnIdle { assertTrue(ExploreAction.Search("dune") in requests) }
     }

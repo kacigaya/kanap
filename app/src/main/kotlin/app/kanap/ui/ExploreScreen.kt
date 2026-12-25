@@ -50,12 +50,13 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -283,7 +284,7 @@ private fun ConnectForm(
                 text = stringResource(CoreR.string.seerr_connect_text),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            OutlinedTextField(
+            TextField(
                 value = address,
                 onValueChange = { address = it },
                 modifier = Modifier.fillMaxWidth(),
@@ -305,6 +306,8 @@ private fun ConnectForm(
                     ),
                 keyboardActions = KeyboardActions(onGo = { doConnect() }),
                 singleLine = true,
+                shape = TextFieldDefaults.roundedShape,
+                colors = TextFieldDefaults.tonalColors(),
             )
             LoadingButton(
                 text = stringResource(CoreR.string.seerr_connect),

@@ -25,10 +25,11 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -881,7 +882,7 @@ fun SettingsNumberInputDialog(
                 )
                 Spacer(modifier = Modifier.height(Space.S16))
             }
-            OutlinedTextField(
+            TextField(
                 value = textFieldValue,
                 onValueChange = {
                     if (it.text.isEmpty() || it.text.matches(pattern)) {
@@ -894,6 +895,8 @@ fun SettingsNumberInputDialog(
                     KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onUpdate(textFieldValue.text) }),
                 singleLine = true,
+                shape = TextFieldDefaults.roundedShape,
+                colors = TextFieldDefaults.tonalColors(),
             )
         }
     }

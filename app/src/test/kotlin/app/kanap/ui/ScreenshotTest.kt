@@ -322,6 +322,30 @@ class ScreenshotTest {
             onAction = {},
         )
 
+    @Test
+    fun loginErrorLight() =
+        capture("login-error-light") {
+            LoginScreenLayout(
+                state =
+                    LoginState(
+                        serverName = "Home",
+                        error = UiText.DynamicString("Wrong username or password"),
+                    ),
+                onAction = {},
+                prefilledUsername = "Lena",
+            )
+        }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun exploreConnectDark() =
+        capture("explore-connect-dark") {
+            ExploreScreenLayout(
+                state = ExploreState(address = "https://seerr.example.com"),
+                onAction = {},
+            )
+        }
+
     @Composable
     private fun QuickConnect() =
         LoginScreenLayout(

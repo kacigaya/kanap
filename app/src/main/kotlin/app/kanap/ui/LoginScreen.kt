@@ -27,9 +27,10 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -135,7 +136,7 @@ internal fun LoginScreenLayout(
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(modifier = Modifier.height(24.dp))
-            OutlinedTextField(
+            TextField(
                 value = username,
                 leadingIcon = {
                     Icon(
@@ -151,9 +152,11 @@ internal fun LoginScreenLayout(
                 isError = state.error != null,
                 enabled = !state.isLoading,
                 modifier = Modifier.fillMaxWidth(),
+                shape = TextFieldDefaults.roundedShape,
+                colors = TextFieldDefaults.tonalColors(),
             )
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedSecureTextField(
+            SecureTextField(
                 state = passwordState,
                 leadingIcon = {
                     Icon(
@@ -170,7 +173,11 @@ internal fun LoginScreenLayout(
                             painter =
                                 if (passwordVisible) painterResource(CoreR.drawable.ic_eye_off)
                                 else painterResource(CoreR.drawable.ic_eye),
-                            contentDescription = null,
+                            contentDescription =
+                                stringResource(
+                                    if (passwordVisible) CoreR.string.hide_password
+                                    else CoreR.string.show_password,
+                                ),
                         )
                     }
                 },
@@ -187,16 +194,12 @@ internal fun LoginScreenLayout(
                     else TextObfuscationMode.Hidden,
                 isError = state.error != null,
                 enabled = !state.isLoading,
-                supportingText = {
-                    if (state.error != null) {
-                        Text(
-                            text = state.error!!.asString(),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                },
+                supportingText = state.error?.let { { Text(text = it.asString()) } },
                 modifier = Modifier.fillMaxWidth(),
+                shape = TextFieldDefaults.roundedShape,
+                colors = TextFieldDefaults.tonalColors(),
             )
+            Spacer(modifier = Modifier.height(16.dp))
             LoadingButton(
                 text = stringResource(CoreR.string.login_btn_login),
                 onClick = { doLogin() },
