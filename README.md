@@ -48,7 +48,7 @@ Kanap is a third-party Android app for [Jellyfin](https://jellyfin.org). It play
 
 <h2 id="install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-install.svg"><img src="assets/readme/light/h-install.svg" alt="Install"></picture></h2>
 
-Download the APK for your device from the [releases](https://github.com/kacigaya/kanap/releases), then open it on your phone. Most phones need the `arm64-v8a` file.
+Download the APK for your device from the [website](https://kacigaya.github.io/kanap/) or the [releases](https://github.com/kacigaya/kanap/releases), then open it on your phone. Most phones need the `arm64-v8a` file.
 
 To verify a download, run `apksigner verify --print-certs` and compare the certificate SHA-256: `e24417afd7c28b087a9d8d1bcf6f839294dfe65026cbe18f087c248ae5f254da`.
 
@@ -103,6 +103,7 @@ The debug APKs are in `app/build/outputs/apk/debug/`, one for each processor typ
 - Code: `app` is the phone app and `tv` is the Android TV app. `core` has everything that they share: data, downloads, playback, and view models.
 - CI: `ci.yml` checks the format, runs the tests and lint, and builds both apps.
 - Releases: a `v*` tag runs `release.yml`. It waits for the green CI run of the commit on `main`, signs the phone APKs with the key in the `KANAP_*` secrets, checks the certificate, and makes a draft release with the notes from `CHANGELOG.md`. The tag must match `kanap.versionName` in `gradle.properties`.
+- Website: `site` is the download page. `pages.yml` deploys it to GitHub Pages, on each release too.
 - README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts.
 
 </details>

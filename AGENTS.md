@@ -47,7 +47,8 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
   - `playback/`: the playlist and the mpv player.
   - `viewmodel/`: one file for each screen, with its actions, events, and state.
   - `util/` and `preview/`: helpers, and sample data for previews and tests.
-- `docs/`, `assets/`, `tools/`, `fastlane/`: the scope, README images and their script, and the Google Play listing.
+- `site/`: the download website. See "Website".
+- `docs/`, `assets/`, `tools/`, `fastlane/`: the scope, the logo, README images and their script, and the Google Play listing.
 
 ## Architecture
 
@@ -79,6 +80,18 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 - `KanapBrand.kt` is generated. Regenerate it instead of editing it: `uv run https://raw.githubusercontent.com/kacigaya/kit/v0.1.0/tools/gen_color_schemes.py "#FF6B4A" core/src/main/kotlin/app/kanap/KanapBrand.kt`, then run `./gradlew ktfmtFormat`. The colors in `colors.xml` come from the same seed.
 - `core/src/main/res/font/allo_variable.ttf` replaces the kit font of the same name in the APKs. It is kit's Allo with the `ROND` axis fixed at 50, which cuts it from 2.4 MB to 1 MB. Build it as Muzik's `AGENTS.md` says. Keep `licenses/Allo-OFL.txt`.
 - README images: `uv run tools/readme-art.py` writes `assets/readme/`. Run it after a change to their texts, the logo or the colors.
+
+## Website
+
+- `site/` is a Next.js static export (npm, Node 24 or later), made with the `android-site` skill. Per app: `app/config.ts` (the text), `app/tokens.css` (the 18 `KanapBrand` colors for light and dark), and `public/`. A template update replaces the other files, and `.template-version` records its version.
+- Commands, in `site/`: `npm ci`, `npm test`, and `PAGES_BASE_PATH=/kanap npm run build`, which writes `out/`. Set `GITHUB_TOKEN` to avoid the API rate limit.
+- The build and the browser read the newest published GitHub release, prereleases included. The Download button uses its universal APK, or the `arm64-v8a` APK if there is none, as in Kanap releases. The build fails if both are missing, so keep `-<abi>.apk` at the end of the APK names.
+- `.github/workflows/pages.yml` deploys to https://kacigaya.github.io/kanap/ on a push to `main` that changes the site or the logo, on release events, and after the `Release` workflow. On a pull request, it only tests and builds. The Pages source of the repository must be "GitHub Actions".
+- A `release` event runs on its tag, which cannot deploy, so the `redeploy` job starts the workflow again on `main`. Do not remove it.
+- `assets/logo.svg` is the shape and colors of `ic_logo.xml` on the launcher background. The build copies it to `site/public/`.
+- `site/public/screen.jpg` is Home in the v0.2.0 APK, with the dark theme and dynamic colors off, signed in to https://demo.jellyfin.org/stable (user `demo`, no password), with the status bar blanked, scaled to 564 px wide. Use that server, because its media is free to show.
+- The social preview image is `og.png`. It uses the dark colors (`preview` in `config.ts`).
+- If `KanapBrand` changes, update `tokens.css` and `themeColor` in `config.ts`.
 
 ## Gotchas
 

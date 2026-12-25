@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Kanap app icon</title>
+  <defs>
+    <linearGradient id="sofa" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="72">
+      <stop offset="0" stop-color="#FF6B4A"/>
+      <stop offset="1" stop-color="#FFB547"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="123" fill="#17110F"/>
+  <path transform="translate(106 148) scale(3)" fill="url(#sofa)" fill-rule="evenodd" d="M16,21.35V16A16,16 0,0 1,32 0H68A16,16 0,0 1,84 16V21.35A14,14 0,0 0,76 34V40H24V34A14,14 0,0 0,16 21.35ZM43,12.6V27.4A2,2 0,0 0,46.05 29.1L58.1,21.7A2,2 0,0 0,58.1 18.3L46.05,10.9A2,2 0,0 0,43 12.6ZM0,34A10,10 0,0 1,20 34V44H80V34A10,10 0,0 1,100 34V54A10,10 0,0 1,90 64V69A3,3 0,0 1,87 72H83A3,3 0,0 1,80 69V64H20V69A3,3 0,0 1,17 72H13A3,3 0,0 1,10 69V64A10,10 0,0 1,0 54Z"/>
+</svg>
