@@ -1,0 +1,26 @@
+{
+  "name": "kanap-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "mkdir -p public && cp ../assets/logo.svg public/logo.svg",
+    "dev": "next dev",
+    "prebuild": "mkdir -p public && cp ../assets/logo.svg public/logo.svg",
+    "build": "next build",
+    "test": "node --test app/*.test.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}
