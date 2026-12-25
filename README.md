@@ -50,6 +50,8 @@ Kanap is a third-party Android app for [Jellyfin](https://jellyfin.org). It play
 
 Download the APK for your device from the [releases](https://github.com/kacigaya/kanap/releases), then open it on your phone. Most phones need the `arm64-v8a` file.
 
+To verify a download, run `apksigner verify --print-certs` and compare the certificate SHA-256: `e24417afd7c28b087a9d8d1bcf6f839294dfe65026cbe18f087c248ae5f254da`.
+
 | Requirement | Version |
 |---|---|
 | Android | 10 or later |
@@ -102,7 +104,7 @@ The debug APKs are in `app/phone/build/outputs/apk/libre/debug/`, one for each p
 - Code: `app/phone` and `app/tv` are the apps. `core` has the shared UI and view models, `data` the database, the Jellyfin layer, and the Seerr client, `modes/film` the browsing and request view models, `player` the two players, and `setup` and `settings` their screens.
 - The Kotlin package is still `dev.jdtech.jellyfin`, so changes from Findroid stay easy to merge.
 - CI: `build.yaml` builds both apps and runs the tests. `format.yaml` checks the formatting.
-- Releases: a `v*` tag runs `publish.yaml`. It needs the `KANAP_*` secrets for the keystore and Google Play.
+- Releases: a `v*` tag runs `publish.yaml`. It builds the phone APKs, signs them with the key in the `KANAP_*` secrets, checks the certificate, and makes a draft release. The tag must match `APP_NAME`.
 - README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts.
 
 </details>
