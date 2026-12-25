@@ -94,7 +94,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 - `.github/workflows/pages.yml` deploys to https://kacigaya.github.io/kanap/ on a push to `main` that changes the site or the logo, on release events, and after the `Release` workflow. On a pull request, it only tests and builds. The Pages source of the repository must be "GitHub Actions".
 - A `release` event runs on its tag, which cannot deploy, so the `redeploy` job starts the workflow again on `main`. Do not remove it.
 - `assets/logo.svg` is the shape and colors of `ic_logo.xml` on the launcher background. The build copies it to `site/public/`.
-- `site/public/screen.jpg` is Home in the v0.2.0 APK, with the dark theme and dynamic colors off, signed in to https://demo.jellyfin.org/stable (user `demo`, no password), with the status bar blanked, scaled to 564 px wide. Use that server, because its media is free to show.
+- `site/public/screen.jpg` is Home in the v0.3.0 APK, with the dark theme and dynamic colors off, signed in to https://demo.jellyfin.org/stable (user `demo`, no password), with the status bar blanked, scaled to 564 px wide. Use that server, because its media is free to show.
 - The social preview image is `og.png`. It uses the dark colors (`preview` in `config.ts`).
 - If `KanapBrand` changes, update `tokens.css` and `themeColor` in `config.ts`.
 
