@@ -34,7 +34,12 @@ private const val DEVELOPER_URL = "https://github.com/kacigaya"
 private const val FINDROID_URL = "https://github.com/jarnedemeulemeester/findroid"
 
 @Composable
-internal fun AboutPage(onBack: () -> Unit, openLicenses: () -> Unit) {
+internal fun AboutPage(
+    onBack: () -> Unit,
+    openLicenses: () -> Unit,
+    versionName: String = BuildConfig.VERSION_NAME,
+    versionCode: Int = BuildConfig.VERSION_CODE,
+) {
     val context = LocalContext.current
     val open = painterResource(CoreR.drawable.ic_arrow_right)
     AboutScreen(
@@ -43,8 +48,8 @@ internal fun AboutPage(onBack: () -> Unit, openLicenses: () -> Unit) {
         version =
             stringResource(
                 CoreR.string.about_version,
-                BuildConfig.VERSION_NAME,
-                BuildConfig.VERSION_CODE,
+                versionName,
+                versionCode,
             ),
         backIcon = painterResource(CoreR.drawable.ic_arrow_left),
         backLabel = stringResource(CoreR.string.back),

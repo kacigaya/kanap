@@ -105,11 +105,9 @@ class ScreenshotTest {
     @Config(qualifiers = "+night")
     fun settingsDark() = capture("settings-dark") { Settings() }
 
-    @Test fun aboutLight() = capture("about-light") { AboutPage(onBack = {}, openLicenses = {}) }
+    @Test fun aboutLight() = capture("about-light") { About() }
 
-    @Test
-    @Config(qualifiers = "+night")
-    fun aboutDark() = capture("about-dark") { AboutPage(onBack = {}, openLicenses = {}) }
+    @Test @Config(qualifiers = "+night") fun aboutDark() = capture("about-dark") { About() }
 
     @Test fun showLight() = capture("show-light") { Show() }
 
@@ -170,6 +168,10 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "en-rUS-w1280dp-h800dp-xhdpi")
     fun downloadsWide() = capture("downloads-wide") { Downloads() }
+
+    @Composable
+    private fun About() =
+        AboutPage(onBack = {}, openLicenses = {}, versionName = "0.1.0", versionCode = 1)
 
     @Composable
     private fun Home() =
