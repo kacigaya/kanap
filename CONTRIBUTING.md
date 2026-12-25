@@ -6,8 +6,7 @@ Kanap has a phone app in `:app`, an Android TV app in `:tv`, and their shared co
 
 1. Install JDK 21.
 2. Install the Android SDK with the platform `android-37.2` and build-tools `36.0.0`.
-3. Clone with `git clone --recursive`, or run `git submodule update --init`.
-4. Set `sdk.dir` in `local.properties` and copy the file to `kit/`, or set `ANDROID_HOME`. Do not commit `local.properties`.
+3. Set `sdk.dir` in `local.properties`, or set `ANDROID_HOME`. Do not commit `local.properties`.
 
 ## Make a change
 

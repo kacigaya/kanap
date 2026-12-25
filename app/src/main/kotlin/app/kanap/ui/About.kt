@@ -62,6 +62,7 @@ internal fun AboutPage(onBack: () -> Unit, openLicenses: () -> Unit) {
                 AboutDeveloperRow(
                     stringResource(CoreR.string.developer_name),
                     stringResource(CoreR.string.developer_profile),
+                    painterResource(R.drawable.developer_avatar),
                     open,
                     { openLink(context, DEVELOPER_URL) },
                 )
