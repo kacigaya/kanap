@@ -1,21 +1,29 @@
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
 
 rootProject.name = "kanap"
 
-include(":app:phone")
-include(":app:tv")
+include(":app")
+include(":tv")
 include(":core")
-include(":data")
-include(":player:core")
-include(":player:local")
-include(":setup")
-include(":modes:film")
-include(":settings")
 
-pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-        google()
+includeBuild("kit") {
+    dependencySubstitution {
+        substitute(module("app.kit:theme")).using(project(":theme"))
+        substitute(module("app.kit:ui")).using(project(":ui"))
+        substitute(module("app.kit:update")).using(project(":update"))
     }
 }

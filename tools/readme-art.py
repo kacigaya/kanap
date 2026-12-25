@@ -8,7 +8,7 @@
 Adapted from the same script in github.com/kacigaya/muzik and github.com/kacigaya/light-sky. GitHub
 shows README SVGs as images, and an SVG image cannot load a font, so each text is shaped with
 HarfBuzz and written as outlines of the app's own typeface, Allo. Colors are the fallback schemes in
-core/presentation/theme/Color.kt. Icons are the app's vector drawables; the badge glyphs are
+KanapBrand.kt. Icons are the app's vector drawables; the badge glyphs are
 Material Symbols Rounded.
 
 Run it from the repository root after a change to the texts, colors, or icons:
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import uharfbuzz as hb
 
-FONT = Path("core/src/main/res/font/allo_variable.ttf")
+FONT = Path("kit/theme/src/main/res/font/allo_variable.ttf")
 FONT_SHA256 = "216d1457416fe16c097c5d803f0e13e623f29d099b137defb2789d0131c93c75"
 DRAWABLES = Path("core/src/main/res/drawable")
 OUT = Path("assets/readme")
