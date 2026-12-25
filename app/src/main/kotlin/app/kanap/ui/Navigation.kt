@@ -122,6 +122,9 @@ class NavigationState(
 ) {
     var topLevelRoute: NavKey by topLevelRoute
 
+    val depth: Int
+        get() = setOf(startRoute, topLevelRoute).sumOf { backStacks[it]?.size ?: 0 }
+
     /**
      * Convert the navigation state into [NavEntry]s decorated with [entryDecorators].
      *

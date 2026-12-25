@@ -76,8 +76,10 @@ import app.kanap.viewmodel.PreferenceSelect
 import app.kanap.viewmodel.PreferenceSwitch
 import app.kanap.viewmodel.SettingsAction
 import app.kit.theme.Space
+import app.kit.theme.ThemeMode
 import app.kit.ui.SettingsGroup
 import app.kit.ui.SettingsRow
+import app.kit.ui.ThemePicker
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.add
 
@@ -112,6 +114,16 @@ fun SettingsGroupCard(
                             preference.onClick(preference)
                         },
                         modifier = Modifier.fillMaxWidth(),
+                        index = index,
+                        count = group.preferences.size,
+                    )
+                is PreferenceSelect if preference.nameStringResource == CoreR.string.theme ->
+                    SettingsThemeCard(
+                        preference = preference,
+                        onUpdate = { value ->
+                            onAction(SettingsAction.OnUpdate(preference.copy(value = value)))
+                            preference.onUpdate(value)
+                        },
                         index = index,
                         count = group.preferences.size,
                     )
@@ -352,6 +364,33 @@ private fun SettingsSwitchCardDisabledPreview() {
             onClick = {},
         )
     }
+}
+
+@Composable
+fun SettingsThemeCard(
+    preference: PreferenceSelect,
+    onUpdate: (value: String?) -> Unit,
+    modifier: Modifier = Modifier,
+    index: Int = 0,
+    count: Int = 1,
+) {
+    val values = stringArrayResource(preference.optionValues)
+    val names = stringArrayResource(preference.options)
+    val modes = ThemeMode.entries.associateWith { it.name.lowercase() }
+
+    ThemePicker(
+        themeMode =
+            modes.entries.firstOrNull { it.value == preference.value }?.key ?: ThemeMode.System,
+        onThemeModeChange = { onUpdate(modes.getValue(it)) },
+        title = stringResource(preference.nameStringResource),
+        label = { mode ->
+            if (mode == ThemeMode.System) stringResource(CoreR.string.theme_auto)
+            else names[values.indexOf(modes.getValue(mode))]
+        },
+        modifier = modifier,
+        index = index,
+        count = count,
+    )
 }
 
 @Composable

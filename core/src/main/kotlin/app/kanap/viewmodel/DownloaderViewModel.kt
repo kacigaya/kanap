@@ -35,6 +35,8 @@ sealed interface DownloaderEvent {
 data class DownloaderState(
     val status: Int = 0,
     val progress: Float = 0f,
+    val downloadedBytes: Long = 0,
+    val totalBytes: Long = 0,
     val errorText: UiText? = null,
 ) {
     val isDownloading: Boolean
@@ -125,6 +127,8 @@ class DownloaderViewModel(application: Application) : AndroidViewModel(applicati
                             DownloaderState(
                                 status = progress.status,
                                 progress = progress.fraction,
+                                downloadedBytes = progress.downloadedBytes,
+                                totalBytes = progress.totalBytes,
                             ),
                         )
                     }

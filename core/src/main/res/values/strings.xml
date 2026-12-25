@@ -117,7 +117,6 @@
     <string name="seerr_address">Seerr address</string>
     <string name="seerr_connect">Connect</string>
     <string name="seerr_disconnect">Disconnect from Seerr</string>
-    <string name="seerr_search_hint">Search movies and shows</string>
     <string name="seerr_clear_search">Clear search</string>
     <string name="seerr_your_requests">Your requests</string>
     <string name="seerr_no_requests">You have no requests yet. Search for a movie or a show to request it.</string>
@@ -147,12 +146,10 @@
     <string name="seerr_error_server">The Seerr server returned an unexpected response.</string>
     <string name="select_audio_track">Select audio track</string>
     <string name="select_subtitle_track">Select subtitle track</string>
-    <string name="select_playback_speed">Select playback speed</string>
     <string name="select_a_version">"Select a version"</string>
     <string name="player_controls_picture_in_picture">Enter picture-in-picture</string>
     <string name="player_controls_lock">Locks the player</string>
     <string name="player_controls_skip_back">Skip back</string>
-    <string name="player_controls_play_pause">Play pause</string>
     <string name="player_controls_rewind">Rewind</string>
     <string name="player_controls_exit">Exit player</string>
     <string name="player_controls_fast_forward">Fast forward</string>
@@ -356,7 +353,6 @@
     <string name="marked_as_watched">Marked as watched</string>
     <string name="marked_as_not_watched">Marked as not watched</string>
     <string name="percent">%1$d%%</string>
-    <string name="downloading_percent">Downloading, %1$d percent</string>
     <string name="downloads_total">%1$s on this phone</string>
     <string name="downloads_ready">Ready to watch</string>
     <string name="download_progress">%1$d%% · %2$s of %3$s</string>
@@ -373,4 +369,22 @@
     <string name="seerr_disconnect_title">Disconnect from Seerr?</string>
     <string name="seerr_disconnect_text">To request again, you must sign in with Quick Connect.</string>
     <string name="seerr_disconnect_confirm">Disconnect</string>
+    <string name="search_scope">Where to search</string>
+    <string name="search_scope_library">My library</string>
+    <string name="search_scope_requests">To request</string>
+    <string name="load_error_title">Can’t load this page</string>
+    <string name="load_error_text">Check your connection, then try again.</string>
+    <string name="load_error_details">Details</string>
+    <string name="no_downloads_text">The movies and episodes you download appear here.</string>
+    <string name="quick_connect_hint">Enter this code in Jellyfin</string>
+    <string name="users_add">Add</string>
+    <string name="player_options">Speed, audio and subtitles</string>
+    <string name="player_speed">Speed</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_brightness">Brightness</string>
+    <string name="player_controls_play">Play</string>
+    <string name="player_controls_pause">Pause</string>
+    <string name="player_controls_unlock">Unlock the player</string>
+    <string name="loading">Loading</string>
+    <string name="theme_auto">System</string>
 </resources>

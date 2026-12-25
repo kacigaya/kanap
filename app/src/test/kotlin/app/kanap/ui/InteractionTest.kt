@@ -1,0 +1,192 @@
+package app.kanap.ui
+
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.paging.PagingData
+import app.kanap.core.R as CoreR
+import app.kanap.data.KanapItem
+import app.kanap.data.Preference
+import app.kanap.data.SeerrSession
+import app.kanap.data.SortBy
+import app.kanap.data.SortOrder
+import app.kanap.viewmodel.ExploreAction
+import app.kanap.viewmodel.ExploreState
+import app.kanap.viewmodel.LibraryAction
+import app.kanap.viewmodel.LibraryState
+import app.kanap.viewmodel.PreferenceSelect
+import app.kanap.viewmodel.SearchAction
+import app.kanap.viewmodel.SearchState
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+class InteractionTest {
+    @get:Rule val rule = createComposeRule()
+
+    private fun show(content: @Composable () -> Unit) {
+        rule.setContent {
+            CompositionLocalProvider(LocalOfflineMode provides false) {
+                KanapTheme(dynamicColor = false) { content() }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w848dp-h392dp-land-xxhdpi")
+    fun playerButtonsAndSeekBarSendTheirActions() {
+        val actions = mutableListOf<PlayerControlsAction>()
+        show {
+            PlayerControls(
+                state =
+                    PlayerControlsState(
+                        isReady = true,
+                        position = 10_000,
+                        duration = 100_000,
+                        canForward = true,
+                    ),
+                onAction = actions::add,
+            )
+        }
+
+        rule.onNodeWithContentDescription("Play").performClick()
+        rule.onNodeWithContentDescription("Fast forward").performClick()
+        rule.onNodeWithContentDescription("Next").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Speed, audio and subtitles").performClick()
+        rule.onNodeWithContentDescription("Progress bar").performSemanticsAction(
+            SemanticsActions.SetProgress,
+        ) {
+            it(0.5f)
+        }
+
+        rule.runOnIdle {
+            assertEquals(
+                listOf(
+                    PlayerControlsAction.PlayPause,
+                    PlayerControlsAction.Forward,
+                    PlayerControlsAction.Options,
+                    PlayerControlsAction.ScrubStart,
+                    PlayerControlsAction.Seek(50_000),
+                ),
+                actions,
+            )
+        }
+    }
+
+    @Test
+    fun sortMenuChangesOneSettingAtATime() {
+        val actions = mutableListOf<LibraryAction>()
+        show {
+            LibraryScreenLayout(
+                libraryName = "Movies",
+                state =
+                    LibraryState(
+                        items = flowOf(PagingData.empty<KanapItem>()),
+                        sortBy = SortBy.NAME,
+                        sortOrder = SortOrder.DESCENDING,
+                    ),
+                onAction = actions::add,
+            )
+        }
+
+        rule.onNodeWithContentDescription("Sort by").performClick()
+        rule.onNodeWithText("Title").assertIsSelected()
+        rule.onNodeWithText("Release Date").performClick()
+
+        rule.runOnIdle {
+            assertEquals(
+                listOf<LibraryAction>(
+                    LibraryAction.ChangeSorting(SortBy.RELEASE_DATE, SortOrder.DESCENDING),
+                ),
+                actions,
+            )
+        }
+    }
+
+    @Test
+    fun searchKeepsTheTextWhenTheScopeChanges() {
+        val library = mutableListOf<SearchAction>()
+        val requests = mutableListOf<ExploreAction>()
+        show {
+            SearchBarForTest(
+                exploreState = ExploreState(session = SeerrSession("", "", 1)),
+                onSearchAction = library::add,
+                onExploreAction = requests::add,
+            )
+        }
+
+        rule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("dune")
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.runOnIdle {
+            assertTrue(SearchAction.Search("dune") in library)
+            assertTrue(ExploreAction.Search("dune") !in requests)
+        }
+
+        rule.onNodeWithText("To request").performClick()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.runOnIdle { assertTrue(ExploreAction.Search("dune") in requests) }
+    }
+
+    @Test
+    fun searchHidesTheScopesWithoutSeerr() {
+        show { SearchBarForTest(ExploreState(), {}, {}) }
+        rule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).assertExists()
+        rule.onNodeWithText("To request").assertDoesNotExist()
+    }
+
+    @Composable
+    private fun SearchBarForTest(
+        exploreState: ExploreState,
+        onSearchAction: (SearchAction) -> Unit,
+        onExploreAction: (ExploreAction) -> Unit,
+    ) =
+        KanapSearchBar(
+            searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded),
+            startScope = SearchScope.LIBRARY,
+            searchState = SearchState(),
+            onSearchAction = onSearchAction,
+            exploreState = exploreState,
+            onExploreAction = onExploreAction,
+        )
+
+    @Test
+    fun themePickerSavesTheStoredValue() {
+        val values = mutableListOf<String?>()
+        show {
+            SettingsThemeCard(
+                preference =
+                    PreferenceSelect(
+                        nameStringResource = CoreR.string.theme,
+                        backendPreference = Preference("", "system"),
+                        options = CoreR.array.theme,
+                        optionValues = CoreR.array.theme_values,
+                        value = "dark",
+                    ),
+                onUpdate = values::add,
+            )
+        }
+
+        rule.onNodeWithText("Dark").assertIsSelected()
+        rule.onNodeWithText("System").performClick()
+        rule.runOnIdle { assertEquals(listOf<String?>("system"), values) }
+    }
+}

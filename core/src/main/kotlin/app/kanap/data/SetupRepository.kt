@@ -5,6 +5,7 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import org.jellyfin.sdk.api.client.extensions.imageApi
 import org.jellyfin.sdk.discovery.RecommendedServerInfo
 import org.jellyfin.sdk.discovery.RecommendedServerInfoScore
 import org.jellyfin.sdk.discovery.RecommendedServerIssue
@@ -43,6 +44,8 @@ interface SetupRepository {
     suspend fun getUsers(serverId: String): List<User>
 
     suspend fun getPublicUsers(serverId: String): List<User>
+
+    fun getUserImageUrl(userId: UUID): String
 
     suspend fun getCurrentUser(): User?
 
@@ -289,6 +292,9 @@ class SetupRepositoryImpl(
                 User(id = it.id, name = it.name ?: return@mapNotNull null, serverId = serverId)
             }
         }
+
+    override fun getUserImageUrl(userId: UUID): String =
+        jellyfinApi.api.imageApi.getUserImageUrl(userId)
 
     override suspend fun getCurrentUser(): User? {
         val currentServer = getCurrentServer() ?: return null

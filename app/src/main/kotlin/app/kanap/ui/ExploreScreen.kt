@@ -52,15 +52,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,7 +71,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -89,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
+import app.kanap.data.KanapItem
 import app.kanap.data.SeerrMedia
 import app.kanap.data.SeerrMediaType
 import app.kanap.data.SeerrRequest
@@ -103,18 +103,23 @@ import app.kanap.viewmodel.ExploreList
 import app.kanap.viewmodel.ExploreState
 import app.kanap.viewmodel.ExploreViewModel
 import app.kanap.viewmodel.RequestSheetState
+import app.kanap.viewmodel.SearchAction
+import app.kanap.viewmodel.SearchState
+import app.kanap.viewmodel.SearchViewModel
 import app.kit.theme.Space
 import coil3.compose.AsyncImage
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
 fun ExploreScreen(
     navigateToList: (ExploreList) -> Unit,
+    onItemClick: (KanapItem) -> Unit,
+    searchBarState: SearchBarState,
     viewModel: ExploreViewModel = viewModel(),
+    searchViewModel: SearchViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val searchState by searchViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(true) { viewModel.load() }
     RequestedSnackbar(viewModel)
@@ -125,11 +130,17 @@ fun ExploreScreen(
             if (action is ExploreAction.OnListClick) navigateToList(action.list)
             viewModel.onAction(action)
         },
+        searchBarState = searchBarState,
+        searchState = searchState,
+        onSearchAction = { action ->
+            if (action is SearchAction.OnItemClick) onItemClick(action.item)
+            searchViewModel.onAction(action)
+        },
     )
 }
 
 @Composable
-private fun RequestedSnackbar(viewModel: ExploreViewModel) {
+internal fun RequestedSnackbar(viewModel: ExploreViewModel) {
     val resources = LocalResources.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -147,7 +158,13 @@ private fun RequestedSnackbar(viewModel: ExploreViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ExploreScreenLayout(state: ExploreState, onAction: (ExploreAction) -> Unit) {
+internal fun ExploreScreenLayout(
+    state: ExploreState,
+    onAction: (ExploreAction) -> Unit,
+    searchBarState: SearchBarState = rememberSearchBarState(),
+    searchState: SearchState = SearchState(),
+    onSearchAction: (SearchAction) -> Unit = {},
+) {
     var showDisconnectDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -176,11 +193,22 @@ internal fun ExploreScreenLayout(state: ExploreState, onAction: (ExploreAction) 
                 modifier = Modifier.padding(innerPadding),
             )
         } else {
-            ExploreContent(
-                state = state,
-                onAction = onAction,
-                modifier = Modifier.padding(innerPadding),
-            )
+            Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+                KanapSearchBar(
+                    searchBarState = searchBarState,
+                    startScope = SearchScope.REQUESTS,
+                    searchState = searchState,
+                    onSearchAction = onSearchAction,
+                    exploreState = state,
+                    onExploreAction = onAction,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = Space.S8),
+                    paddingStart = Space.S24,
+                    paddingEnd = Space.S24,
+                )
+                RefreshBox(state = state, onAction = onAction, modifier = Modifier.weight(1f)) {
+                    ExploreRows(state = state, onAction = onAction)
+                }
+            }
         }
     }
 
@@ -197,7 +225,7 @@ internal fun ExploreScreenLayout(state: ExploreState, onAction: (ExploreAction) 
 }
 
 @Composable
-private fun ExploreSheet(state: ExploreState, onAction: (ExploreAction) -> Unit) {
+internal fun ExploreSheet(state: ExploreState, onAction: (ExploreAction) -> Unit) {
     state.sheet?.let { sheet ->
         RequestSheet(
             state = sheet,
@@ -295,37 +323,6 @@ private fun ConnectForm(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ExploreContent(
-    state: ExploreState,
-    onAction: (ExploreAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var query by rememberSaveable(state.session) { mutableStateOf("") }
-
-    LaunchedEffect(query, state.session) {
-        if (query.isNotBlank()) delay(300.milliseconds)
-        onAction(ExploreAction.Search(query))
-    }
-
-    Column(modifier = modifier.fillMaxSize()) {
-        SearchField(
-            query = query,
-            onQueryChange = { query = it },
-            modifier =
-                Modifier.fillMaxWidth().padding(horizontal = Space.S24).padding(bottom = Space.S8),
-        )
-        RefreshBox(state = state, onAction = onAction, modifier = Modifier.weight(1f)) {
-            if (query.isBlank()) {
-                ExploreRows(state = state, onAction = onAction)
-            } else {
-                MediaGrid(state = state, onAction = onAction)
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 private fun RefreshBox(
     state: ExploreState,
     onAction: (ExploreAction) -> Unit,
@@ -333,7 +330,7 @@ private fun RefreshBox(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val pullToRefreshState = rememberPullToRefreshState()
-    val isRefreshing = state.isLoading || state.isSearching
+    val isRefreshing = state.isLoading
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = { onAction(ExploreAction.OnRefresh) },
@@ -398,21 +395,11 @@ private fun ExploreRow(
 ) {
     val title = stringResource(list.title)
     Column {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = Space.S24, end = Space.S12),
-            verticalAlignment = Alignment.CenterVertically,
+        SectionHeader(
+            title = title,
+            modifier = Modifier.padding(horizontal = Space.S24),
         ) {
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
-            IconButton(onClick = onShowAll) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_arrow_right),
-                    contentDescription = stringResource(CoreR.string.show_all, title),
-                )
-            }
+            ShowAllButton(title = title, onClick = onShowAll)
         }
         LazyRow(
             contentPadding = PaddingValues(horizontal = Space.S24),
@@ -424,7 +411,7 @@ private fun ExploreRow(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun MediaGrid(
+internal fun MediaGrid(
     state: ExploreState,
     onAction: (ExploreAction) -> Unit,
     requests: List<SeerrRequest>? = null,
@@ -536,43 +523,6 @@ internal fun ExploreListScreenLayout(
         }
     }
     ExploreSheet(state = state, onAction = onAction)
-}
-
-@Composable
-private fun SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier,
-        placeholder = { Text(text = stringResource(CoreR.string.seerr_search_hint)) },
-        leadingIcon = {
-            Icon(painter = painterResource(CoreR.drawable.ic_search), contentDescription = null)
-        },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_x),
-                        contentDescription = stringResource(CoreR.string.seerr_clear_search),
-                    )
-                }
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        singleLine = true,
-        shape = MaterialTheme.shapes.extraLarge,
-        colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
-    )
 }
 
 @PreviewScreenSizes

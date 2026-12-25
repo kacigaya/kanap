@@ -18,7 +18,11 @@ sealed interface SearchAction {
     data class OnItemClick(val item: KanapItem) : SearchAction
 }
 
-data class SearchState(val items: List<KanapItem> = emptyList(), val loading: Boolean = false)
+data class SearchState(
+    val items: List<KanapItem> = emptyList(),
+    val loading: Boolean = false,
+    val searched: Boolean = false,
+)
 
 class SearchViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = application.kanap.repository
@@ -39,7 +43,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
                 _state.emit(_state.value.copy(loading = true))
                 val items = repository.getSearchItems(query)
 
-                _state.emit(SearchState(items = items, loading = false))
+                _state.emit(SearchState(items = items, searched = true))
             } catch (_: CancellationException) {} catch (e: Exception) {
                 Timber.e(e)
                 _state.emit(_state.value.copy(loading = false))

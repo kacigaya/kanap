@@ -23,6 +23,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -271,6 +272,7 @@ private fun SettingsFileEditScreenLayout(
                 title = { Text(stringResource(CoreR.string.edit_file_title, fileName)) },
                 navigationIcon = {
                     IconButton(
+                        shapes = IconButtonDefaults.shapes(),
                         onClick = {
                             if (isModified) showDiscardDialog = true
                             else onAction(SettingsFileEditAction.OnBackClick)
@@ -284,6 +286,7 @@ private fun SettingsFileEditScreenLayout(
                 },
                 actions = {
                     IconButton(
+                        shapes = IconButtonDefaults.shapes(),
                         onClick = {
                             val text = textFieldState.text.toString()
                             onAction(SettingsFileEditAction.OnSave(text))

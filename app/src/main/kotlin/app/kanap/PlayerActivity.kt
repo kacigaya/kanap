@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.graphics.Color
 import android.graphics.Rect
 import android.media.AudioManager
 import android.os.Build
@@ -20,35 +19,42 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.ImageButton
-import android.widget.ImageView
-import android.widget.Space
-import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.C
 import androidx.media3.session.MediaSession
-import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import app.kanap.data.KanapEpisode
 import app.kanap.data.KanapItem
 import app.kanap.databinding.ActivityPlayerBinding
+import app.kanap.ui.KanapTheme
+import app.kanap.ui.PlayerControls
+import app.kanap.ui.PlayerControlsAction
 import app.kanap.ui.PlayerGestureHelper
-import app.kanap.ui.PreviewScrubListener
-import app.kanap.ui.SpeedSelectionDialogFragment
-import app.kanap.ui.TrackSelectionDialogFragment
+import app.kanap.ui.PlayerLevels
+import app.kanap.ui.PlayerOptionsSheet
+import app.kanap.ui.PlayerOverlayState
+import app.kanap.ui.onControlsAction
+import app.kanap.ui.rememberPlayerControlsState
+import app.kanap.ui.rememberPlayerOptionsState
 import app.kanap.viewmodel.PlayerEvents
 import app.kanap.viewmodel.PlayerViewModel
+import app.kit.theme.ThemeMode
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -73,7 +79,8 @@ class PlayerActivity : BasePlayerActivity() {
     lateinit var binding: ActivityPlayerBinding
     private var playerGestureHelper: PlayerGestureHelper? = null
     override val viewModel: PlayerViewModel by viewModels()
-    private var previewScrubListener: PreviewScrubListener? = null
+    private val overlayState = PlayerOverlayState()
+    private var showOptions by mutableStateOf(false)
     private var wasZoom: Boolean = false
     private var skipButtonTimeoutExpired: Boolean = true
 
@@ -119,10 +126,13 @@ class PlayerActivity : BasePlayerActivity() {
                 if (visibility == View.GONE) {
                     hideSystemUI()
                 }
+                if (skipButtonTimeoutExpired && viewModel.uiState.value.currentSegment != null) {
+                    skipSegmentButton.visibility = visibility
+                }
             },
         )
 
-        val playerControls = binding.playerView.findViewById<View>(R.id.player_controls)
+        val playerControls = binding.playerView.findViewById<ComposeView>(R.id.player_controls)
         val lockedControls = binding.playerView.findViewById<View>(R.id.locked_player_view)
 
         isControlsLocked = false
@@ -137,22 +147,16 @@ class PlayerActivity : BasePlayerActivity() {
                     this,
                     binding.playerView,
                     getSystemService(AUDIO_SERVICE) as AudioManager,
+                    overlayState,
                 )
         }
 
-        binding.playerView.findViewById<View>(R.id.back_button).setOnClickListener {
-            finishPlayback()
-        }
-
-        val videoNameTextView = binding.playerView.findViewById<TextView>(R.id.video_name)
-
-        val audioButton = binding.playerView.findViewById<ImageButton>(R.id.btn_audio_track)
-        val subtitleButton = binding.playerView.findViewById<ImageButton>(R.id.btn_subtitle)
-        val speedButton = binding.playerView.findViewById<ImageButton>(R.id.btn_speed)
         skipSegmentButton = binding.playerView.findViewById(R.id.btn_skip_segment)
-        val pipButton = binding.playerView.findViewById<ImageButton>(R.id.btn_pip)
-        val lockButton = binding.playerView.findViewById<ImageButton>(R.id.btn_lockview)
-        val unlockButton = binding.playerView.findViewById<ImageButton>(R.id.btn_unlock)
+        playerControls.setContent { Controls(playerControls, lockedControls) }
+        binding.playerOverlay.setContent { Overlay() }
+        lockedControls.findViewById<View>(R.id.btn_unlock).setOnClickListener {
+            setLocked(false, playerControls, lockedControls)
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -160,9 +164,6 @@ class PlayerActivity : BasePlayerActivity() {
                     viewModel.uiState.collect { uiState ->
                         Timber.d("$uiState")
                         uiState.apply {
-                            // Title
-                            videoNameTextView.text = currentItemTitle
-
                             // Media segment
                             currentSegment?.let { segment ->
                                 // Skip Button - text
@@ -184,47 +185,8 @@ class PlayerActivity : BasePlayerActivity() {
                                 }
                             } ?: run { skipSegmentButton.isVisible = false }
 
-                            binding.playerView.setControllerVisibilityListener(
-                                PlayerView.ControllerVisibilityListener { visibility ->
-                                    if (skipButtonTimeoutExpired && currentSegment != null) {
-                                        skipSegmentButton.visibility = visibility
-                                    }
-                                },
-                            )
-
                             // Trickplay
-                            previewScrubListener?.let { it.currentTrickplay = currentTrickplay }
-
                             playerGestureHelper?.let { it.currentTrickplay = currentTrickplay }
-
-                            // Chapters
-                            val playerControlView =
-                                findViewById<PlayerControlView>(R.id.exo_controller)
-                            if (currentChapters.isNotEmpty()) {
-                                val numOfChapters = currentChapters.size
-                                playerControlView.setExtraAdGroupMarkers(
-                                    LongArray(numOfChapters) { index ->
-                                        currentChapters[index].startPosition
-                                    },
-                                    BooleanArray(numOfChapters) { false },
-                                )
-                            } else {
-                                playerControlView.setExtraAdGroupMarkers(null, null)
-                            }
-
-                            // File Loaded
-                            if (fileLoaded) {
-                                audioButton.isEnabled = true
-                                audioButton.imageAlpha = 255
-                                lockButton.isEnabled = true
-                                lockButton.imageAlpha = 255
-                                subtitleButton.isEnabled = true
-                                subtitleButton.imageAlpha = 255
-                                speedButton.isEnabled = true
-                                speedButton.imageAlpha = 255
-                                pipButton.isEnabled = true
-                                pipButton.imageAlpha = 255
-                            }
                         }
                     }
                 }
@@ -273,78 +235,96 @@ class PlayerActivity : BasePlayerActivity() {
             }
         }
 
-        audioButton.isEnabled = false
-        audioButton.imageAlpha = 75
-
-        lockButton.isEnabled = false
-        lockButton.imageAlpha = 75
-
-        subtitleButton.isEnabled = false
-        subtitleButton.imageAlpha = 75
-
-        speedButton.isEnabled = false
-        speedButton.imageAlpha = 75
-
-        if (isPipSupported) {
-            pipButton.isEnabled = false
-            pipButton.imageAlpha = 75
-        } else {
-            val pipSpace = binding.playerView.findViewById<Space>(R.id.space_pip)
-            pipButton.isVisible = false
-            pipSpace.isVisible = false
-        }
-
-        audioButton.setOnClickListener {
-            TrackSelectionDialogFragment(C.TRACK_TYPE_AUDIO, viewModel)
-                .show(supportFragmentManager, "trackselectiondialog")
-        }
-
-        val exoPlayerControlView = findViewById<FrameLayout>(R.id.player_controls)
-        val lockedLayout = findViewById<FrameLayout>(R.id.locked_player_view)
-
-        lockButton.setOnClickListener {
-            exoPlayerControlView.visibility = View.GONE
-            lockedLayout.visibility = View.VISIBLE
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
-            isControlsLocked = true
-        }
-
-        unlockButton.setOnClickListener {
-            exoPlayerControlView.visibility = View.VISIBLE
-            lockedLayout.visibility = View.GONE
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            isControlsLocked = false
-        }
-
-        subtitleButton.setOnClickListener {
-            TrackSelectionDialogFragment(C.TRACK_TYPE_TEXT, viewModel)
-                .show(supportFragmentManager, "trackselectiondialog")
-        }
-
-        speedButton.setOnClickListener {
-            SpeedSelectionDialogFragment(viewModel)
-                .show(supportFragmentManager, "speedselectiondialog")
-        }
-
-        pipButton.setOnClickListener { pictureInPicture() }
-
-        // Set marker color
-        val timeBar = binding.playerView.findViewById<DefaultTimeBar>(R.id.exo_progress)
-        timeBar.setAdMarkerColor(Color.WHITE)
-
-        if (appPreferences.getValue(appPreferences.playerTrickplay)) {
-            val imagePreview = binding.playerView.findViewById<ImageView>(R.id.image_preview)
-            previewScrubListener = PreviewScrubListener(imagePreview, timeBar, viewModel.player)
-
-            timeBar.addListener(previewScrubListener!!)
-        }
-
         viewModel.initializePlayer(
             itemId = itemId,
             itemKind = itemKind ?: "",
             startFromBeginning = startFromBeginning,
         )
         hideSystemUI()
+    }
+
+    @Composable
+    private fun Controls(playerControls: View, lockedControls: View) {
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        KanapTheme(
+            dynamicColor = appPreferences.getValue(appPreferences.dynamicColors),
+            themeMode = ThemeMode.Dark,
+        ) {
+            PlayerControls(
+                state =
+                    rememberPlayerControlsState(viewModel.player)
+                        .copy(
+                            title = uiState.currentItemTitle,
+                            isReady = uiState.fileLoaded,
+                            canPip = isPipSupported,
+                            chapters = uiState.currentChapters.map { it.startPosition },
+                            trickplay = uiState.currentTrickplay,
+                        ),
+                onAction = { action ->
+                    when (action) {
+                        is PlayerControlsAction.Back -> finishPlayback()
+                        is PlayerControlsAction.Lock ->
+                            setLocked(true, playerControls, lockedControls)
+                        is PlayerControlsAction.PictureInPicture -> pictureInPicture()
+                        is PlayerControlsAction.Options -> openOptions()
+                        is PlayerControlsAction.ScrubStart -> keepControls(true)
+                        is PlayerControlsAction.Seek -> {
+                            viewModel.player.onControlsAction(action)
+                            keepControls(false)
+                        }
+                        else -> {
+                            viewModel.player.onControlsAction(action)
+                            keepControls(false)
+                        }
+                    }
+                },
+            )
+        }
+    }
+
+    @Composable
+    private fun Overlay() {
+        KanapTheme(
+            dynamicColor = appPreferences.getValue(appPreferences.dynamicColors),
+            themeMode = ThemeMode.Dark,
+        ) {
+            PlayerLevels(
+                state = overlayState,
+                onVolumeChange = { playerGestureHelper?.setVolume(it) },
+                onBrightnessChange = { playerGestureHelper?.setBrightness(it) },
+            )
+            if (showOptions) {
+                PlayerOptionsSheet(
+                    state = rememberPlayerOptionsState(viewModel.player),
+                    onSpeedSelect = viewModel::selectSpeed,
+                    onAudioSelect = { viewModel.switchToTrack(C.TRACK_TYPE_AUDIO, it) },
+                    onSubtitleSelect = { viewModel.switchToTrack(C.TRACK_TYPE_TEXT, it) },
+                    onDismiss = {
+                        showOptions = false
+                        hideSystemUI()
+                    },
+                )
+            }
+        }
+    }
+
+    internal fun openOptions() {
+        showOptions = true
+    }
+
+    private fun keepControls(keep: Boolean) {
+        binding.playerView.controllerShowTimeoutMs =
+            if (keep) 0 else PlayerControlView.DEFAULT_SHOW_TIMEOUT_MS
+        binding.playerView.showController()
+    }
+
+    private fun setLocked(locked: Boolean, playerControls: View, lockedControls: View) {
+        playerControls.isVisible = !locked
+        lockedControls.isVisible = locked
+        requestedOrientation =
+            if (locked) ActivityInfo.SCREEN_ORIENTATION_LOCKED
+            else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        isControlsLocked = locked
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -456,6 +436,7 @@ class PlayerActivity : BasePlayerActivity() {
             true -> {
                 binding.playerView.useController = false
                 skipSegmentButton.isVisible = false
+                showOptions = false
 
                 wasZoom = playerGestureHelper?.isZoomEnabled == true
                 playerGestureHelper?.updateZoomMode(false)

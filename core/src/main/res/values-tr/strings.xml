@@ -110,12 +110,10 @@
     <string name="download_failed">İndirme başarısız oldu</string>
     <string name="select_audio_track">Ses parçasını seç</string>
     <string name="select_subtitle_track">Altyazı parçasını seç</string>
-    <string name="select_playback_speed">Oynatma hızını seç</string>
     <string name="select_a_version">Bir sürüm seç</string>
     <string name="player_controls_picture_in_picture">resim-içinde-resim moduna geç</string>
     <string name="player_controls_lock">Oynatıcıyı kilitler</string>
     <string name="player_controls_skip_back">Geri atla</string>
-    <string name="player_controls_play_pause">Oynatmayı durdur</string>
     <string name="player_controls_rewind">Geri sar</string>
     <string name="player_controls_exit">Oynatıcıyı terk et</string>
     <string name="player_controls_skip_intro">İnto\'yu geç</string>

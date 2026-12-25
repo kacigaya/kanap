@@ -1,10 +1,10 @@
 package app.kanap.ui
 
+import android.animation.ValueAnimator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,34 +13,32 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -49,6 +47,7 @@ import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,18 +57,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -88,8 +84,6 @@ import app.kanap.data.KanapCollection
 import app.kanap.data.KanapEpisode
 import app.kanap.data.KanapImages
 import app.kanap.data.KanapItem
-import app.kanap.data.KanapMovie
-import app.kanap.data.KanapShow
 import app.kanap.data.ServerWithAddresses
 import app.kanap.preview.dummyHomeSection
 import app.kanap.preview.dummyHomeSuggestions
@@ -414,16 +408,10 @@ fun HomeCarousel(
     val carouselState = rememberCarouselState { items.size }
 
     Column(modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp).padding(itemsPadding),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        SectionHeader(
+            title = stringResource(CoreR.string.home_suggested),
+            modifier = Modifier.padding(itemsPadding),
         ) {
-            Text(
-                text = stringResource(CoreR.string.home_suggested),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
             Text(
                 text =
                     stringResource(
@@ -435,42 +423,31 @@ fun HomeCarousel(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Spacer(modifier = Modifier.height(Space.S4))
         BoxWithConstraints {
-            val layoutDirection = LocalLayoutDirection.current
-            val inset = Space.S24 - Space.S16
-            val padding =
-                PaddingValues(
-                    start =
-                        (itemsPadding.calculateStartPadding(layoutDirection) - inset).coerceAtLeast(
-                            0.dp,
-                        ),
-                    end =
-                        (itemsPadding.calculateEndPadding(layoutDirection) - inset).coerceAtLeast(
-                            0.dp,
-                        ),
-                )
-            val available =
-                maxWidth -
-                    padding.calculateStartPadding(layoutDirection) -
-                    padding.calculateEndPadding(layoutDirection)
             HorizontalMultiBrowseCarousel(
                 state = carouselState,
-                preferredItemWidth = (available - PeekWidth - Space.S8).coerceAtMost(HeroMaxWidth),
+                preferredItemWidth = (maxWidth - PeekWidth - Space.S32).coerceAtMost(HeroMaxWidth),
                 modifier = Modifier.fillMaxWidth(),
-                itemSpacing = Space.S8,
+                itemSpacing = Space.S16,
                 minSmallItemWidth = PeekWidth,
                 maxSmallItemWidth = PeekWidth,
-                contentPadding = padding,
+                contentPadding = itemsPadding,
             ) { index ->
                 HomeCarouselItem(
                     item = items[index],
                     onAction = onAction,
-                    modifier =
-                        Modifier.height(HeroHeight).maskClip(MaterialTheme.shapes.extraLarge),
+                    modifier = Modifier.height(HeroHeight).maskClip(MaterialTheme.shapes.small),
                     textAlpha = {
                         val info = carouselItemDrawInfo
                         ((info.size / info.maxSize - 0.8f) / 0.2f).coerceIn(0f, 1f)
+                    },
+                    parallax = {
+                        val info = carouselItemDrawInfo
+                        if (info.maxSize > 0f && ValueAnimator.areAnimatorsEnabled()) {
+                            info.size / info.maxSize - 1f
+                        } else {
+                            0f
+                        }
                     },
                 )
             }
@@ -479,8 +456,10 @@ fun HomeCarousel(
 }
 
 private val PeekWidth = 56.dp
-private val HeroHeight = 220.dp
+private val HeroHeight = 176.dp
 private val HeroMaxWidth = 480.dp
+private const val PARALLAX_ZOOM = 1.2f
+private const val PARALLAX_SHIFT = 0.1f
 
 @Composable
 @Preview(showBackground = true)
@@ -500,13 +479,19 @@ fun HomeCarouselItem(
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
     textAlpha: () -> Float = { 1f },
+    parallax: () -> Float = { 0f },
 ) {
+    var hasLogo by remember(item.images.logo) { mutableStateOf(item.images.logo != null) }
     val colorStops =
-        arrayOf(
-            0.0f to Color.Black.copy(alpha = 0.1f),
-            0.5f to Color.Black.copy(alpha = 0.5f),
-            1f to Color.Black.copy(alpha = 0.6f),
-        )
+        if (hasLogo) {
+            arrayOf(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))
+        } else {
+            arrayOf(
+                0f to Color.Black.copy(alpha = 0.2f),
+                0.45f to Color.Black.copy(alpha = 0.55f),
+                1f to Color.Black.copy(alpha = 0.75f),
+            )
+        }
 
     Box(modifier = modifier.clickable { onAction(HomeAction.OnItemClick(item)) }) {
         AsyncImage(
@@ -514,39 +499,28 @@ fun HomeCarouselItem(
             placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
+            modifier =
+                Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = PARALLAX_ZOOM
+                    scaleY = PARALLAX_ZOOM
+                    translationX = size.width * PARALLAX_SHIFT * parallax()
+                },
         )
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(brush = Brush.verticalGradient(colorStops = colorStops))
         }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Space.S8),
-            modifier =
-                Modifier.align(Alignment.BottomStart)
-                    .graphicsLayer { alpha = textAlpha() }
-                    .padding(horizontal = Space.S24, vertical = Space.S16),
-        ) {
-            val genres =
-                when (item) {
-                    is KanapMovie -> item.genres
-                    is KanapShow -> item.genres
-                    else -> emptyList()
-                }
-            if (genres.isNotEmpty()) {
-                Text(
-                    text = genres.joinToString(),
-                    color = Color.LightGray,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
-            Text(
-                text = item.name,
-                color = Color.White,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 2,
-                style = MaterialTheme.typography.titleLarge,
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            ItemTitle(
+                title = item.name,
+                logo = item.images.logo,
+                modifier =
+                    Modifier.align(Alignment.BottomStart)
+                        .graphicsLayer { alpha = textAlpha() }
+                        .padding(horizontal = Space.S16, vertical = Space.S12),
+                maxWidth = 180.dp,
+                maxHeight = 56.dp,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                onLogoMissing = { hasLogo = false },
             )
         }
     }
@@ -567,14 +541,10 @@ fun HomeSection(
     resumable: Boolean = false,
 ) {
     Column(modifier = modifier) {
-        Box(modifier = Modifier.fillMaxWidth().height(42.dp).padding(itemsPadding)) {
-            Text(
-                text = section.name.asString(),
-                modifier = Modifier.align(Alignment.CenterStart),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        Spacer(modifier = Modifier.height(Space.S4))
+        SectionHeader(
+            title = section.name.asString(),
+            modifier = Modifier.padding(itemsPadding),
+        )
         LazyRow(
             contentPadding = itemsPadding,
             horizontalArrangement = Arrangement.spacedBy(Space.S24),
@@ -628,13 +598,12 @@ fun HomeView(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Box(modifier = Modifier.fillMaxWidth().height(42.dp).padding(itemsPadding)) {
-            Text(
-                text = stringResource(CoreR.string.latest_library, view.view.name),
-                modifier = Modifier.align(Alignment.CenterStart),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            IconButton(
+        SectionHeader(
+            title = stringResource(CoreR.string.latest_library, view.view.name),
+            modifier = Modifier.padding(itemsPadding),
+        ) {
+            ShowAllButton(
+                title = view.view.name,
                 onClick = {
                     onAction(
                         HomeAction.OnLibraryClick(
@@ -647,15 +616,8 @@ fun HomeView(
                         ),
                     )
                 },
-                modifier = Modifier.align(Alignment.CenterEnd),
-            ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_arrow_right),
-                    contentDescription = stringResource(CoreR.string.show_all, view.view.name),
-                )
-            }
+            )
         }
-        Spacer(modifier = Modifier.height(Space.S4))
         LazyRow(
             contentPadding = itemsPadding,
             horizontalArrangement = Arrangement.spacedBy(Space.S24),
@@ -721,24 +683,19 @@ private fun ServerSelectionBottomSheetLayout(
                     end = Space.S16,
                     bottom = Space.S24,
                 ),
-            verticalArrangement = Arrangement.spacedBy(Space.S16),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            items(items = state.servers, key = { it.server.id }) { server ->
-                ServerSelectionItem(
-                    server = server,
-                    selected = server.server.id == currentServerId,
-                    onClick = { onAction(ServersAction.OnServerClick(server.server.id)) },
-                    onClickAddress = { addressId ->
-                        onAction(ServersAction.OnAddressClick(addressId = addressId))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            serverItems(
+                servers = state.servers,
+                currentServerId = currentServerId,
+                onClick = { onAction(ServersAction.OnServerClick(it)) },
+                onClickAddress = { onAction(ServersAction.OnAddressClick(addressId = it)) },
+            )
             item(key = "manage") {
                 OutlinedButton(
                     onClick = onManage,
                     shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(top = Space.S16),
                 ) {
                     Text(text = stringResource(CoreR.string.manage_servers))
                 }
@@ -773,130 +730,98 @@ private fun ServerSelectionBottomSheetPreview() {
     }
 }
 
-@Composable
-fun ServerSelectionItem(
-    server: ServerWithAddresses,
-    selected: Boolean,
-    onClick: () -> Unit,
+private fun LazyListScope.serverItems(
+    servers: List<ServerWithAddresses>,
+    currentServerId: String,
+    onClick: (serverId: String) -> Unit,
     onClickAddress: (addressId: UUID) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    OutlinedCard(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = server.server.currentUserId != null,
-    ) {
-        Column(modifier = Modifier.padding(Space.S16)) {
-            Row(modifier = Modifier.height(48.dp)) {
-                Box(
-                    modifier =
-                        Modifier.size(48.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (selected) MaterialTheme.colorScheme.primaryContainer
-                                else Color.Transparent,
-                            ),
-                ) {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_server),
-                        contentDescription = null,
-                        modifier = Modifier.align(Alignment.Center),
-                        tint =
-                            if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                            else LocalContentColor.current,
-                    )
-                }
-                Spacer(modifier = Modifier.width(Space.S16))
-                Column(
-                    modifier = Modifier.fillMaxHeight(),
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(text = server.server.name, style = MaterialTheme.typography.titleMedium)
-                    if (!selected || server.addresses.count() < 2) {
-                        server.addresses
-                            .firstOrNull { it.id == server.server.currentServerAddressId }
-                            ?.let { address ->
-                                Spacer(
-                                    modifier = Modifier.height(Space.S4),
-                                )
-                                Text(
-                                    text = address.address,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                    }
-                }
-            }
-            if (selected && server.addresses.count() > 1) {
-                Spacer(modifier = Modifier.height(Space.S8))
-                server.addresses.forEach { address ->
-                    Box(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(Space.S16))
-                                .clickable(onClick = { onClickAddress(address.id) }),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(all = Space.S16),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier.size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (address.id == server.server.currentServerAddressId)
-                                                MaterialTheme.colorScheme.primaryContainer
-                                            else Color.Transparent,
-                                        ),
-                            )
-                            Spacer(modifier = Modifier.width(Space.S16))
-                            Text(
-                                text = address.address,
-                                style = MaterialTheme.typography.bodyMedium,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
+    val rows = servers.flatMap { server ->
+        val addresses =
+            server.addresses.takeIf { server.server.id == currentServerId && it.size > 1 }.orEmpty()
+        listOf(server to null) + addresses.map { server to it }
+    }
+    itemsIndexed(
+        items = rows,
+        key = { _, (server, address) -> address?.id?.toString() ?: server.server.id },
+    ) { index, (server, address) ->
+        val shapes = ListItemDefaults.segmentedShapes(index = index, count = rows.size)
+        if (address == null) {
+            ServerSelectionItem(
+                server = server,
+                selected = server.server.id == currentServerId,
+                shapes = shapes,
+                onClick = { onClick(server.server.id) },
+            )
+        } else {
+            ServerAddressItem(
+                address = address.address,
+                selected = address.id == server.server.currentServerAddressId,
+                shapes = shapes,
+                onClick = { onClickAddress(address.id) },
+            )
         }
     }
 }
 
 @Composable
-@Preview
-private fun ServerSelectionItemPreview() {
-    KanapTheme {
-        ServerSelectionItem(
-            server =
-                ServerWithAddresses(
-                    server = dummyServer,
-                    addresses = listOf(dummyServerAddress),
-                    user = null,
-                ),
-            selected = false,
-            onClick = {},
-            onClickAddress = {},
-        )
+private fun ServerSelectionItem(
+    server: ServerWithAddresses,
+    selected: Boolean,
+    shapes: ListItemShapes,
+    onClick: () -> Unit,
+) {
+    val address =
+        server.addresses
+            .firstOrNull { it.id == server.server.currentServerAddressId }
+            ?.takeIf { !selected || server.addresses.size < 2 }
+    SegmentedListItem(
+        selected = selected,
+        onClick = onClick,
+        shapes = shapes,
+        enabled = server.server.currentUserId != null,
+        leadingContent = {
+            Icon(painter = painterResource(CoreR.drawable.ic_server), contentDescription = null)
+        },
+        supportingContent =
+            address?.let {
+                { Text(text = it.address, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            },
+        trailingContent = selectedIcon(selected),
+        colors = serverColors(),
+    ) {
+        Text(text = server.server.name, style = MaterialTheme.typography.titleMedium)
     }
 }
 
 @Composable
-@Preview
-private fun ServerSelectionItemSelectedPreview() {
-    KanapTheme {
-        ServerSelectionItem(
-            server =
-                ServerWithAddresses(
-                    server = dummyServer,
-                    addresses = listOf(dummyServerAddress, dummyServerAddress),
-                    user = null,
-                ),
-            selected = true,
-            onClick = {},
-            onClickAddress = {},
-        )
+private fun ServerAddressItem(
+    address: String,
+    selected: Boolean,
+    shapes: ListItemShapes,
+    onClick: () -> Unit,
+) {
+    SegmentedListItem(
+        selected = selected,
+        onClick = onClick,
+        shapes = shapes,
+        leadingContent = { Spacer(modifier = Modifier.size(Space.S24)) },
+        trailingContent = selectedIcon(selected),
+        colors = serverColors(),
+    ) {
+        Text(text = address, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+private fun selectedIcon(selected: Boolean): (@Composable () -> Unit)? =
+    if (selected) {
+        { Icon(painter = painterResource(CoreR.drawable.ic_check), contentDescription = null) }
+    } else {
+        null
+    }
+
+@Composable
+private fun serverColors() =
+    ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    )

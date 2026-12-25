@@ -5,24 +5,19 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,16 +25,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.PlayerActivity
@@ -121,12 +113,7 @@ internal fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) 
                                 Modifier.align(Alignment.BottomStart)
                                     .padding(start = paddingStart, end = paddingEnd),
                         ) {
-                            Text(
-                                text = show.name,
-                                overflow = TextOverflow.Ellipsis,
-                                maxLines = 3,
-                                style = MaterialTheme.typography.headlineMedium,
-                            )
+                            ItemTitle(title = show.name, logo = show.images.logo)
                             show.originalTitle?.let { originalTitle ->
                                 if (originalTitle != show.name) {
                                     Text(
@@ -142,47 +129,20 @@ internal fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) 
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(Space.S8))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Space.S8),
-                        itemVerticalAlignment = Alignment.Bottom,
-                    ) {
-                        Text(
-                            text = getShowDateString(show),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        runtimeText(show.runtimeTicks)?.let {
-                            Text(text = it, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        if (state.seasons.isNotEmpty()) {
-                            Text(
-                                text =
-                                    pluralStringResource(
-                                        CoreR.plurals.season_count,
-                                        state.seasons.size,
-                                        state.seasons.size,
-                                    ),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        show.officialRating?.let { officialRating ->
-                            Text(text = officialRating, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        show.communityRating?.let { communityRating ->
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_star),
-                                    contentDescription = null,
-                                    tint = Color("#F2C94C".toColorInt()),
-                                )
-                                Spacer(Modifier.width(Space.S4))
-                                Text(
-                                    text = "%.1f".format(communityRating),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
+                    DetailsRow(
+                        details =
+                            listOfNotNull(
+                                getShowDateString(show),
+                                runtimeText(show.runtimeTicks),
+                                state.seasons.size
+                                    .takeIf { it > 0 }
+                                    ?.let {
+                                        pluralStringResource(CoreR.plurals.season_count, it, it)
+                                    },
+                                show.officialRating,
+                            ),
+                        rating = show.communityRating,
+                    )
                     Spacer(Modifier.height(Space.S8))
                     state.nextUp?.let { nextUp ->
                         NextUpRow(
@@ -224,13 +184,10 @@ internal fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) 
                 }
 
                 if (state.seasons.isNotEmpty()) {
-                    Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                        Text(
-                            text = stringResource(CoreR.string.seasons),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Spacer(Modifier.height(Space.S8))
-                    }
+                    SectionHeader(
+                        title = stringResource(CoreR.string.seasons),
+                        modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
+                    )
                     LazyRow(
                         contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
                         horizontalArrangement = Arrangement.spacedBy(Space.S24),
@@ -257,7 +214,7 @@ internal fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) 
                 }
                 Spacer(Modifier.height(paddingBottom))
             }
-        } ?: run { LoadingIndicator(modifier = Modifier.align(Alignment.Center)) }
+        } ?: DetailsSkeleton()
 
         ItemTopBar(
             hasBackButton = true,

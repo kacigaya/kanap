@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +44,7 @@ import app.kanap.viewmodel.UsersAction
 import app.kanap.viewmodel.UsersEvent
 import app.kanap.viewmodel.UsersState
 import app.kanap.viewmodel.UsersViewModel
+import app.kit.theme.Space
 import java.util.UUID
 
 @Composable
@@ -79,7 +84,7 @@ fun UsersScreen(
 }
 
 @Composable
-private fun UsersScreenLayout(
+internal fun UsersScreenLayout(
     state: UsersState,
     showBack: Boolean = true,
     onAction: (UsersAction) -> Unit,
@@ -104,7 +109,8 @@ private fun UsersScreenLayout(
             Spacer(modifier = Modifier.height(32.dp))
             Text(
                 text = stringResource(CoreR.string.users),
-                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineMediumEmphasized,
             )
             Text(
                 text = stringResource(CoreR.string.server_subtitle, state.serverName ?: ""),
@@ -118,14 +124,17 @@ private fun UsersScreenLayout(
                 )
                 Spacer(modifier = Modifier.weight(1f))
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 128.dp),
                     modifier = Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(Space.S16),
+                    verticalArrangement = Arrangement.spacedBy(Space.S24),
                 ) {
-                    items(state.users) { user ->
+                    itemsIndexed(state.users, key = { _, user -> user.id }) { index, user ->
                         UserItem(
                             name = user.name,
-                            modifier = Modifier.fillMaxWidth(),
+                            image = state.images[user.id],
+                            index = index,
                             onClick = { onAction(UsersAction.OnUserClick(userId = user.id)) },
                             onLongClick = {
                                 selectedUser = user
@@ -133,42 +142,53 @@ private fun UsersScreenLayout(
                             },
                         )
                     }
-                    items(state.publicUsers) { user ->
+                    itemsIndexed(state.publicUsers, key = { _, user -> user.id }) { index, user ->
                         UserItem(
                             name = user.name,
-                            modifier = Modifier.fillMaxWidth().alpha(0.7f),
+                            image = state.images[user.id],
+                            index = state.users.size + index,
+                            modifier = Modifier.alpha(0.7f),
                             onClick = {
                                 onAction(UsersAction.OnPublicUserClick(username = user.name))
                             },
-                            onLongClick = {},
                         )
+                    }
+                    item(key = "add") {
+                        AddUserItem(onClick = { onAction(UsersAction.OnAddClick) })
                     }
                 }
             }
         }
         if (showBack) {
             IconButton(
+                shapes = IconButtonDefaults.shapes(),
                 onClick = { onAction(UsersAction.OnBackClick) },
                 modifier = Modifier.padding(start = 8.dp),
             ) {
                 Icon(
                     painter = painterResource(CoreR.drawable.ic_arrow_left),
-                    contentDescription = null,
+                    contentDescription = stringResource(CoreR.string.back),
                 )
             }
         }
         IconButton(
+            shapes = IconButtonDefaults.shapes(),
             onClick = { onAction(UsersAction.OnChangeServerClick) },
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
         ) {
-            Icon(painter = painterResource(CoreR.drawable.ic_server), contentDescription = null)
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_server),
+                contentDescription = stringResource(CoreR.string.home_choose_server),
+            )
         }
-        ExtendedFloatingActionButton(
-            onClick = { onAction(UsersAction.OnAddClick) },
-            icon = { Icon(painterResource(CoreR.drawable.ic_plus), contentDescription = null) },
-            text = { Text(text = stringResource(CoreR.string.users_btn_add_user)) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
-        )
+        if (state.users.isEmpty() && state.publicUsers.isEmpty()) {
+            ExtendedFloatingActionButton(
+                onClick = { onAction(UsersAction.OnAddClick) },
+                icon = { Icon(painterResource(CoreR.drawable.ic_plus), contentDescription = null) },
+                text = { Text(text = stringResource(CoreR.string.users_btn_add_user)) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
+            )
+        }
 
         if (openDeleteDialog && selectedUser != null) {
             AlertDialog(
