@@ -73,10 +73,10 @@ To verify a download, run `apksigner verify --print-certs` and compare the certi
 
 <h2 id="build"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-build.svg"><img src="assets/readme/light/h-build.svg" alt="Build from source"></picture></h2>
 
-Requirements: JDK 21 and the Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties` and copy the file to `kit/`, or set `ANDROID_HOME`.
+Requirements: JDK 21 and the Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties`, or set `ANDROID_HOME`.
 
 ```sh
-git clone --recursive https://github.com/kacigaya/kanap.git
+git clone https://github.com/kacigaya/kanap.git
 cd kanap
 ./gradlew :app:assembleDebug
 ./gradlew testDebugUnitTest lintDebug ktfmtCheck
@@ -100,7 +100,7 @@ The debug APKs are in `app/build/outputs/apk/debug/`, one for each processor typ
 <details>
 <summary><b>Project structure, CI, and releases</b></summary>
 
-- Code: `app` is the phone app and `tv` is the Android TV app. `core` has everything that they share: data, downloads, playback, and view models. `kit` is a Git submodule with the design system.
+- Code: `app` is the phone app and `tv` is the Android TV app. `core` has everything that they share: data, downloads, playback, and view models.
 - CI: `ci.yml` checks the format, runs the tests and lint, and builds both apps.
 - Releases: a `v*` tag runs `release.yml`. It waits for the green CI run of the commit on `main`, signs the phone APKs with the key in the `KANAP_*` secrets, checks the certificate, and makes a draft release with the notes from `CHANGELOG.md`. The tag must match `kanap.versionName` in `gradle.properties`.
 - README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts.

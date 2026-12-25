@@ -19,8 +19,8 @@ Kanap: a third-party native Android client for Jellyfin (phone and TV apps), wit
 ## Toolchain
 
 - Gradle wrapper, AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, JDK 21. The apps compile against `android-37.2`. Min SDK 29.
-- `local.properties` (SDK path) is not committed. `kit/` needs its own copy, or set `ANDROID_HOME`.
-- kit, the shared Compose design system (https://github.com/kacigaya/kit), is a Git submodule at `kit/`. Clone with `--recursive`, or run `git submodule update --init`. kit must use the same AGP version as the apps. Do not edit it from this repository. To update it, run `git submodule update --remote kit` and commit the new submodule commit.
+- `local.properties` (SDK path) is not committed. Without it, set `ANDROID_HOME`.
+- kit (https://github.com/kacigaya/kit), the shared Compose UI library, comes from Maven Central as `io.github.kacigaya:kit-ui` (`kit` in `gradle/libs.versions.toml`). `core` exposes it to both apps. Dependabot updates it. Its README has the API and rules.
 
 ## Commands
 
@@ -47,7 +47,6 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
   - `playback/`: the playlist and the mpv player.
   - `viewmodel/`: one file for each screen, with its actions, events, and state.
   - `util/` and `preview/`: helpers, and sample data for previews and tests.
-- `kit/`: the kit submodule.
 - `docs/`, `assets/`, `tools/`, `fastlane/`: the scope, README images and their script, and the Google Play listing.
 
 ## Architecture
@@ -75,7 +74,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 
 - The phone navigation bar is `FloatingNavBar` from kit. It covers the content, so each tab screen adds `LocalBarSpace` to its bottom padding. Wide screens keep the rail.
 - The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings rows and About use kit components. The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
-- `KanapBrand.kt` is generated. Regenerate it instead of editing it: `uv run kit/tools/gen_color_schemes.py "#FF6B4A" core/src/main/kotlin/app/kanap/KanapBrand.kt`, then run `./gradlew ktfmtFormat`. The colors in `colors.xml` come from the same seed.
+- `KanapBrand.kt` is generated. Regenerate it instead of editing it: `uv run https://raw.githubusercontent.com/kacigaya/kit/v0.1.0/tools/gen_color_schemes.py "#FF6B4A" core/src/main/kotlin/app/kanap/KanapBrand.kt`, then run `./gradlew ktfmtFormat`. The colors in `colors.xml` come from the same seed.
 - `core/src/main/res/font/allo_variable.ttf` replaces the kit font of the same name in the APKs. It is kit's Allo with the `ROND` axis fixed at 50, which cuts it from 2.4 MB to 1 MB. Build it as Muzik's `AGENTS.md` says. Keep `licenses/Allo-OFL.txt`.
 - README images: `uv run tools/readme-art.py` writes `assets/readme/`. Run it after a change to their texts, the logo or the colors.
 

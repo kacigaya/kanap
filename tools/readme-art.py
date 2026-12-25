@@ -20,10 +20,11 @@ A text that does not fit its box stops the script. Shorten the text or change th
 import hashlib
 import re
 from pathlib import Path
+from urllib.request import urlopen
 
 import uharfbuzz as hb
 
-FONT = Path("kit/theme/src/main/res/font/allo_variable.ttf")
+FONT = "https://raw.githubusercontent.com/kacigaya/kit/v0.1.0/theme/src/main/res/font/allo_variable.ttf"
 FONT_SHA256 = "216d1457416fe16c097c5d803f0e13e623f29d099b137defb2789d0131c93c75"
 DRAWABLES = Path("core/src/main/res/drawable")
 OUT = Path("assets/readme")
@@ -86,7 +87,7 @@ FEATURES = [
 
 
 def font_data() -> bytes:
-    data = FONT.read_bytes()
+    data = urlopen(FONT, timeout=60).read()
     if hashlib.sha256(data).hexdigest() != FONT_SHA256:
         raise SystemExit(f"The SHA-256 of {FONT} does not match the bundled Allo 1.2.4.")
     return data

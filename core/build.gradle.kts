@@ -33,7 +33,7 @@ room3 {
 }
 
 dependencies {
-    api("app.kit:ui")
+    api(libs.kit.ui)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
