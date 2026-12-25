@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.52"
+        android:scaleY="0.52"
+        android:translateX="28"
+        android:translateY="35.28">
+        <path
+            android:fillType="evenOdd"
+            android:pathData="M16,21.35V16A16,16 0,0 1,32 0H68A16,16 0,0 1,84 16V21.35A14,14 0,0 0,76 34V40H24V34A14,14 0,0 0,16 21.35ZM43,12.6V27.4A2,2 0,0 0,46.05 29.1L58.1,21.7A2,2 0,0 0,58.1 18.3L46.05,10.9A2,2 0,0 0,43 12.6ZM0,34A10,10 0,0 1,20 34V44H80V34A10,10 0,0 1,100 34V54A10,10 0,0 1,90 64V69A3,3 0,0 1,87 72H83A3,3 0,0 1,80 69V64H20V69A3,3 0,0 1,17 72H13A3,3 0,0 1,10 69V64A10,10 0,0 1,0 54Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="0"
+                    android:startY="0"
+                    android:endX="100"
+                    android:endY="72"
+                    android:type="linear">
+                    <item android:offset="0" android:color="@color/logo_primary"/>
+                    <item android:offset="1" android:color="@color/logo_secondary"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

@@ -1,0 +1,58 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - v*
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode keystore file
+        uses: timheuer/base64-to-file@v2
+        id: kanap_keystore
+        with:
+          fileName: 'kanap-keystore.jks'
+          encodedString: ${{ secrets.KANAP_KEYSTORE }}
+
+      - name: Decode Play API credentials file
+        uses: timheuer/base64-to-file@v2
+        id: kanap_play_api_credentials
+        with:
+          fileName: 'kanap-play-api-credentials.json'
+          encodedString: ${{ secrets.KANAP_PLAY_API_CREDENTIALS }}
+
+      - name: Build and publish
+        run: bundle exec fastlane publish
+        env:
+          KANAP_KEYSTORE: ${{ steps.kanap_keystore.outputs.filePath }}
+          KANAP_KEYSTORE_PASSWORD: ${{ secrets.KANAP_KEYSTORE_PASSWORD }}
+          KANAP_KEY_ALIAS: ${{ secrets.KANAP_KEY_ALIAS }}
+          KANAP_KEY_PASSWORD: ${{ secrets.KANAP_KEY_PASSWORD }}
+          KANAP_PLAY_API_CREDENTIALS: ${{ steps.kanap_play_api_credentials.outputs.filePath }}
+
+      - name: Create release
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          fail_on_unmatched_files: true
+          files: ./app/phone/build/outputs/apk/libre/release/kanap-v*-libre-*.apk

@@ -1,0 +1,9 @@
+Kanap is a third-party Android app for Jellyfin with a native interface to browse and play movies and series.
+
+To use this app you must have a Jellyfin server.
+
+You can download movies and TV shows for offline playback. The built-in mpv player also plays styled SSA/ASS subtitles.
+
+If you use Seerr, connect it with your Jellyfin account to search for movies and shows that are not on your server yet, request them, and see the status of your requests.
+
+Kanap is based on Findroid by Jarne Demeulemeester and contributors, and is licensed under GPLv3.
