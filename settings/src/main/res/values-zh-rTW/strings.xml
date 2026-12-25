@@ -103,7 +103,7 @@
     <string name="settings_category_permissions">權限</string>
     <string name="permission_local_network">本地網路存取</string>
     <string name="permission_local_network_summary">需要尋找並連接到您本地網路上的伺服器</string>
-    <string name="permission_local_network_rationale">Findroid 需要存取你的本地網路，才能找到並連線到你的 Jellyfin 伺服器。遠端伺服器則不受影響。</string>
+    <string name="permission_local_network_rationale">Kanap 需要存取你的本地網路，才能找到並連線到你的 Jellyfin 伺服器。遠端伺服器則不受影響。</string>
     <string name="permission_status_granted">已允許</string>
     <string name="permission_status_denied">已拒絕</string>
     <string name="pref_player_backend">播放器引擎</string>

@@ -13,10 +13,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExpandedFullScreenSearchBar
+import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
@@ -45,6 +46,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilmSearchBar(
     state: SearchState,
@@ -85,10 +87,13 @@ fun FilmSearchBar(
             }
     }
 
+    val colors = SearchBarDefaults.containedColors(state = searchBarState)
+
     val inputField: @Composable () -> Unit = {
         SearchBarDefaults.InputField(
             textFieldState = textFieldState,
             searchBarState = searchBarState,
+            colors = colors.inputFieldColors,
             onSearch = {
                 // Nothing to do: the search bar is already expanded while the query is being
                 // edited, and results update live through the debounced search above.
@@ -122,7 +127,7 @@ fun FilmSearchBar(
             },
             trailingIcon = {
                 if (state.loading) {
-                    Box(modifier = Modifier.size(32.dp)) { CircularProgressIndicator() }
+                    Box(modifier = Modifier.size(32.dp)) { LoadingIndicator() }
                 } else if (textFieldState.text.isNotEmpty()) {
                     IconButton(onClick = { textFieldState.clearText() }) {
                         Icon(
@@ -138,6 +143,7 @@ fun FilmSearchBar(
     SearchBar(
         state = searchBarState,
         inputField = inputField,
+        colors = colors,
         modifier =
             modifier
                 .zIndex(1f) // Render the search bar above other content
@@ -145,7 +151,11 @@ fun FilmSearchBar(
                 .padding(start = searchBarPaddingStart, end = searchBarPaddingEnd),
     )
 
-    ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
+    ExpandedFullScreenContainedSearchBar(
+        state = searchBarState,
+        inputField = inputField,
+        colors = colors,
+    ) {
         LazyVerticalGrid(
             columns = GridCellsAdaptiveWithMinColumns(minSize = 160.dp, minColumns = 2),
             modifier = Modifier.fillMaxSize(),

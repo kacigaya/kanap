@@ -11,6 +11,7 @@ import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
@@ -57,6 +58,7 @@ import dev.jdtech.jellyfin.presentation.film.LibraryScreen
 import dev.jdtech.jellyfin.presentation.film.MediaScreen
 import dev.jdtech.jellyfin.presentation.film.MovieScreen
 import dev.jdtech.jellyfin.presentation.film.PersonScreen
+import dev.jdtech.jellyfin.presentation.film.RequestsScreen
 import dev.jdtech.jellyfin.presentation.film.SeasonScreen
 import dev.jdtech.jellyfin.presentation.film.ShowScreen
 import dev.jdtech.jellyfin.presentation.settings.AboutScreen
@@ -75,7 +77,7 @@ import dev.jdtech.jellyfin.setup.presentation.permission.PermissionViewModel
 import java.util.UUID
 import kotlinx.coroutines.launch
 
-private val TOP_LEVEL_ROUTES = setOf(HomeRoute, MediaRoute, DownloadsRoute)
+private val TOP_LEVEL_ROUTES = setOf(HomeRoute, MediaRoute, RequestsRoute, DownloadsRoute)
 private val GLOBAL_TRANSITION_SPEC = fadeIn(tween(300)) togetherWith fadeOut(tween(300))
 
 data class TabBarItem(
@@ -93,6 +95,13 @@ val mediaTab =
         title = CoreR.string.title_media,
         icon = CoreR.drawable.ic_library,
         route = MediaRoute,
+    )
+
+val requestsTab =
+    TabBarItem(
+        title = CoreR.string.title_requests,
+        icon = CoreR.drawable.ic_inbox,
+        route = RequestsRoute,
     )
 
 val downloadsTab =
@@ -208,7 +217,7 @@ private fun MainNavigation(
 
     val navigationItems =
         when (isOfflineMode) {
-            false -> listOf(homeTab, mediaTab, downloadsTab)
+            false -> listOf(homeTab, mediaTab, requestsTab, downloadsTab)
             true -> listOf(homeTab, downloadsTab)
         }
     val tabRoutes = navigationItems.map { it.route }
@@ -247,9 +256,9 @@ private fun MainNavigation(
                     WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
                 )
             ) {
-                NavigationSuiteType.NavigationRail
+                NavigationSuiteType.WideNavigationRailCollapsed
             } else {
-                NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(this)
+                NavigationSuiteScaffoldDefaults.navigationSuiteType(this)
             }
         }
 
@@ -267,9 +276,10 @@ private fun MainNavigation(
     }
 
     NavigationSuiteScaffold(
-        navigationSuiteItems = {
+        navigationItems = {
             navigationItems.forEach { item ->
-                item(
+                NavigationSuiteItem(
+                    navigationSuiteType = customNavSuiteType,
                     selected = topLevelRoute == item.route,
                     onClick = {
                         if (item.route == MediaRoute && topLevelRoute == MediaRoute) {
@@ -281,7 +291,7 @@ private fun MainNavigation(
                     icon = {
                         Icon(
                             painter = painterResource(item.icon),
-                            contentDescription = stringResource(item.title),
+                            contentDescription = null,
                         )
                     },
                     enabled = item.enabled,
@@ -289,7 +299,7 @@ private fun MainNavigation(
                 )
             }
         },
-        layoutType = customNavSuiteType,
+        navigationSuiteType = customNavSuiteType,
         state = navigationSuiteScaffoldState,
     ) {
         NavDisplay(
@@ -459,6 +469,7 @@ private fun EntryProviderScope<NavKey>.mainEntries(
             searchBarState = searchBarState,
         )
     }
+    entry<RequestsRoute> { RequestsScreen() }
     entry<DownloadsRoute> {
         DownloadsScreen(
             onItemClick =

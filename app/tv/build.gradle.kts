@@ -16,7 +16,7 @@ android {
     buildToolsVersion = Versions.BUILD_TOOLS
 
     defaultConfig {
-        applicationId = "dev.jdtech.jellyfin"
+        applicationId = "io.github.kacigaya.kanap"
         minSdk = Versions.MIN_SDK
         targetSdk = Versions.TARGET_SDK
 

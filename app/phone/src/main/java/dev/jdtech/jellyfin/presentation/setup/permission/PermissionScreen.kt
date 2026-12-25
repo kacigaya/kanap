@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -150,11 +151,16 @@ private fun PermissionScreenLayout(
             }
             Spacer(modifier = Modifier.height(32.dp))
             Column(modifier = Modifier.widthIn(max = 480.dp)) {
-                OutlinedButton(onClick = onSkipClick, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = onSkipClick,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text(text = stringResource(SetupR.string.permission_btn_not_now))
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Button(
+                    shapes = ButtonDefaults.shapes(),
                     onClick = if (permanentlyDenied) onOpenSettingsClick else onGrantClick,
                     modifier = Modifier.fillMaxWidth(),
                 ) {

@@ -4,24 +4,25 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <group android:scaleX="0.056557618"
-      android:scaleY="0.056557618"
-      android:translateX="25.0425"
-      android:translateY="25.0425">
-    <path
-        android:pathData="m586.76,542.3 l25.39,-43.97c3.53,-6.1 -5.62,-11.39 -9.15,-5.29l-25.71,44.52c-19.66,-8.97 -41.74,-13.97 -65.29,-13.97 -23.56,0 -45.63,5 -65.29,13.97l-25.7,-44.52c-3.52,-6.1 -12.67,-0.82 -9.15,5.28l25.39,43.98c-43.59,23.71 -73.41,67.84 -77.77,119.98L664.53,662.28C660.16,610.14 630.35,566.01 586.76,542.3m-74.71,-405.8c-99.41,0 -419.26,580 -370.53,677.95 48.74,97.96 692.8,96.83 741.05,0 48.25,-96.83 -271.12,-677.95 -370.53,-677.95zM754.92,729.57c-31.63,63.42 -453.64,64.23 -485.59,0C237.38,665.34 447.01,285.29 512.04,285.29c65.04,0 274.51,380.69 242.88,444.28z"
-        android:strokeWidth="0.23938">
-      <aapt:attr name="android:fillColor">
-        <gradient 
-            android:startY="479.77658"
-            android:startX="363.41766"
-            android:endY="702.5666"
-            android:endX="749.3077"
-            android:type="linear">
-          <item android:offset="0" android:color="@color/logo_primary"/>
-          <item android:offset="1" android:color="@color/logo_secondary"/>
-        </gradient>
-      </aapt:attr>
-    </path>
-  </group>
+    <group
+        android:scaleX="0.52"
+        android:scaleY="0.52"
+        android:translateX="28"
+        android:translateY="35.28">
+        <path
+            android:fillType="evenOdd"
+            android:pathData="M16,21.35V16A16,16 0,0 1,32 0H68A16,16 0,0 1,84 16V21.35A14,14 0,0 0,76 34V40H24V34A14,14 0,0 0,16 21.35ZM43,12.6V27.4A2,2 0,0 0,46.05 29.1L58.1,21.7A2,2 0,0 0,58.1 18.3L46.05,10.9A2,2 0,0 0,43 12.6ZM0,34A10,10 0,0 1,20 34V44H80V34A10,10 0,0 1,100 34V54A10,10 0,0 1,90 64V69A3,3 0,0 1,87 72H83A3,3 0,0 1,80 69V64H20V69A3,3 0,0 1,17 72H13A3,3 0,0 1,10 69V64A10,10 0,0 1,0 54Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="0"
+                    android:startY="0"
+                    android:endX="100"
+                    android:endY="72"
+                    android:type="linear">
+                    <item android:offset="0" android:color="@color/logo_primary"/>
+                    <item android:offset="1" android:color="@color/logo_secondary"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
 </vector>

@@ -2,6 +2,7 @@ package dev.jdtech.jellyfin.settings.domain
 
 import android.content.SharedPreferences
 import dev.jdtech.jellyfin.settings.domain.models.Preference
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -107,6 +108,9 @@ class AppPreferences @Inject constructor(val sharedPreferences: SharedPreference
 
     // Permissions
     val localNetworkPermissionDecided = Preference("pref_permission_local_network_decided", false)
+
+    // Seerr
+    fun seerrSession(userId: UUID) = Preference<String?>("pref_seerr_session_$userId", null)
 
     // Migrations
     val mpvMigrated = Preference("mpv_migrated", false)

@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Primary -->
-    <color name="primary_light">#0060ac</color>
-    <color name="primary_container_light">#d3e4ff</color>
-    <color name="on_primary_container_light">#001c3a</color>
+    <color name="primary_light">#904b3b</color>
+    <color name="primary_container_light">#ffdad2</color>
+    <color name="on_primary_container_light">#733426</color>
 
-    <color name="primary_dark">#a1c9ff</color>
-    <color name="on_primary_dark">#00315e</color>
-    <color name="primary_container_dark">#004884</color>
-    <color name="on_primary_container_dark">#d3e4ff</color>
+    <color name="primary_dark">#ffb4a3</color>
+    <color name="on_primary_dark">#561f12</color>
+    <color name="primary_container_dark">#733426</color>
+    <color name="on_primary_container_dark">#ffdad2</color>
 
     <!-- Secondary -->
-    <color name="secondary_light">#545f70</color>
-    <color name="secondary_container_light">#d8e3f8</color>
-    <color name="on_secondary_container_light">#111c2b</color>
+    <color name="secondary_light">#77574f</color>
+    <color name="secondary_container_light">#ffdad2</color>
+    <color name="on_secondary_container_light">#5d3f39</color>
 
-    <color name="secondary_dark">#bcc7db</color>
-    <color name="on_secondary_dark">#263141</color>
-    <color name="secondary_container_dark">#3c4758</color>
-    <color name="on_secondary_container_dark">#d8e3f8</color>
+    <color name="secondary_dark">#e7bdb4</color>
+    <color name="on_secondary_dark">#442a24</color>
+    <color name="secondary_container_dark">#5d3f39</color>
+    <color name="on_secondary_container_dark">#ffdad2</color>
 
 
     <color name="blue_300">#67b0ed</color>
@@ -42,6 +42,6 @@
     <color name="yellow">#F2C94C</color>
     <color name="player_background">#AA000000</color>
 
-    <color name="logo_primary">#FF3DDC84</color>
-    <color name="logo_secondary">#FF00A4DC</color>
+    <color name="logo_primary">#FFFF6B4A</color>
+    <color name="logo_secondary">#FFFFB547</color>
 </resources>

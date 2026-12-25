@@ -17,7 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,6 +88,7 @@ fun SeasonScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> Unit) {
     val safePadding = rememberSafePadding()
@@ -175,7 +177,7 @@ private fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> U
                     )
                 }
             }
-        } ?: run { CircularProgressIndicator(modifier = Modifier.align(Alignment.Center)) }
+        } ?: run { LoadingIndicator(modifier = Modifier.align(Alignment.Center)) }
 
         ItemTopBar(
             hasBackButton = true,
@@ -186,6 +188,7 @@ private fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> U
             Spacer(modifier = Modifier.width(4.dp))
             state.season?.let { season ->
                 Button(
+                    shapes = ButtonDefaults.shapes(),
                     onClick = { onAction(SeasonAction.NavigateToSeries(season.seriesId)) },
                     modifier = Modifier.alpha(0.7f),
                     colors =
@@ -202,6 +205,7 @@ private fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> U
 }
 
 @PreviewScreenSizes
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SeasonScreenLayoutPreview() {
     FindroidTheme { SeasonScreenLayout(state = SeasonState(season = dummySeason), onAction = {}) }

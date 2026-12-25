@@ -20,11 +20,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DividerDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
@@ -93,6 +95,7 @@ fun LoginScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoginScreenLayout(
     state: LoginState,
@@ -216,7 +219,7 @@ private fun LoginScreenLayout(
                     Spacer(modifier = Modifier.height(8.dp))
                     Box {
                         if (state.quickConnectCode != null) {
-                            CircularProgressIndicator(
+                            LoadingIndicator(
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier =
                                     Modifier.size(24.dp)
@@ -225,6 +228,7 @@ private fun LoginScreenLayout(
                             )
                         }
                         OutlinedButton(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = { onAction(LoginAction.OnQuickConnectClick) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {

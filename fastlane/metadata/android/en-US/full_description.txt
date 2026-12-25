@@ -1,8 +1,9 @@
-Findroid is a third-party Android application for Jellyfin that provides a native user interface to browse and play movies and series.
+Kanap is a third-party Android app for Jellyfin with a native interface to browse and play movies and series.
 
 To use this app you must have a Jellyfin server.
 
-You can also download movies and TV shows for offline playback while on the road.
-And with the built-in mpv player you are sure that all media formats will play correctly including styled SSA/ASS subtitles.
+You can download movies and TV shows for offline playback. The built-in mpv player also plays styled SSA/ASS subtitles.
 
-Thanks for using Findroid!
+If you use Seerr, connect it with your Jellyfin account to search for movies and shows that are not on your server yet, request them, and see the status of your requests.
+
+Kanap is based on Findroid by Jarne Demeulemeester and contributors, and is licensed under GPLv3.

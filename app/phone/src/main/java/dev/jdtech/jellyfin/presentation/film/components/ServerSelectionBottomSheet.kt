@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -96,7 +97,11 @@ private fun ServerSelectionBottomSheetLayout(
                 )
             }
             item(key = "manage") {
-                OutlinedButton(onClick = onManage, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = onManage,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text(text = stringResource(CoreR.string.manage_servers))
                 }
             }

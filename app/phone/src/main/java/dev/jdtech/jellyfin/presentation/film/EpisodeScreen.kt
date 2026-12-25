@@ -16,8 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -124,6 +125,7 @@ fun EpisodeScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EpisodeScreenLayout(
     state: EpisodeState,
@@ -268,7 +270,7 @@ private fun EpisodeScreenLayout(
                 }
                 Spacer(Modifier.height(paddingBottom))
             }
-        } ?: run { CircularProgressIndicator(modifier = Modifier.align(Alignment.Center)) }
+        } ?: run { LoadingIndicator(modifier = Modifier.align(Alignment.Center)) }
 
         ItemTopBar(
             hasBackButton = true,
@@ -279,6 +281,7 @@ private fun EpisodeScreenLayout(
             Spacer(modifier = Modifier.width(4.dp))
             state.episode?.let { episode ->
                 Button(
+                    shapes = ButtonDefaults.shapes(),
                     onClick = { onAction(EpisodeAction.NavigateToSeason(episode.seasonId)) },
                     modifier = Modifier.alpha(0.7f),
                     colors =
@@ -303,6 +306,7 @@ private fun EpisodeScreenLayout(
 }
 
 @PreviewScreenSizes
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EpisodeScreenLayoutPreview() {
     FindroidTheme {

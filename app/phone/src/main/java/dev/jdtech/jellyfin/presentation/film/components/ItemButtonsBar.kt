@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -92,7 +93,10 @@ fun ItemButtonsBar(
                         enabled = item.canPlay && canPlay,
                     )
                     if (item.playbackPositionTicks.div(600000000) > 0) {
-                        FilledTonalIconButton(onClick = { onPlayClick(true) }) {
+                        FilledTonalIconButton(
+                            shapes = IconButtonDefaults.shapes(),
+                            onClick = { onPlayClick(true) },
+                        ) {
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_rotate_ccw),
                                 contentDescription = null,
@@ -113,7 +117,10 @@ fun ItemButtonsBar(
                         enabled = item.canPlay && canPlay,
                     )
                     if (item.playbackPositionTicks.div(600000000) > 0) {
-                        FilledTonalIconButton(onClick = { onPlayClick(true) }) {
+                        FilledTonalIconButton(
+                            shapes = IconButtonDefaults.shapes(),
+                            onClick = { onPlayClick(true) },
+                        ) {
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_rotate_ccw),
                                 contentDescription = null,
@@ -122,21 +129,30 @@ fun ItemButtonsBar(
                     }
                 }
                 trailerUri?.let { uri ->
-                    FilledTonalIconButton(onClick = { onTrailerClick(uri) }) {
+                    FilledTonalIconButton(
+                        shapes = IconButtonDefaults.shapes(),
+                        onClick = { onTrailerClick(uri) },
+                    ) {
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_film),
                             contentDescription = null,
                         )
                     }
                 }
-                FilledTonalIconButton(onClick = onMarkAsPlayedClick) {
+                FilledTonalIconButton(
+                    shapes = IconButtonDefaults.shapes(),
+                    onClick = onMarkAsPlayedClick,
+                ) {
                     Icon(
                         painter = painterResource(CoreR.drawable.ic_check),
                         contentDescription = null,
                         tint = if (item.played) Color.Red else LocalContentColor.current,
                     )
                 }
-                FilledTonalIconButton(onClick = onMarkAsFavoriteClick) {
+                FilledTonalIconButton(
+                    shapes = IconButtonDefaults.shapes(),
+                    onClick = onMarkAsFavoriteClick,
+                ) {
                     when (item.favorite) {
                         true -> {
                             Icon(
@@ -155,7 +171,10 @@ fun ItemButtonsBar(
                 }
                 if (downloaderState != null && !downloaderState.isDownloading) {
                     if (item.isDownloaded()) {
-                        FilledTonalIconButton(onClick = { deleteDownloadDialogOpen = true }) {
+                        FilledTonalIconButton(
+                            shapes = IconButtonDefaults.shapes(),
+                            onClick = { deleteDownloadDialogOpen = true },
+                        ) {
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_trash),
                                 contentDescription = null,
@@ -163,6 +182,7 @@ fun ItemButtonsBar(
                         }
                     } else if (item.canDownload) {
                         FilledTonalIconButton(
+                            shapes = IconButtonDefaults.shapes(),
                             onClick = {
                                 storageLocations = context.getExternalFilesDirs(null)
                                 if (storageLocations.size > 1) {

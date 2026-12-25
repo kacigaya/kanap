@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -71,6 +72,7 @@ private fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
             Spacer(modifier = Modifier.height(32.dp))
             Column(modifier = Modifier.widthIn(max = 480.dp)) {
                 OutlinedButton(
+                    shapes = ButtonDefaults.shapes(),
                     onClick = { onAction(WelcomeAction.OnLearnMoreClick) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -78,6 +80,7 @@ private fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Button(
+                    shapes = ButtonDefaults.shapes(),
                     onClick = { onAction(WelcomeAction.OnContinueClick) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {

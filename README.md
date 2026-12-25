@@ -1,74 +1,135 @@
-![Findroid banner](images/findroid-banner.png)
+<div align="center">
 
-# Findroid
-![GitHub release (with filter)](https://img.shields.io/github/v/release/jarnedemeulemeester/findroid?style=for-the-badge)
-![GitHub repo stars](https://img.shields.io/github/stars/jarnedemeulemeester/findroid?style=for-the-badge)
-![GitHub issues](https://img.shields.io/github/issues/jarnedemeulemeester/findroid?style=for-the-badge)
-![GitHub pull requests](https://img.shields.io/github/issues-pr/jarnedemeulemeester/findroid?style=for-the-badge)
-![GitHub all releases](https://img.shields.io/github/downloads/jarnedemeulemeester/findroid/total?style=for-the-badge)
-![GitHub](https://img.shields.io/github/license/jarnedemeulemeester/findroid?style=for-the-badge)
+<picture><source media="(prefers-color-scheme: dark) and (max-width: 640px)" srcset="assets/readme/dark/banner-m.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/banner.svg"><source media="(max-width: 640px)" srcset="assets/readme/light/banner-m.svg"><img src="assets/readme/light/banner.svg" alt="Kanap: Jellyfin and Seerr for Android" width="100%"></picture>
 
-Findroid is third-party Android application for Jellyfin that provides a native user interface to browse and play movies and series.
+<a href="https://github.com/kacigaya/kanap/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/btn-download.svg"><img src="assets/readme/light/btn-download.svg" alt="Download APK"></picture></a>
+<a href="docs/scope.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/btn-scope.svg"><img src="assets/readme/light/btn-scope.svg" alt="Project scope"></picture></a>
 
-Findroid requires Jellyfin server version 12.0 or higher.
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/badge-adfree.svg"><img src="assets/readme/light/badge-adfree.svg" alt="No ads"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/badge-tracking.svg"><img src="assets/readme/light/badge-tracking.svg" alt="No tracking"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/badge-m3e.svg"><img src="assets/readme/light/badge-m3e.svg" alt="Material 3 Expressive"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/badge-gpl.svg"><img src="assets/readme/light/badge-gpl.svg" alt="GPL-3.0"></picture>
 
-I am developing this application in my spare time.
+</div>
 
-**This project is in its early stages so expect bugs.**
+Kanap is a third-party Android app for [Jellyfin](https://jellyfin.org). It plays your movies and shows, and requests new ones through [Seerr](https://github.com/seerr-team/seerr).
 
-[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80">](https://play.google.com/store/apps/details?id=dev.jdtech.jellyfin)
-[<img src="https://user-images.githubusercontent.com/32322857/219019331-027a6775-7362-44bb-a026-281f71e9b37b.png" alt="Available at Amazon Appstore" height="80">](https://www.amazon.com/gp/product/B0BTWC8DNZ)
-[<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/dev.jdtech.jellyfin)
-[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" alt="Get it on IzzyOnDroid" height="80">](https://apt.izzysoft.de/fdroid/index/apk/dev.jdtech.jellyfin)
+> [!NOTE]
+> Kanap is a modified version of [Findroid](https://github.com/jarnedemeulemeester/findroid) by Jarne Demeulemeester and contributors. The changes started on December 25, 2026, from Findroid 1.2.1. They include the name, logo, design, and Seerr support.
 
-## Screenshots
-| Home                                | Library                             | Movie                           | Season                            | Episode                             |
-|-------------------------------------|-------------------------------------|---------------------------------|-----------------------------------|-------------------------------------|
-| ![Home](fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png) | ![Library](fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png) | ![Movie](fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png) | ![Season](fastlane/metadata/android/en-US/images/phoneScreenshots/4_en-US.png) | ![Episode](fastlane/metadata/android/en-US/images/phoneScreenshots/5_en-US.png) |
+<h2 id="features"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-features.svg"><img src="assets/readme/light/h-features.svg" alt="Features"></picture></h2>
 
-## Features
-- Completely native interface
-- Supported media items: movies, series, seasons, episodes 
-  - Direct play only (server-side transcoding is planned)
-- Offline playback / downloads
+<picture><source media="(prefers-color-scheme: dark) and (max-width: 640px)" srcset="assets/readme/dark/features-m.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/features.svg"><source media="(max-width: 640px)" srcset="assets/readme/light/features-m.svg"><img src="assets/readme/light/features.svg" alt="Features: your Jellyfin library, Seerr requests, two players, offline downloads, several servers and users, and private by design" width="100%"></picture>
+
+<details>
+<summary><b>All features</b></summary>
+
+- Browse movies, shows, seasons, episodes, collections, and favorites. Home shows Continue Watching, Next Up, suggestions, and the latest media.
+- Connect to Seerr with your Jellyfin account. You enter only the Seerr address.
+- Search Seerr for movies and shows, and request a movie or chosen seasons. The status of your 20 most recent requests shows in the Requests tab.
+- Download movies and episodes, and play them in offline mode. Watch state syncs back to the server.
+- Direct play only. Kanap does not ask the server to transcode.
 - ExoPlayer
-  - Video codecs: H.263, H.264, H.265, VP8, VP9, AV1 
-    - Support depends on Android device
-  - Audio codecs: Vorbis, Opus, FLAC, ALAC, PCM, MP3, AAC, AC-3, E-AC-3, DTS, DTS-HD, TrueHD 
-    - Support provided by ExoPlayer FFmpeg extension
-  - Subtitle codecs: SRT, VTT, SSA/ASS, PGSSUB
-    - SSA/ASS has limited styling support see [this issue](https://github.com/google/ExoPlayer/issues/8435)
+  - Video codecs: H.263, H.264, H.265, VP8, VP9, AV1. Support depends on the device.
+  - Audio codecs: Vorbis, Opus, FLAC, ALAC, PCM, MP3, AAC, AC-3, E-AC-3, DTS, DTS-HD, TrueHD, through the ExoPlayer FFmpeg extension.
+  - Subtitle codecs: SRT, VTT, SSA/ASS, PGSSUB. SSA/ASS has [limited styling support](https://github.com/google/ExoPlayer/issues/8435).
 - mpv
-  - Container formats: mkv, mov, mp4, avi
-  - Video codecs: H.264, H.265, H.266, VP8, VP9, AV1
-  - Audio codecs: Opus, FLAC, MP3, AAC, AC-3, E-AC-3, TrueHD, DTS, DTS-HD
-  - Subtitle codecs: SRT, VTT, SSA/ASS, DVDSUB
-  - Optionally force software decoding when hardware decoding has issues.
-- Picture-in-picture mode
-- Media chapters
-  - Timeline markers
-  - Chapter navigation gestures
-- Trickplay
-- Media segments
-  - Skip button
-  - Auto skip
+  - Container formats: mkv, mov, mp4, avi.
+  - Video codecs: H.264, H.265, H.266, VP8, VP9, AV1.
+  - Audio codecs: Opus, FLAC, MP3, AAC, AC-3, E-AC-3, TrueHD, DTS, DTS-HD.
+  - Subtitle codecs: SRT, VTT, SSA/ASS, DVDSUB.
+  - Software decoding can be forced when hardware decoding has issues.
+- Chapters with timeline markers and gestures, trickplay, and media segments with a skip button or automatic skip.
+- Picture-in-picture.
+- Light and dark themes, with Material You colors on Android 12 and later.
+- An Android TV app, which you can build from source. It has no downloads and no Seerr requests.
 
-## Project scope
-Findroid is deliberately simple and will stay that way: it plays movies and TV shows from an official Jellyfin server, and nothing else. See [docs/scope.md](docs/scope.md) for what will be added, what may be added and what will never be added.
+</details>
 
-## Translating
-[JDTech Weblate](https://weblate.jdtech.dev) is a self-hosted instance of Weblate where you can translate this project and future projects of mine.
+<h2 id="install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-install.svg"><img src="assets/readme/light/h-install.svg" alt="Install"></picture></h2>
 
-## Questions?
-We have a [Discord server](https://discord.gg/tg5VvTFwTV) to discuss future development or ask general questions.
+Download the APK for your device from the [releases](https://github.com/kacigaya/kanap/releases), then open it on your phone. Most phones need the `arm64-v8a` file.
 
-## License
-This project is licensed under [GPLv3](LICENSE).
+| Requirement | Version |
+|---|---|
+| Android | 10 or later |
+| Jellyfin server | 12.0 or later |
+| Seerr server (optional) | 3.4.0 or later |
 
-The logo is a combination of the Jellyfin logo and the Android robot.
+<h2 id="seerr"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-seerr.svg"><img src="assets/readme/light/h-seerr.svg" alt="Connect Seerr"></picture></h2>
 
-The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.
+1. In Jellyfin, check that Quick Connect is on.
+2. In Kanap, open **Requests** and enter the address of your Seerr server.
+3. Tap **Connect**. Kanap signs you in with the Jellyfin account that you use in the app.
 
-Android is a trademark of Google LLC.
+- This gives the Seerr server an access token for your Jellyfin account, so only connect to a server that you trust.
+- Seerr must use the same Jellyfin server as Kanap.
+- CSRF protection in the Seerr network settings blocks Kanap. It must be off.
+- The session ends after 30 days without use. After that, connect again.
+- If you enter an address without `https://` and with a port, Kanap tries `https` first, then `http`.
+- Kanap requests the standard version of a title, not the 4K version.
 
-Google Play and the Google Play logo are trademarks of Google LLC.
+<h2 id="build"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-build.svg"><img src="assets/readme/light/h-build.svg" alt="Build from source"></picture></h2>
+
+Requirements: JDK 17 and the Android SDK with platform `android-37.1` and build-tools `37.0.0`. Set `sdk.dir` in `local.properties`, or set `ANDROID_HOME`.
+
+```sh
+git clone https://github.com/kacigaya/kanap.git
+cd kanap
+./gradlew :app:phone:assembleLibreDebug
+./gradlew :data:testDebugUnitTest
+./gradlew ktfmtCheck
+```
+
+The debug APKs are in `app/phone/build/outputs/apk/libre/debug/`, one for each processor type.
+
+<details>
+<summary><b>Technical specifications</b></summary>
+
+- **Core platform**: Kotlin 2.5.0, AGP 9.5.3, JDK 17. Compile SDK 37.1, min SDK 29 (Android 10).
+- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3, and `NavigationSuiteScaffold`. Dynamic color (Material You) on Android 12+, brand colors from the seed `#FF6B4A` otherwise. The Allo variable typeface (SIL Open Font License 1.1).
+- **Jellyfin**: the official [Jellyfin Kotlin SDK](https://github.com/jellyfin/jellyfin-sdk-kotlin).
+- **Seerr**: a small client over OkHttp and kotlinx.serialization.
+- **Playback**: Media3 ExoPlayer and libmpv.
+- **Storage**: Room, with WorkManager for sync.
+- **Images**: Coil 3.
+
+</details>
+
+<details>
+<summary><b>Project structure, CI, and releases</b></summary>
+
+- Code: `app/phone` and `app/tv` are the apps. `core` has the shared UI and view models, `data` the database, the Jellyfin layer, and the Seerr client, `modes/film` the browsing and request view models, `player` the two players, and `setup` and `settings` their screens.
+- The Kotlin package is still `dev.jdtech.jellyfin`, so changes from Findroid stay easy to merge.
+- CI: `build.yaml` builds both apps and runs the tests. `format.yaml` checks the formatting.
+- Releases: a `v*` tag runs `publish.yaml`. It needs the `KANAP_*` secrets for the keystore and Google Play.
+- README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts.
+
+</details>
+
+<h2 id="privacy"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-privacy.svg"><img src="assets/readme/light/h-privacy.svg" alt="Privacy"></picture></h2>
+
+- No ads, no analytics, and no Kanap account.
+- Kanap has no server. It talks only to the Jellyfin and Seerr servers that you enter.
+- Seerr posters load through your Seerr server, so your phone does not contact TMDB.
+- When you disconnect Seerr, Kanap deletes the session and asks Seerr to sign you out.
+
+The full policy is in [PRIVACY](PRIVACY).
+
+<h2 id="faq"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-faq.svg"><img src="assets/readme/light/h-faq.svg" alt="FAQ"></picture></h2>
+
+- **Why does a video not play?** Kanap has no transcoding. Your device must support the format, so try the other player in the settings.
+- **Why does Kanap say that Quick Connect failed?** Quick Connect is off in Jellyfin, or Seerr uses another Jellyfin server.
+- **Can I use Overseerr or Jellyseerr?** No. Kanap needs the Quick Connect sign-in of Seerr 3.4.0.
+- **Can I approve requests in Kanap?** No. Use the Seerr website for that.
+- **Can I install Kanap next to Findroid?** Yes. The apps have different IDs and share no data.
+
+<h2 id="credits"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-credits.svg"><img src="assets/readme/light/h-credits.svg" alt="Credits"></picture></h2>
+
+Kanap is based on [Findroid](https://github.com/jarnedemeulemeester/findroid), whose authors wrote most of this app. Its translations come from the Findroid Weblate community. The idea of Seerr support in a Jellyfin app comes from [Swiftly](https://github.com/paulherter/swiftly-player).
+
+The app text, the logo, and the README images use the [Allo](https://allo.joshpuckett.me/) typeface by Josh Puckett, under the SIL Open Font License 1.1 ([licenses/Allo-OFL.txt](licenses/Allo-OFL.txt)). The badge glyphs in this README are Material Symbols, under the Apache License 2.0.
+
+Kanap is licensed under the **GNU General Public License v3.0** ([LICENSE](LICENSE)), like Findroid. Kanap is not affiliated with Jellyfin, Seerr, or Findroid.
+
+In the app, Settings > About lists the open-source libraries with their licenses.

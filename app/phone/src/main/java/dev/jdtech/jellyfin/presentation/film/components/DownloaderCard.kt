@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -94,10 +95,10 @@ fun DownloaderCard(state: DownloaderState, onCancelClick: () -> Unit, onRetryCli
                 Spacer(Modifier.height(MaterialTheme.spacings.small))
                 when (state.status) {
                     DownloadManager.STATUS_PENDING -> {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                     else -> {
-                        LinearProgressIndicator(
+                        LinearWavyProgressIndicator(
                             progress = { animatedProgress },
                             modifier = Modifier.fillMaxWidth(),
                             color = progressIndicatorColor,
@@ -118,7 +119,10 @@ fun DownloaderCard(state: DownloaderState, onCancelClick: () -> Unit, onRetryCli
                 when (state.status) {
                     DownloadManager.STATUS_PENDING,
                     DownloadManager.STATUS_RUNNING -> {
-                        FilledTonalIconButton(onClick = onCancelClick) {
+                        FilledTonalIconButton(
+                            shapes = IconButtonDefaults.shapes(),
+                            onClick = onCancelClick,
+                        ) {
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_x),
                                 contentDescription = null,
@@ -126,7 +130,10 @@ fun DownloaderCard(state: DownloaderState, onCancelClick: () -> Unit, onRetryCli
                         }
                     }
                     DownloadManager.STATUS_FAILED -> {
-                        FilledTonalIconButton(onClick = onRetryClick) {
+                        FilledTonalIconButton(
+                            shapes = IconButtonDefaults.shapes(),
+                            onClick = onRetryClick,
+                        ) {
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_rotate_ccw),
                                 contentDescription = null,
