@@ -18,9 +18,7 @@ output.json
 
 # IntelliJ
 *.iml
-.idea/*
-!.idea/dictionaries/
-!.idea/ktfmt.xml
+.idea/
 misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
