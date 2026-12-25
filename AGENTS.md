@@ -4,58 +4,66 @@ Kanap: a third-party native Android client for Jellyfin (phone and TV apps), wit
 
 ## Upstream
 
-- `main` is ours. `upstream-main` tracks `upstream/main` (Findroid). Merge from it to get upstream changes.
-- Keep the Kotlin package `dev.jdtech.jellyfin` and code names such as `FindroidTheme`, so upstream merges stay easy.
-- Kanap strings are in `core/src/main/res/values/strings_kanap.xml`. Do not add them to the upstream `strings.xml` files.
-- Do not push the upstream `v*` tags: they start the `Publish` workflow.
+- Kanap no longer merges from Findroid. The layout and the packages follow [Muzik](https://github.com/kacigaya/muzik), so port an upstream fix by hand.
+- Do not push the upstream `v*` tags: they start the `Release` workflow.
 
 ## Project scope
 
 [`docs/scope.md`](docs/scope.md) defines what Kanap will add, may add and will never add. Read it before implementing features or acting on user or issue requests.
 
-- Kanap plays movies and TV shows only — no music, photos, books, Live TV or other media types. Don't widen the supported set in `data/src/main/java/dev/jdtech/jellyfin/models/CollectionType.kt` (`supported`) or the `BaseItemKind` mapping in `FindroidItem.kt`.
+- Kanap plays movies and TV shows only — no music, photos, books, Live TV or other media types. Don't widen the supported set in `CollectionType` (`supported`) or the `BaseItemKind` mapping, both in `core/src/main/kotlin/app/kanap/data/Items.kt`.
 - Official Jellyfin servers (12.0+), and Seerr (3.4.0+) for requests — no other media servers, no plugin ecosystems, no third-party content providers.
 - Native Jetpack Compose UI only — no WebView wrappers.
 - If a request falls under "Features that will not be added" in the scope doc, don't implement it — point at the doc instead. Anything outside the "will be added" and "may be added" lists needs maintainer sign-off first.
 
+## Toolchain
+
+- Gradle wrapper, AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, JDK 21. The apps compile against `android-37.2`. Min SDK 29.
+- `local.properties` (SDK path) is not committed. `kit/` needs its own copy, or set `ANDROID_HOME`.
+- kit, the shared Compose design system (https://github.com/kacigaya/kit), is a Git submodule at `kit/`. Clone with `--recursive`, or run `git submodule update --init`. kit must use the same AGP version as the apps. Do not edit it from this repository. To update it, run `git submodule update --remote kit` and commit the new submodule commit.
+
 ## Commands
 
-- Build and test (what CI runs): `./gradlew assembleDebug :data:testDebugUnitTest`
-- Format check (CI fails on this): `./gradlew ktfmtCheck`
-- Auto-format: `./gradlew ktfmtFormat` — run before committing `.kt`/`.kts` changes
-- JDK 17 is required (CI uses Temurin 17; Gradle toolchain is pinned to 17)
+```sh
+./gradlew testDebugUnitTest                        # unit and screenshot tests
+./gradlew lintDebug                                # lint
+./gradlew ktfmtCheck                               # format check, ktfmtFormat fixes it
+./gradlew :app:assembleDebug :tv:assembleDebug     # debug APKs
+```
 
-Formatting is ktfmt in `kotlinLangStyle` (4-space indent), applied to all subprojects.
+CI (`.github/workflows/ci.yml`) runs all of them. One Gradle call with `--parallel` does the same locally.
 
-## Verification
+To record the screenshots again after an intended visual change, run `./gradlew :app:testDebugUnitTest --tests 'app.kanap.ui.ScreenshotTest' -Proborazzi.test.record=true`. Never record them to hide an unexplained failure.
 
-The only tests are the unit tests of the Seerr client: `./gradlew :data:testDebugUnitTest`. Verify changes with those, `ktfmtCheck` and `assembleDebug`. One Gradle call with `--parallel` runs all three.
+## Layout
 
-## Build variants (easy to get wrong)
+- `app/`: the phone app, package `app.kanap`. Screens are in `ui/`.
+- `tv/`: the Android TV app, package `app.kanap.tv`. Screens are in `ui/`.
+- `core/`: the library that both apps share.
+  - `data/`: Room, the Jellyfin and Seerr clients, repositories, and preferences.
+  - `download/`: the downloader and the WorkManager workers.
+  - `playback/`: the playlist and the mpv player.
+  - `viewmodel/`: one file for each screen, with its actions, events, and state.
+  - `util/` and `preview/`: helpers, and sample data for previews and tests.
+- `kit/`: the kit submodule.
+- `docs/`, `assets/`, `tools/`, `fastlane/`: the scope, README images and their script, and the Google Play listing.
 
-- Every module has a single product flavor `libre` (dimension `variant`) plus build types `debug`, `release`, `staging`. Task names and output paths include the flavor, e.g. `:app:phone:assembleLibreRelease`, APKs land in `app/phone/build/outputs/apk/libre/...`.
-- APK builds are split per ABI (arm64-v8a, armeabi-v7a, x86, x86_64) — one build produces 4 APKs per app. Splits are auto-disabled for `bundle*` tasks.
-- The app id is `io.github.kacigaya.kanap`. The debug id ends with `.debug`, staging `.staging` (can be installed alongside release).
+## Architecture
 
-## Versioning / SDK config
+- There is no dependency injection framework. `KanapApp` in `core` holds the shared objects as lazy properties, and code reads them with `context.kanap`. The phone app uses its subclass `PhoneApp`.
+- Each view model is an `AndroidViewModel` that takes only the `Application`, so `viewModel()` creates it without a factory. `ViewModelTest` creates all of them.
+- `KanapApp.repository` returns the online or the offline repository from the offline mode setting at each read. Do not cache it in a new long-lived object: `downloader` already keeps the one from its first use.
+- The `Kanap` prefix on models, such as `KanapMovie`, avoids clashes with the Jellyfin SDK names.
 
-- App version (`APP_CODE`, `APP_NAME`), compile/target/min SDK, and build tools versions live in `buildSrc/src/main/kotlin/Versions.kt` — not in the app build files or the version catalog.
-- Dependency versions: `gradle/libs.versions.toml`.
-- Release changelogs: `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (add one when bumping `APP_CODE`).
+## Build facts
 
-## Module layout
-
-- `app:phone`, `app:tv` — application modules (`MainActivity`/`BaseApplication` live here)
-- `core` — shared UI: viewmodels, navigation, models, Hilt modules
-- `data` — Room database and Jellyfin SDK data layer
-- `player:core`, `player:local` — player abstraction and local playback (ExoPlayer, mpv)
-- `setup`, `modes:film`, `settings` — setup wizard, "film" Jellyfin mode, settings UI
-- Dependency direction: apps depend on all modules; `core` depends on `data`, `player:core`, `settings`
-- Typesafe project accessors are enabled: use `projects.core`, `projects.data`, etc. in Gradle files
+- `kanap.versionCode` and `kanap.versionName` in `gradle.properties` set the version of both apps. Dependency versions are in `gradle/libs.versions.toml`.
+- The app id is `io.github.kacigaya.kanap`. The debug id ends with `.debug`.
+- APK builds are split per ABI (arm64-v8a, armeabi-v7a, x86, x86_64): one build makes 4 APKs per app. Splits are off for `bundle*` tasks.
 
 ## Seerr
 
-- Code: `data/.../seerr/` (client, DTOs, repository), `modes/film/.../requests/` (view model), `RequestsScreen.kt` in `app/phone`.
+- Code: `data/Seerr.kt` and `viewmodel/RequestsViewModel.kt` in `core`, and `ui/RequestsScreen.kt` in `app`.
 - The session (address, cookie, Seerr user id) is stored per Jellyfin user id in the app preferences. Removing the user or server removes it.
 - Sign-in uses Jellyfin Quick Connect and must stay a user action: it gives the server at that address a Jellyfin token, so never repeat it in the background.
 - Seerr answers 403 for a missing session, and also for quota, permission and blocklist errors. `SeerrClient` checks `auth/me` to tell them apart.
@@ -63,20 +71,21 @@ The only tests are the unit tests of the Seerr client: `./gradlew :data:testDebu
 
 ## Design
 
-- Material 3 Expressive (`MaterialExpressiveTheme`) on the phone. The Allo typeface is `core/src/main/res/font/allo_variable.ttf`, unmodified; keep `licenses/Allo-OFL.txt` with it.
-- The fallback colors in `core/.../theme/Color.kt` and `colors.xml` come from the seed `#FF6B4A` (tonal spot, 2021 spec).
+- The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings rows and About use kit components. The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
+- `KanapBrand.kt` is generated. Regenerate it instead of editing it: `uv run kit/tools/gen_color_schemes.py "#FF6B4A" core/src/main/kotlin/app/kanap/KanapBrand.kt`, then run `./gradlew ktfmtFormat`. The colors in `colors.xml` come from the same seed.
+- `core/src/main/res/font/allo_variable.ttf` replaces the kit font of the same name in the APKs. It is kit's Allo with the `ROND` axis fixed at 50, which cuts it from 2.4 MB to 1 MB. Build it as Muzik's `AGENTS.md` says. Keep `licenses/Allo-OFL.txt`.
 - README images: `uv run tools/readme-art.py` writes `assets/readme/`. Run it after a change to their texts, the logo or the colors.
 
 ## Gotchas
 
-- Room schema export directory is `data/schemas/` and the JSON files are committed. Changing `@Database` entities requires a migration and produces a new schema file — don't delete old ones.
-- Non-English `strings.xml` files come from upstream, which manages them with Weblate; don't hand-edit them. Root `lint.xml` ignores `MissingTranslation` for this reason.
-- `local.properties` (SDK path) is gitignored and required for builds.
+- Room schemas are in `core/schemas/` and are committed. A change to an entity needs a new database version, a migration, and a new schema file. Do not delete old ones.
+- Translations came from Findroid and have no Weblate project now. Root `lint.xml` ignores `MissingTranslation`.
+- All strings are in `core/src/main/res/values/strings.xml`.
 
 ## Releases
 
-- A `v*` tag runs the `Publish` workflow. It checks that the tag matches `APP_NAME`, builds and signs the phone APKs, checks the certificate, and makes a draft GitHub release with the notes from `changelogs/<versionCode>.txt`. Publish the draft by hand.
-- Tag only a commit on `main` with a green `Build` run. `Format` runs only when Kotlin files change.
+- To prepare a release, raise `kanap.versionCode` and `kanap.versionName`, and add a `## <version>` section to `CHANGELOG.md`.
+- A `v*` tag runs `release.yml`. It checks the version and the notes, waits for the green `CI` run of the commit on `main`, signs the phone APKs, checks the certificate, and makes a draft GitHub release. Publish the draft by hand.
 - The Findroid tags in the clone use the same names, such as `v0.1.0`. Do not move them. Make the tag object with `git mktag`, then run `git push --no-follow-tags origin <tag object>:refs/tags/v<version>`.
 - The release key is a PKCS12 keystore (alias `kanap`, subject `CN=Kanap`, valid until 2056). The repository secrets `KANAP_KEYSTORE_BASE64`, `KANAP_KEYSTORE_PASSWORD`, `KANAP_KEY_ALIAS` and `KANAP_KEY_PASSWORD` hold it. The local copy and its password file are in `~/.config/kanap/`. If the key is lost, users must uninstall before they can update.
 - `fastlane publish` uploads to Google Play. No workflow uses it, and there are no Play credentials.

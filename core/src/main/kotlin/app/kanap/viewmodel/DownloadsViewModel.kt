@@ -1,0 +1,62 @@
+package app.kanap.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.kanap.core.R
+import app.kanap.data.CollectionSection
+import app.kanap.data.KanapMovie
+import app.kanap.data.KanapShow
+import app.kanap.data.UiText
+import app.kanap.kanap
+import app.kanap.util.Constants
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class DownloadsViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = application.kanap.repository
+    private val _state = MutableStateFlow(CollectionState())
+    val state = _state.asStateFlow()
+
+    fun loadItems() {
+        viewModelScope.launch {
+            _state.emit(_state.value.copy(isLoading = true, error = null))
+
+            try {
+                val items = repository.getDownloads()
+
+                val sections = mutableListOf<CollectionSection>()
+
+                withContext(Dispatchers.Default) {
+                    CollectionSection(
+                            Constants.FAVORITE_TYPE_MOVIES,
+                            UiText.StringResource(R.string.movies_label),
+                            items.filterIsInstance<KanapMovie>(),
+                        )
+                        .let {
+                            if (it.items.isNotEmpty()) {
+                                sections.add(it)
+                            }
+                        }
+                    CollectionSection(
+                            Constants.FAVORITE_TYPE_SHOWS,
+                            UiText.StringResource(R.string.shows_label),
+                            items.filterIsInstance<KanapShow>(),
+                        )
+                        .let {
+                            if (it.items.isNotEmpty()) {
+                                sections.add(it)
+                            }
+                        }
+                }
+
+                _state.emit(_state.value.copy(isLoading = false, sections = sections))
+            } catch (e: Exception) {
+                _state.emit(_state.value.copy(isLoading = false, error = e))
+            }
+        }
+    }
+}

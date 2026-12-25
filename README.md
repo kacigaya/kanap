@@ -73,23 +73,22 @@ To verify a download, run `apksigner verify --print-certs` and compare the certi
 
 <h2 id="build"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-build.svg"><img src="assets/readme/light/h-build.svg" alt="Build from source"></picture></h2>
 
-Requirements: JDK 17 and the Android SDK with platform `android-37.1` and build-tools `37.0.0`. Set `sdk.dir` in `local.properties`, or set `ANDROID_HOME`.
+Requirements: JDK 21 and the Android SDK with platform `android-37.2` and build-tools `36.0.0`. Set `sdk.dir` in `local.properties` and copy the file to `kit/`, or set `ANDROID_HOME`.
 
 ```sh
-git clone https://github.com/kacigaya/kanap.git
+git clone --recursive https://github.com/kacigaya/kanap.git
 cd kanap
-./gradlew :app:phone:assembleLibreDebug
-./gradlew :data:testDebugUnitTest
-./gradlew ktfmtCheck
+./gradlew :app:assembleDebug
+./gradlew testDebugUnitTest lintDebug ktfmtCheck
 ```
 
-The debug APKs are in `app/phone/build/outputs/apk/libre/debug/`, one for each processor type.
+The debug APKs are in `app/build/outputs/apk/debug/`, one for each processor type.
 
 <details>
 <summary><b>Technical specifications</b></summary>
 
-- **Core platform**: Kotlin 2.5.0, AGP 9.5.3, JDK 17. Compile SDK 37.1, min SDK 29 (Android 10).
-- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3, and `NavigationSuiteScaffold`. Dynamic color (Material You) on Android 12+, brand colors from the seed `#FF6B4A` otherwise. The Allo variable typeface (SIL Open Font License 1.1).
+- **Core platform**: Kotlin 2.5.0, AGP 9.5.3, JDK 21. Compile SDK 37.2, min SDK 29 (Android 10).
+- **UI & design**: Jetpack Compose, Material 3 Expressive (`material3` 1.5.0), Navigation 3, and `NavigationSuiteScaffold`. Dynamic color (Material You) on Android 12+, brand colors from the seed `#FF6B4A` otherwise. The theme, the Allo typeface, and the settings and About components come from [kit](https://github.com/kacigaya/kit).
 - **Jellyfin**: the official [Jellyfin Kotlin SDK](https://github.com/jellyfin/jellyfin-sdk-kotlin).
 - **Seerr**: a small client over OkHttp and kotlinx.serialization.
 - **Playback**: Media3 ExoPlayer and libmpv.
@@ -101,10 +100,9 @@ The debug APKs are in `app/phone/build/outputs/apk/libre/debug/`, one for each p
 <details>
 <summary><b>Project structure, CI, and releases</b></summary>
 
-- Code: `app/phone` and `app/tv` are the apps. `core` has the shared UI and view models, `data` the database, the Jellyfin layer, and the Seerr client, `modes/film` the browsing and request view models, `player` the two players, and `setup` and `settings` their screens.
-- The Kotlin package is still `dev.jdtech.jellyfin`, so changes from Findroid stay easy to merge.
-- CI: `build.yaml` builds both apps and runs the tests. `format.yaml` checks the formatting.
-- Releases: a `v*` tag runs `publish.yaml`. It builds the phone APKs, signs them with the key in the `KANAP_*` secrets, checks the certificate, and makes a draft release. The tag must match `APP_NAME`.
+- Code: `app` is the phone app and `tv` is the Android TV app. `core` has everything that they share: data, downloads, playback, and view models. `kit` is a Git submodule with the design system.
+- CI: `ci.yml` checks the format, runs the tests and lint, and builds both apps.
+- Releases: a `v*` tag runs `release.yml`. It waits for the green CI run of the commit on `main`, signs the phone APKs with the key in the `KANAP_*` secrets, checks the certificate, and makes a draft release with the notes from `CHANGELOG.md`. The tag must match `kanap.versionName` in `gradle.properties`.
 - README images: `uv run tools/readme-art.py` builds the images in `assets/readme/`. Run it after a change to their texts.
 
 </details>
@@ -116,7 +114,7 @@ The debug APKs are in `app/phone/build/outputs/apk/libre/debug/`, one for each p
 - Seerr posters load through your Seerr server, so your phone does not contact TMDB.
 - When you disconnect Seerr, Kanap deletes the session and asks Seerr to sign you out.
 
-The full policy is in [PRIVACY](PRIVACY).
+The full policy is in [PRIVACY.md](PRIVACY.md).
 
 <h2 id="faq"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-faq.svg"><img src="assets/readme/light/h-faq.svg" alt="FAQ"></picture></h2>
 
