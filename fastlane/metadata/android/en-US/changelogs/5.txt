@@ -1,0 +1,5 @@
+- Kanap can now update itself, with a check in Settings.
+- Select several downloads and delete them together.
+- The navigation bar hides when you scroll down.
+- Long lists in Settings have a search field.
+- Explore has a refresh button, and its sections stay still when you scroll a row.
