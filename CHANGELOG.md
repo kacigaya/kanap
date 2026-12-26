@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- The open-source licenses are grouped by license, and you can search them. Tap a library to see what its license allows and to read the full text.
+- The About page has a new design with the Kanap logo.
+- The theme buttons in Settings have icons, and each switch shows a check or a cross.
+- The new texts are in all languages of the app.
+
+Requires Android 10 or later. Install the APK for your device over the previous version. Use `SHA256SUMS.txt` to check the file.
+
 ## 0.3.0
 
 - Every screen now has the same Material 3 Expressive design. Titles, cards, and buttons look the same across the app.
