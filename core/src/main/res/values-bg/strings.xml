@@ -262,4 +262,15 @@
     <string name="media_segments_type_recap">Обобщение</string>
     <string name="media_segments_type_outro">Финални надписи</string>
     <string name="media_segments_type_intro">Интро</string>
+    <string name="about_open_source">Лицензи с отворен код</string>
+    <string name="seerr_clear_search">Изчистване на търсенето</string>
+    <string name="licenses_search">Търсене на компоненти</string>
+    <string name="licenses_read">Прочитане на лиценза</string>
+    <string name="license_summary_notice">Можете да го използвате, променяте и споделяте. Запазете бележките за авторските права и лиценза.</string>
+    <string name="license_summary_share">Можете да го използвате, променяте и споделяте. Споделяйте промените си под същия лиценз.</string>
+    <string name="license_summary_font">Можете да използвате и споделяте шрифта с приложението си. Не го продавайте отделно.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d компонент с отворен код</item>
+        <item quantity="other">%1$d компонента с отворен код</item>
+    </plurals>
 </resources>

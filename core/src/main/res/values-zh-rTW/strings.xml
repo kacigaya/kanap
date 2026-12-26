@@ -279,4 +279,14 @@
     <string name="discard_changes_dialog_text">你有未儲存的變更。</string>
     <string name="discard_changes_dialog_title">放棄變更？</string>
     <string name="edit_file_title">編輯 %1$s</string>
+    <string name="about_open_source">開放原始碼授權</string>
+    <string name="seerr_clear_search">清除搜尋</string>
+    <string name="licenses_search">搜尋元件</string>
+    <string name="licenses_read">閱讀授權條款</string>
+    <string name="license_summary_notice">你可以使用、修改和分享。請保留版權和授權聲明。</string>
+    <string name="license_summary_share">你可以使用、修改和分享。請以相同的授權條款分享你的修改。</string>
+    <string name="license_summary_font">你可以隨應用程式使用和分享這款字型。請勿單獨出售。</string>
+    <plurals name="licenses_components">
+        <item quantity="other">%1$d 個開放原始碼元件</item>
+    </plurals>
 </resources>

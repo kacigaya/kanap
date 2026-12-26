@@ -75,6 +75,8 @@ data class CollectionRoute(val collectionId: String, val collectionName: String)
 
 @Serializable data object LicensesRoute : NavKey
 
+@Serializable data class LicenseRoute(val component: String, val license: String) : NavKey
+
 /**
  * Create a navigation state that persists config changes and process death.
  *

@@ -84,4 +84,15 @@
     <string name="not_enough_storage">Ĉi tiu ero postulas %1$s da libera stokado, sed nur %2$s estas disponebla</string>
     <string name="no_server_connection">Neniu konekto al la Jellyfin-servilo; por spekti eksterrete, ebligu eksterretan reĝimon</string>
     <string name="select_storage_location">Elektu stokejon</string>
+    <string name="about_open_source">Malfermitkodaj permesiloj</string>
+    <string name="seerr_clear_search">Viŝi la serĉon</string>
+    <string name="licenses_search">Serĉi komponantojn</string>
+    <string name="licenses_read">Legi la permesilon</string>
+    <string name="license_summary_notice">Vi povas uzi, ŝanĝi kaj kunhavigi ĝin. Konservu la avizojn pri kopirajto kaj permesilo.</string>
+    <string name="license_summary_share">Vi povas uzi, ŝanĝi kaj kunhavigi ĝin. Kunhavigu viajn ŝanĝojn sub la sama permesilo.</string>
+    <string name="license_summary_font">Vi povas uzi kaj kunhavigi la tiparon kun via aplikaĵo. Ne vendu ĝin sola.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d malfermitkoda komponanto</item>
+        <item quantity="other">%1$d malfermitkodaj komponantoj</item>
+    </plurals>
 </resources>

@@ -262,4 +262,17 @@
     <string name="media_segments_type_recap">Powtórka</string>
     <string name="media_segments_type_outro">Napisy końcowe</string>
     <string name="media_segments_type_intro">Czołówka</string>
+    <string name="about_open_source">Licencje open source</string>
+    <string name="seerr_clear_search">Wyczyść wyszukiwanie</string>
+    <string name="licenses_search">Szukaj komponentów</string>
+    <string name="licenses_read">Przeczytaj licencję</string>
+    <string name="license_summary_notice">Możesz go używać, zmieniać i udostępniać. Zachowaj informacje o prawach autorskich i licencji.</string>
+    <string name="license_summary_share">Możesz go używać, zmieniać i udostępniać. Udostępniaj swoje zmiany na tej samej licencji.</string>
+    <string name="license_summary_font">Możesz używać czcionki i udostępniać ją ze swoją aplikacją. Nie sprzedawaj jej osobno.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d komponent open source</item>
+        <item quantity="few">%1$d komponenty open source</item>
+        <item quantity="many">%1$d komponentów open source</item>
+        <item quantity="other">%1$d komponentu open source</item>
+    </plurals>
 </resources>

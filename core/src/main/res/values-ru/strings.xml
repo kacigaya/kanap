@@ -214,4 +214,17 @@
     <string name="pref_player_trickplay_summary">Показывать изображения предпросмотра при перемотке</string>
     <string name="pref_player_chapter_markers">Метки глав</string>
     <string name="pref_player_chapter_markers_summary">Показывать метки глав на шкале воспроизведения</string>
+    <string name="about_open_source">Лицензии открытого ПО</string>
+    <string name="seerr_clear_search">Очистить поиск</string>
+    <string name="licenses_search">Поиск компонентов</string>
+    <string name="licenses_read">Читать лицензию</string>
+    <string name="license_summary_notice">Его можно использовать, изменять и распространять. Сохраняйте уведомления об авторских правах и лицензии.</string>
+    <string name="license_summary_share">Его можно использовать, изменять и распространять. Распространяйте изменения под той же лицензией.</string>
+    <string name="license_summary_font">Шрифт можно использовать и распространять вместе с приложением. Не продавайте его отдельно.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d компонент с открытым кодом</item>
+        <item quantity="few">%1$d компонента с открытым кодом</item>
+        <item quantity="many">%1$d компонентов с открытым кодом</item>
+        <item quantity="other">%1$d компонента с открытым кодом</item>
+    </plurals>
 </resources>

@@ -102,4 +102,16 @@
     <string name="player_gestures_vb_summary">Llisca amunt i avall a la part dreta de la pantalla per canviar el volum i a l\'esquerra per canviar la brillantor</string>
     <string name="download_mobile_data">Descarrega amb dades mòbils</string>
     <string name="player_brightness_remember">Recorda el nivell de brillantor</string>
+    <string name="about_open_source">Llicències de codi obert</string>
+    <string name="seerr_clear_search">Esborra la cerca</string>
+    <string name="licenses_search">Cerca components</string>
+    <string name="licenses_read">Llegeix la llicència</string>
+    <string name="license_summary_notice">Podeu utilitzar-lo, modificar-lo i compartir-lo. Conserveu els avisos de drets d’autor i de llicència.</string>
+    <string name="license_summary_share">Podeu utilitzar-lo, modificar-lo i compartir-lo. Compartiu els canvis amb la mateixa llicència.</string>
+    <string name="license_summary_font">Podeu utilitzar i compartir el tipus de lletra amb la vostra aplicació. No el veneu sol.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d component de codi obert</item>
+        <item quantity="many">%1$d de components de codi obert</item>
+        <item quantity="other">%1$d components de codi obert</item>
+    </plurals>
 </resources>

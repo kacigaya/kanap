@@ -109,4 +109,14 @@
     <string name="download_downloading">ダウンロード中…</string>
     <string name="download_failed">ダウンロードに失敗しました</string>
     <string name="discard">破棄</string>
+    <string name="about_open_source">オープンソース ライセンス</string>
+    <string name="seerr_clear_search">検索をクリア</string>
+    <string name="licenses_search">コンポーネントを検索</string>
+    <string name="licenses_read">ライセンスを読む</string>
+    <string name="license_summary_notice">使用、変更、共有ができます。著作権表示とライセンス表示を残してください。</string>
+    <string name="license_summary_share">使用、変更、共有ができます。変更したものは同じライセンスで共有してください。</string>
+    <string name="license_summary_font">フォントをアプリと一緒に使用、共有できます。フォント単体では販売しないでください。</string>
+    <plurals name="licenses_components">
+        <item quantity="other">%1$d 個のオープンソース コンポーネント</item>
+    </plurals>
 </resources>

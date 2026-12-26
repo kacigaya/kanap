@@ -742,7 +742,15 @@ private fun EntryProviderScope<NavKey>.mainEntries(
             openLicenses = dropUnlessResumed { navigator.navigate(LicensesRoute) },
         )
     }
-    entry<LicensesRoute> { LicensesPage(onBack = dropUnlessResumed { navigator.goBack() }) }
+    entry<LicensesRoute> {
+        LicensesPage(
+            onBack = dropUnlessResumed { navigator.goBack() },
+            openLicense = resumedAction { route -> navigator.navigate(route) },
+        )
+    }
+    entry<LicenseRoute> { key ->
+        LicenseTextPage(route = key, onBack = dropUnlessResumed { navigator.goBack() })
+    }
 }
 
 private fun navigateToItem(navigator: Navigator, item: KanapItem) {

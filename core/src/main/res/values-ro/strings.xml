@@ -220,4 +220,16 @@
     <string name="ms">ms</string>
     <string name="seconds">s</string>
     <string name="save">Salvează</string>
+    <string name="about_open_source">Licențe open source</string>
+    <string name="seerr_clear_search">Șterge căutarea</string>
+    <string name="licenses_search">Caută componente</string>
+    <string name="licenses_read">Citește licența</string>
+    <string name="license_summary_notice">O poți folosi, modifica și distribui. Păstrează notele privind drepturile de autor și licența.</string>
+    <string name="license_summary_share">O poți folosi, modifica și distribui. Distribuie modificările sub aceeași licență.</string>
+    <string name="license_summary_font">Poți folosi și distribui fontul cu aplicația ta. Nu îl vinde separat.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d componentă open source</item>
+        <item quantity="few">%1$d componente open source</item>
+        <item quantity="other">%1$d de componente open source</item>
+    </plurals>
 </resources>

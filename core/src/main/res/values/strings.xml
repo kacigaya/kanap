@@ -389,4 +389,13 @@
     <string name="theme_auto">System</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
+    <string name="licenses_search">Search components</string>
+    <string name="licenses_read">Read license</string>
+    <string name="license_summary_notice">You can use, change and share it. Keep the copyright and license notices.</string>
+    <string name="license_summary_share">You can use, change and share it. Share your changes under the same license.</string>
+    <string name="license_summary_font">You can use and share the font with your app. Do not sell it alone.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d open-source component</item>
+        <item quantity="other">%1$d open-source components</item>
+    </plurals>
 </resources>

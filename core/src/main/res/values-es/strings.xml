@@ -264,4 +264,16 @@
     <string name="media_segments_type_outro">Outro</string>
     <string name="media_segments_type_intro">Intro</string>
     <string name="edit_file_title">Editar %1$s</string>
+    <string name="about_open_source">Licencias de código abierto</string>
+    <string name="seerr_clear_search">Borrar búsqueda</string>
+    <string name="licenses_search">Buscar componentes</string>
+    <string name="licenses_read">Leer la licencia</string>
+    <string name="license_summary_notice">Puedes usarlo, modificarlo y compartirlo. Conserva los avisos de derechos de autor y de licencia.</string>
+    <string name="license_summary_share">Puedes usarlo, modificarlo y compartirlo. Comparte tus cambios con la misma licencia.</string>
+    <string name="license_summary_font">Puedes usar y compartir la fuente con tu aplicación. No la vendas por separado.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d componente de código abierto</item>
+        <item quantity="many">%1$d de componentes de código abierto</item>
+        <item quantity="other">%1$d componentes de código abierto</item>
+    </plurals>
 </resources>
