@@ -97,6 +97,7 @@ fun SettingsScreen(
                             ThemeMode.Dark -> AppCompatDelegate.MODE_NIGHT_YES
                         },
                     )
+                    if (mode == ThemeMode.System) (context as? Activity)?.recreate()
                 }
             }
             is SettingsEvent.LaunchIntent -> {
