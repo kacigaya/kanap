@@ -1,25 +1,35 @@
 package app.kanap.ui
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import app.kanap.core.R as CoreR
 import app.kanap.data.KanapItem
 import app.kanap.data.Preference
+import app.kanap.data.SeerrMedia
+import app.kanap.data.SeerrMediaType
+import app.kanap.data.SeerrRequest
 import app.kanap.data.SeerrSession
+import app.kanap.data.SeerrStatus
 import app.kanap.data.SortBy
 import app.kanap.data.SortOrder
 import app.kanap.viewmodel.ExploreAction
@@ -153,6 +163,72 @@ class InteractionTest {
         show { SearchBarForTest(ExploreState(), {}, {}) }
         rule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).assertExists()
         rule.onNodeWithText("To request").assertDoesNotExist()
+    }
+
+    @Test
+    fun requestCardsHaveTheSameHeight() {
+        val long = "The Further Mis-Adventures of Cliff Booth"
+        val modifier = Modifier.width(90.dp).testTag("card")
+        show {
+            Row {
+                RequestCard(
+                    SeerrMedia(
+                        id = 1,
+                        type = SeerrMediaType.MOVIE,
+                        title = "Dune",
+                        year = "2026",
+                        overview = null,
+                        posterUrl = null,
+                        status = SeerrStatus.NONE,
+                    ),
+                    onClick = {},
+                    modifier = modifier,
+                )
+                RequestCard(
+                    SeerrMedia(
+                        id = 2,
+                        type = SeerrMediaType.MOVIE,
+                        title = long,
+                        year = "2026",
+                        overview = null,
+                        posterUrl = null,
+                        status = SeerrStatus.PENDING,
+                    ),
+                    onClick = {},
+                    modifier = modifier,
+                )
+                RequestCard(
+                    SeerrRequest(
+                        id = 3,
+                        type = SeerrMediaType.TV,
+                        title = long,
+                        posterUrl = null,
+                        seasons = (1..8).toList(),
+                        is4k = false,
+                        status = SeerrStatus.PENDING,
+                    ),
+                    onClick = {},
+                    modifier = modifier,
+                )
+                RequestCard(
+                    SeerrRequest(
+                        id = 4,
+                        type = SeerrMediaType.MOVIE,
+                        title = "Dune",
+                        posterUrl = null,
+                        seasons = emptyList(),
+                        is4k = false,
+                        status = SeerrStatus.NONE,
+                    ),
+                    onClick = {},
+                    modifier = modifier,
+                )
+            }
+        }
+
+        val heights = rule.onAllNodesWithTag("card").fetchSemanticsNodes().map { it.size.height }
+        assertEquals(4, heights.size)
+        assertEquals(heights.toString(), 1, heights.toSet().size)
     }
 
     @Composable

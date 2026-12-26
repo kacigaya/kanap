@@ -631,7 +631,7 @@ private fun RequestCard(
         Spacer(modifier = Modifier.height(Space.S4))
         Text(
             text = title,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMediumEmphasized,
         )
@@ -639,17 +639,31 @@ private fun RequestCard(
             Text(
                 text = details,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        StatusLabel(status)
+        StatusLabel(status, maxLines = 1)
+        if (details == null) {
+            Text(text = "", style = MaterialTheme.typography.bodySmall)
+        }
+        if (status.labelRes == null) {
+            Text(
+                text = "",
+                modifier = Modifier.heightIn(min = 16.dp),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
     }
 }
 
 @Composable
-private fun StatusLabel(status: SeerrStatus, modifier: Modifier = Modifier) {
+private fun StatusLabel(
+    status: SeerrStatus,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+) {
     val label = status.labelRes ?: return
     val color =
         when (status) {
@@ -684,6 +698,8 @@ private fun StatusLabel(status: SeerrStatus, modifier: Modifier = Modifier) {
         Text(
             text = stringResource(label),
             color = color,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelMedium,
         )
     }
