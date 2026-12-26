@@ -150,7 +150,7 @@ internal fun DownloadsScreenLayout(
                             Formatter.formatShortFileSize(context, selected.sumOf { it.bytes }),
                         onClose = endSelection,
                     )
-                } else
+                } else {
                     PageTopBar(
                         title = stringResource(CoreR.string.title_download),
                         details =
@@ -163,6 +163,7 @@ internal fun DownloadsScreenLayout(
                                     )
                                 },
                     )
+                }
             },
             contentWindowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
         ) { innerPadding ->
@@ -172,7 +173,7 @@ internal fun DownloadsScreenLayout(
                     PaddingValues(
                         bottom =
                             Space.S24 +
-                                if (selecting) floatingNavBarSpace() else LocalBarSpace.current
+                                if (selecting) floatingNavBarSpace() else LocalBarSpace.current,
                     ),
             ) {
                 if (!state.isLoading && state.active.isEmpty() && state.ready.isEmpty()) {
@@ -195,7 +196,7 @@ internal fun DownloadsScreenLayout(
                         )
                     }
                 }
-                if (!selecting)
+                if (!selecting) {
                     items(state.active, key = { "active-${it.item.id}" }) { download ->
                         ActiveDownloadRow(
                             download = download,
@@ -204,6 +205,7 @@ internal fun DownloadsScreenLayout(
                             modifier = Modifier.animateItem(),
                         )
                     }
+                }
                 if (state.ready.isNotEmpty()) {
                     item(key = "ready") {
                         SectionHeader(

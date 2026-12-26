@@ -496,8 +496,8 @@ internal fun ExploreListScreenLayout(
         },
     ) { innerPadding ->
         RefreshBox(
-            state = state,
-            onAction = onAction,
+            refreshing = state.isLoading,
+            onRefresh = { onAction(ExploreAction.OnRefresh) },
             modifier = Modifier.padding(innerPadding).fillMaxSize(),
         ) {
             MediaGrid(

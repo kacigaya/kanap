@@ -666,6 +666,7 @@ private fun SettingsMultiSelectCardPreview() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsMultiSelectSheet(
     preference: PreferenceMultiSelect,
