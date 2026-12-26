@@ -78,6 +78,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -592,10 +593,10 @@ fun RequestCard(
 ) {
     val details =
         listOfNotNull(
+            if (request.is4k) stringResource(CoreR.string.seerr_4k) else null,
             request.seasons
                 .takeIf { it.isNotEmpty() }
                 ?.let { "${stringResource(CoreR.string.seasons)}: ${it.joinToString()}" },
-            if (request.is4k) stringResource(CoreR.string.seerr_4k) else null,
         )
     RequestCard(
         title = request.title ?: stringResource(CoreR.string.seerr_no_title),
@@ -631,7 +632,7 @@ private fun RequestCard(
         Spacer(modifier = Modifier.height(Space.S4))
         Text(
             text = title,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMediumEmphasized,
         )
@@ -639,17 +640,35 @@ private fun RequestCard(
             Text(
                 text = details,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        StatusLabel(status)
+        StatusLabel(status, maxLines = 1)
+        if (details == null) {
+            Text(
+                text = "",
+                modifier = Modifier.clearAndSetSemantics {},
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (status.labelRes == null) {
+            Text(
+                text = "",
+                modifier = Modifier.heightIn(min = 16.dp).clearAndSetSemantics {},
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
     }
 }
 
 @Composable
-private fun StatusLabel(status: SeerrStatus, modifier: Modifier = Modifier) {
+private fun StatusLabel(
+    status: SeerrStatus,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+) {
     val label = status.labelRes ?: return
     val color =
         when (status) {
@@ -684,6 +703,8 @@ private fun StatusLabel(status: SeerrStatus, modifier: Modifier = Modifier) {
         Text(
             text = stringResource(label),
             color = color,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelMedium,
         )
     }
