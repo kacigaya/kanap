@@ -85,7 +85,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         PreferenceSwitch(
                             nameStringResource = R.string.offline_mode,
                             descriptionStringRes = R.string.offline_mode_summary,
-                            iconDrawableId = R.drawable.ic_server_off,
+                            iconDrawableId = R.drawable.ic_cloud_off,
                             supportedDeviceTypes = listOf(DeviceType.PHONE),
                             onClick = {
                                 viewModelScope.launch {
