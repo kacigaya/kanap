@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0
+
+- Kanap can now update itself. It looks for a new version on GitHub at most once a day, checks the downloaded file, and opens the Android installer. You can also check from the top of Settings.
+- Hold a download to select it, then select others and delete them together.
+- The navigation bar hides when you scroll down and returns when you scroll up. On tablets, the navigation rail stays beside the pages.
+- The colors fade when you change the theme.
+- Long lists in Settings, such as the audio language, have a search field.
+- The storage choice for a download shows the free space.
+- Explore has a refresh button, and its sections no longer move up and down when you scroll a row.
+- If a part of Home, My media, a library, or Explore does not load, a banner shows the error.
+- The new texts are in English and French. Other languages show them in English.
+
+Requires Android 10 or later. Install the APK for your device over the previous version. Kanap can install the versions after this one itself. Use `SHA256SUMS.txt` to check the file.
+
 ## 0.4.0
 
 - The open-source licenses are grouped by license, and you can search them. Tap a library to see what its license allows and to read the full text.
