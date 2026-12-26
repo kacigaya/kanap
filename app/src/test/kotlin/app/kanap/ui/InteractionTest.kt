@@ -331,7 +331,7 @@ class InteractionTest {
         rule.onNodeWithText("Preferred audio language").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("ukrain")
         rule.onNodeWithText("1 option").assertExists()
-        rule.onNodeWithText("Abkhazian").assertDoesNotExist()
+        rule.onNodeWithText("Afar").assertDoesNotExist()
         rule.onNodeWithText("Ukrainian").performClick()
 
         rule.runOnIdle { assertEquals(listOf<String?>("ukr"), values) }
