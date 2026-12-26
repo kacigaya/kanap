@@ -204,7 +204,7 @@ class InteractionTest {
                         title = long,
                         posterUrl = null,
                         seasons = (1..8).toList(),
-                        is4k = false,
+                        is4k = true,
                         status = SeerrStatus.PENDING,
                     ),
                     onClick = {},
@@ -229,6 +229,7 @@ class InteractionTest {
         val heights = rule.onAllNodesWithTag("card").fetchSemanticsNodes().map { it.size.height }
         assertEquals(4, heights.size)
         assertEquals(heights.toString(), 1, heights.toSet().size)
+        rule.onNodeWithText("4K · Seasons: 1, 2, 3, 4, 5, 6, 7, 8").assertExists()
     }
 
     @Composable

@@ -78,6 +78,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -592,10 +593,10 @@ fun RequestCard(
 ) {
     val details =
         listOfNotNull(
+            if (request.is4k) stringResource(CoreR.string.seerr_4k) else null,
             request.seasons
                 .takeIf { it.isNotEmpty() }
                 ?.let { "${stringResource(CoreR.string.seasons)}: ${it.joinToString()}" },
-            if (request.is4k) stringResource(CoreR.string.seerr_4k) else null,
         )
     RequestCard(
         title = request.title ?: stringResource(CoreR.string.seerr_no_title),
@@ -646,12 +647,16 @@ private fun RequestCard(
         }
         StatusLabel(status, maxLines = 1)
         if (details == null) {
-            Text(text = "", style = MaterialTheme.typography.bodySmall)
+            Text(
+                text = "",
+                modifier = Modifier.clearAndSetSemantics {},
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         if (status.labelRes == null) {
             Text(
                 text = "",
-                modifier = Modifier.heightIn(min = 16.dp),
+                modifier = Modifier.heightIn(min = 16.dp).clearAndSetSemantics {},
                 style = MaterialTheme.typography.labelMedium,
             )
         }
