@@ -265,6 +265,7 @@ private fun MainNavigation(
         currentWindowAdaptiveInfo()
             .windowSizeClass
             .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val showRail = wide && navigationState.currentBackStack().last() !is SettingsFileEditRoute
     val barSpace = if (wide) 0.dp else floatingNavBarSpace()
     val barScroll =
         FloatingToolbarDefaults.exitAlwaysScrollBehavior(FloatingToolbarExitDirection.Bottom)
@@ -292,7 +293,7 @@ private fun MainNavigation(
             permissionViewModel = permissionViewModel,
             permissionApplicable = permissionApplicable,
             onDownloadsSelectingChange = { selectingDownloads = it },
-            onExploreSessionChange = expandBar,
+            onContentChange = expandBar,
         )
     }
 
@@ -315,12 +316,13 @@ private fun MainNavigation(
             }
         },
         navigationSuiteType =
-            if (wide) NavigationSuiteType.WideNavigationRailCollapsed else NavigationSuiteType.None,
+            if (showRail) NavigationSuiteType.WideNavigationRailCollapsed
+            else NavigationSuiteType.None,
     ) {
         Box(modifier = Modifier.fillMaxSize().nestedScroll(barScroll)) {
             CompositionLocalProvider(
                 LocalBarSpace provides barSpace,
-                LocalNavigationRail provides wide,
+                LocalNavigationRail provides showRail,
                 LocalSnackbar provides snackbar,
             ) {
                 NavDisplay(
@@ -538,7 +540,7 @@ private fun EntryProviderScope<NavKey>.mainEntries(
     permissionViewModel: PermissionViewModel,
     permissionApplicable: Boolean,
     onDownloadsSelectingChange: (Boolean) -> Unit,
-    onExploreSessionChange: () -> Unit,
+    onContentChange: () -> Unit,
 ) {
     setupEntries(
         navigate = navigator::navigate,
@@ -582,7 +584,7 @@ private fun EntryProviderScope<NavKey>.mainEntries(
             navigateToList = resumedAction { list -> navigator.navigate(ExploreListRoute(list)) },
             onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
             searchBarState = exploreSearchBarState,
-            onSessionChange = onExploreSessionChange,
+            onSessionChange = onContentChange,
         )
     }
     entry<ExploreListRoute> { route ->
@@ -601,6 +603,7 @@ private fun EntryProviderScope<NavKey>.mainEntries(
                     )
                 },
             onSelectingChange = onDownloadsSelectingChange,
+            onContentChange = onContentChange,
         )
     }
     entry<LibraryRoute> { key ->

@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -492,6 +493,11 @@ fun ErrorBanner(text: String?, onRetryClick: () -> Unit, modifier: Modifier = Mo
         actionLabel = stringResource(CoreR.string.retry),
         onAction = onRetryClick,
     )
+}
+
+@Composable
+fun RevealErrorBanner(hasError: Boolean, firstVisibleItem: () -> Int, scrollToTop: () -> Unit) {
+    LaunchedEffect(hasError) { if (hasError && firstVisibleItem() <= 1) scrollToTop() }
 }
 
 @Preview

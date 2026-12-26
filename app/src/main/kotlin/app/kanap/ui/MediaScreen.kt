@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
@@ -117,6 +118,12 @@ internal fun MediaScreenLayout(
 
     val contentPaddingTop = safePadding.top + 88.dp
 
+    val listState = rememberLazyGridState()
+    RevealErrorBanner(
+        hasError = state.error != null,
+        firstVisibleItem = { listState.firstVisibleItemIndex },
+        scrollToTop = { listState.requestScrollToItem(0) },
+    )
     var showErrorDialog by rememberSaveable { mutableStateOf(false) }
 
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
@@ -148,6 +155,7 @@ internal fun MediaScreenLayout(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = minColumnSize),
             modifier = Modifier.fillMaxSize(),
+            state = listState,
             contentPadding =
                 PaddingValues(
                     start = paddingStart,

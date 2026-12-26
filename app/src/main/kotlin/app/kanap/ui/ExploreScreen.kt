@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
@@ -330,8 +331,16 @@ private fun ConnectForm(
 
 @Composable
 private fun ExploreRows(state: ExploreState, onAction: (ExploreAction) -> Unit) {
+    val listState = rememberLazyListState()
+    RevealErrorBanner(
+        hasError = state.error != null,
+        firstVisibleItem = { listState.firstVisibleItemIndex },
+        scrollToTop = { listState.requestScrollToItem(0) },
+    )
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(top = Space.S8, bottom = Space.S24 + LocalBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(Space.S16),
     ) {

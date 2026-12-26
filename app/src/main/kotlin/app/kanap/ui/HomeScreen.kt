@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -154,6 +155,12 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
 
     val contentPaddingTop = safePadding.top + 88.dp
 
+    val listState = rememberLazyListState()
+    RevealErrorBanner(
+        hasError = state.error != null,
+        firstVisibleItem = { listState.firstVisibleItemIndex },
+        scrollToTop = { listState.requestScrollToItem(0) },
+    )
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(state.isLoading) { if (!state.isLoading) pulled = false }
     val showServerSelectionSheetState =
@@ -173,6 +180,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().semantics { traversalIndex = 1f },
+                state = listState,
                 contentPadding = PaddingValues(top = contentPaddingTop, bottom = paddingBottom),
                 verticalArrangement = Arrangement.spacedBy(Space.S16),
             ) {

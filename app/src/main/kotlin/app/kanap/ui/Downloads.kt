@@ -90,6 +90,7 @@ import java.util.UUID
 fun DownloadsScreen(
     onItemClick: (item: KanapItem) -> Unit,
     onSelectingChange: (Boolean) -> Unit,
+    onContentChange: () -> Unit,
     viewModel: DownloadsViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -98,6 +99,7 @@ fun DownloadsScreen(
         viewModel.start()
         onStopOrDispose { viewModel.stop() }
     }
+    LaunchedEffect(state.active.size, state.ready.size) { onContentChange() }
 
     DownloadsScreenLayout(
         state = state,

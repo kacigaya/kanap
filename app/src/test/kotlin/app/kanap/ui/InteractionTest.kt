@@ -6,9 +6,13 @@ import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -35,12 +39,16 @@ import app.kanap.data.SeerrStatus
 import app.kanap.data.SortBy
 import app.kanap.data.SortOrder
 import app.kanap.preview.dummyEpisode
+import app.kanap.preview.dummyHomeSection
+import app.kanap.preview.dummyHomeSuggestions
+import app.kanap.preview.dummyHomeView
 import app.kanap.preview.dummyMovie
 import app.kanap.preview.dummyShow
 import app.kanap.viewmodel.DownloadsAction
 import app.kanap.viewmodel.DownloadsState
 import app.kanap.viewmodel.ExploreAction
 import app.kanap.viewmodel.ExploreState
+import app.kanap.viewmodel.HomeState
 import app.kanap.viewmodel.LibraryAction
 import app.kanap.viewmodel.LibraryState
 import app.kanap.viewmodel.PreferenceMultiSelect
@@ -360,5 +368,22 @@ class InteractionTest {
         rule.onNodeWithText("Outro").performClick()
 
         rule.runOnIdle { assertEquals(listOf(setOf("INTRO"), setOf("INTRO", "OUTRO")), values) }
+    }
+
+    @Test
+    fun homeShowsAnErrorAboveTheLoadedSections() {
+        val loaded =
+            HomeState(
+                suggestionsSection = dummyHomeSuggestions,
+                resumeSection = dummyHomeSection,
+                views = listOf(dummyHomeView),
+            )
+        var state by mutableStateOf(loaded)
+        show { HomeScreenLayout(state = state, onAction = {}) }
+        rule.onNodeWithText("Error loading data").assertDoesNotExist()
+
+        state = loaded.copy(error = Exception("Timeout"))
+
+        rule.onNodeWithText("Error loading data").assertIsDisplayed()
     }
 }
