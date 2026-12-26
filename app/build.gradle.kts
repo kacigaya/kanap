@@ -133,6 +133,7 @@ dependencies {
     implementation(libs.androidx.savedstate.compose)
     implementation(libs.androidx.window)
     implementation(libs.jellyfin.core)
+    implementation(libs.kit.update)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     compileOnly(libs.libmpv)

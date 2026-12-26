@@ -23,18 +23,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.SheetState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,7 +43,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -305,81 +299,4 @@ private val UserImageSize = 112.dp
 @Preview(showBackground = true)
 private fun UserItemPreview() {
     KanapTheme { UserItem(name = "Bob") }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ServerBottomSheet(
-    name: String,
-    address: String,
-    onAddresses: () -> Unit,
-    onRemoveServer: () -> Unit,
-    onDismissRequest: () -> Unit,
-    sheetState: SheetState,
-) {
-    ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) {
-        Column(verticalArrangement = Arrangement.spacedBy(Space.S16)) {
-            ServerItem(
-                name = name,
-                address = address,
-                modifier = Modifier.padding(horizontal = Space.S16).fillMaxWidth(),
-            )
-            Column {
-                ServerBottomSheetItem(
-                    icon = painterResource(CoreR.drawable.ic_globe),
-                    text = stringResource(CoreR.string.addresses),
-                    onClick = onAddresses,
-                )
-                ServerBottomSheetItem(
-                    icon = painterResource(CoreR.drawable.ic_trash),
-                    text = stringResource(CoreR.string.remove_server_dialog),
-                    onClick = onRemoveServer,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServerBottomSheetItem(
-    icon: Painter,
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick).padding(Space.S16),
-    ) {
-        Icon(painter = icon, contentDescription = null)
-        Spacer(Modifier.width(Space.S16))
-        Text(text = text)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Preview
-@Composable
-private fun ServerBottomSheetPreview() {
-    KanapTheme {
-        ServerBottomSheet(
-            name = "Jellyfin Server",
-            address = "http://192.168.0.10:8096",
-            onAddresses = {},
-            onRemoveServer = {},
-            onDismissRequest = {},
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Expanded),
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ServerBottomSheetItemPreview() {
-    KanapTheme {
-        ServerBottomSheetItem(
-            icon = painterResource(CoreR.drawable.ic_globe),
-            text = stringResource(CoreR.string.addresses),
-            onClick = {},
-        )
-    }
 }

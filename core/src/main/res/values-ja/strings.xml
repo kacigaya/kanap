@@ -11,7 +11,6 @@
     <string name="title_download">ダウンロード</string>
     <string name="view_all">すべて表示</string>
     <string name="error_loading_data">データの読み込みエラー</string>
-    <string name="show_stacktrace">スタックトレースを表示</string>
     <string name="retry">再試行</string>
     <string name="genres">ジャンル</string>
     <string name="director">監督</string>
@@ -86,7 +85,6 @@
     <string name="storage_unavailable">保存先が利用できません</string>
     <string name="internal">内部</string>
     <string name="external">外部</string>
-    <string name="storage_name">%1$s（空き %2$d MB）</string>
     <string name="preparing_download">ダウンロードを準備中</string>
     <string name="cancel_download">ダウンロードをキャンセル</string>
     <string name="cancel_download_message">ダウンロードを本当にキャンセルしますか？</string>

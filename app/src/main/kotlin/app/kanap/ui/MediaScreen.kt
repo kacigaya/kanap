@@ -1,6 +1,5 @@
 package app.kanap.ui
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
@@ -110,23 +110,20 @@ internal fun MediaScreenLayout(
     onSearchAction: (SearchAction) -> Unit,
     onExploreAction: (ExploreAction) -> Unit,
 ) {
-    val safePadding = rememberSafePadding(handleStartInsets = false)
+    val safePadding = rememberSafePadding()
 
     val paddingStart = safePadding.start + Space.S24
     val paddingEnd = safePadding.end + Space.S24
     val paddingBottom = maxOf(safePadding.bottom, LocalBarSpace.current) + Space.S24
 
-    val contentPaddingTop by
-        animateDpAsState(
-            targetValue =
-                if (state.error != null && state.libraries.isNotEmpty()) {
-                    safePadding.top + 144.dp
-                } else {
-                    safePadding.top + 88.dp
-                },
-            label = "content_padding",
-        )
+    val contentPaddingTop = safePadding.top + 88.dp
 
+    val listState = rememberLazyGridState()
+    RevealErrorBanner(
+        hasError = state.error != null,
+        firstVisibleItem = { listState.firstVisibleItemIndex },
+        scrollToTop = { listState.requestScrollToItem(0) },
+    )
     var showErrorDialog by rememberSaveable { mutableStateOf(false) }
 
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
@@ -158,6 +155,7 @@ internal fun MediaScreenLayout(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = minColumnSize),
             modifier = Modifier.fillMaxSize(),
+            state = listState,
             contentPadding =
                 PaddingValues(
                     start = paddingStart,
@@ -177,6 +175,14 @@ internal fun MediaScreenLayout(
                     )
                 }
             } else {
+                state.error?.let { error ->
+                    item(key = "error", span = { GridItemSpan(maxLineSpan) }) {
+                        ErrorBanner(
+                            text = error.localizedMessage,
+                            onRetryClick = { onAction(MediaAction.OnRetryClick) },
+                        )
+                    }
+                }
                 item(key = "favorites", span = { GridItemSpan(maxLineSpan) }) {
                     FavoritesRow(onClick = { onAction(MediaAction.OnFavoritesClick) })
                 }
@@ -189,19 +195,6 @@ internal fun MediaScreenLayout(
                     modifier = Modifier.animateItem(),
                 )
             }
-        }
-        if (state.error != null && state.libraries.isNotEmpty()) {
-            ErrorCard(
-                onShowStacktrace = { showErrorDialog = true },
-                onRetryClick = { onAction(MediaAction.OnRetryClick) },
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(
-                            start = paddingStart,
-                            top = safePadding.top + 80.dp,
-                            end = paddingEnd,
-                        ),
-            )
         }
         if (state.error != null && showErrorDialog) {
             ErrorDialog(exception = state.error!!, onDismissRequest = { showErrorDialog = false })

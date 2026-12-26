@@ -63,7 +63,6 @@
     <string name="track_selection">[%1$s] %2$s (%3$s)</string>
     <string name="season_number">Sezon%1$d</string>
     <string name="episode_number">Bölüm%1$d</string>
-    <string name="show_stacktrace">Hata izini görüntüle</string>
     <string name="not_set">Ayarlanmadı</string>
     <string name="title_download">İndirilenler</string>
     <string name="check_button_description">izlendi veya izlenmedi olarak işaretle</string>
@@ -82,7 +81,6 @@
     <string name="no_server_connection">Jellyfin sunucusuyla bağlantı kurulamadı, çevrimdışı izlemek için Çevrimdışı Modu\'nu açın</string>
     <string name="select_storage_location">Depolama alanını seçin</string>
     <string name="storage_unavailable">Depolama alanı mevcut değil</string>
-    <string name="storage_name">%1$s (%2$d MB Boş)</string>
     <string name="preparing_download">İndirme hazırlanıyor</string>
     <string name="cancel_download_message">İndirmeyi iptal etmek istediğine emin misin?</string>
     <string name="unmark_as_played">Oynatıldı işaretini kaldır</string>

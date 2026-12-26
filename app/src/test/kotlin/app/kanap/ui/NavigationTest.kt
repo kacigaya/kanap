@@ -2,15 +2,21 @@ package app.kanap.ui
 
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
 import app.kanap.KanapApp
 import app.kanap.core.R as CoreR
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -75,5 +81,58 @@ class NavigationTest {
         tap(CoreR.string.title_media)
         tap(CoreR.string.title_media)
         tab(CoreR.string.title_home).assertDoesNotExist()
+    }
+
+    private fun openSettings() {
+        rule.onNodeWithContentDescription(app.getString(CoreR.string.title_settings)).performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithContentDescription(app.getString(CoreR.string.back)).assertExists()
+    }
+
+    @Test
+    fun phoneHidesTheBarOnADetailPage() {
+        open(offline = false)
+        openSettings()
+        tab(CoreR.string.title_home).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h600dp-xhdpi")
+    fun tabletKeepsTheRailAndItsTabReturnsToTheRoot() {
+        open(offline = false)
+        openSettings()
+        val home = rule.onNode(hasText(app.getString(CoreR.string.title_home)) and isSelectable())
+        home.assertIsSelected()
+        home.performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithContentDescription(app.getString(CoreR.string.back)).assertDoesNotExist()
+    }
+
+    @Test
+    fun rootNavigationDropsTheDetailPagesOfTheTab() {
+        val state =
+            NavigationState(
+                startRoute = HomeRoute,
+                topLevelRoute = mutableStateOf<NavKey>(HomeRoute),
+                backStacks =
+                    mapOf(
+                        HomeRoute to NavBackStack<NavKey>(HomeRoute, AboutRoute),
+                        MediaRoute to NavBackStack<NavKey>(MediaRoute, FavoritesRoute),
+                    ),
+            )
+        val navigator = Navigator(state)
+
+        navigator.navigate(MediaRoute)
+        assertEquals(listOf<NavKey>(MediaRoute, FavoritesRoute), state.currentBackStack().toList())
+
+        navigator.navigate(HomeRoute)
+        navigator.navigateToRoot(MediaRoute)
+        assertEquals(listOf<NavKey>(MediaRoute), state.currentBackStack().toList())
+
+        navigator.navigate(HomeRoute)
+        navigator.navigate(HomeRoute)
+        assertEquals(listOf<NavKey>(HomeRoute), state.currentBackStack().toList())
     }
 }

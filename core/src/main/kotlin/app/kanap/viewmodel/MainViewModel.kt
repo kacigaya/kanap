@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.kanap.data.Server
 import app.kanap.data.User
 import app.kanap.kanap
+import app.kit.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -79,11 +80,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             combine(
                     setupFlags,
+                    appPreferences.observe(appPreferences.theme),
                     appPreferences.observe(appPreferences.dynamicColors),
                     appPreferences.observe(appPreferences.offlineMode),
-                ) { flags, dynamicColors, offlineMode ->
+                ) { flags, theme, dynamicColors, offlineMode ->
                     MainState(
                         isLoading = false,
+                        themeMode = themeMode(theme),
                         isDynamicColors = dynamicColors,
                         hasServers = flags.hasServers,
                         hasCurrentServer = flags.hasCurrentServer,
@@ -104,9 +107,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
 data class MainState(
     val isLoading: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.System,
     val isDynamicColors: Boolean = true,
     val hasServers: Boolean = false,
     val hasCurrentServer: Boolean = false,
     val hasCurrentUser: Boolean = false,
     val isOfflineMode: Boolean = false,
 )
+
+fun themeMode(value: String?): ThemeMode =
+    when (value) {
+        "light" -> ThemeMode.Light
+        "dark" -> ThemeMode.Dark
+        else -> ThemeMode.System
+    }

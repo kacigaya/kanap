@@ -10,7 +10,6 @@
     <string name="title_download">التنزيلات</string>
     <string name="view_all">عرض الكل</string>
     <string name="error_loading_data">خطأ أثناء تحميل البيانات</string>
-    <string name="show_stacktrace">عرض سجل الأخطاء</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="genres">الأنواع</string>
     <string name="director">المخرج</string>
@@ -84,7 +83,6 @@
     <string name="storage_unavailable">مكان التخزين غير متاح</string>
     <string name="internal">داخلي</string>
     <string name="external">خارجي</string>
-    <string name="storage_name">%1$s (%2$d ميغابايت متاح)</string>
     <string name="preparing_download">التحضير للتحميل</string>
     <string name="cancel_download">إلغاء التحميل</string>
     <string name="cancel_download_message">هل أنت متأكد من إلغاء التحميل؟</string>

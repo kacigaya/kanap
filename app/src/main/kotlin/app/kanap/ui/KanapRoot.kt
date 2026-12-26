@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -21,6 +20,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarExitDirection
+import androidx.compose.material3.FloatingToolbarScrollBehavior
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarState
@@ -31,19 +32,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
-import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -234,8 +235,10 @@ private fun MainNavigation(
 
     val topLevelRoute = navigationState.topLevelRoute
     val atTabRoot = navigationState.currentBackStack().last() == topLevelRoute
+    var selectingDownloads by remember { mutableStateOf(false) }
     val showBottomBar =
         atTabRoot &&
+            !selectingDownloads &&
             topLevelRoute in tabRoutes &&
             searchBarState.targetValue != SearchBarValue.Expanded &&
             exploreSearchBarState.targetValue != SearchBarValue.Expanded
@@ -255,39 +258,22 @@ private fun MainNavigation(
         }
     }
 
-    val navigationSuiteScaffoldState = rememberNavigationSuiteScaffoldState()
     val snackbar = remember { SnackbarHostState() }
 
-    LaunchedEffect(showBottomBar) {
-        if (showBottomBar) {
-            navigationSuiteScaffoldState.show()
-        } else {
-            navigationSuiteScaffoldState.hide()
-        }
-    }
+    val wide =
+        currentWindowAdaptiveInfo()
+            .windowSizeClass
+            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val showRail = wide && navigationState.currentBackStack().last() !is SettingsFileEditRoute
+    val barSpace = if (wide) 0.dp else floatingNavBarSpace()
+    val barScroll =
+        FloatingToolbarDefaults.exitAlwaysScrollBehavior(FloatingToolbarExitDirection.Bottom)
+    val expandBar = { barScroll.state.offset = 0f }
 
-    val windowAdaptiveInfo = currentWindowAdaptiveInfo()
-    val customNavSuiteType =
-        with(windowAdaptiveInfo) {
-            if (
-                windowSizeClass.isWidthAtLeastBreakpoint(
-                    WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
-                )
-            ) {
-                NavigationSuiteType.WideNavigationRailCollapsed
-            } else {
-                NavigationSuiteScaffoldDefaults.navigationSuiteType(this)
-            }
-        }
-
-    val floatingBar =
-        customNavSuiteType == NavigationSuiteType.NavigationBar ||
-            customNavSuiteType == NavigationSuiteType.ShortNavigationBarCompact ||
-            customNavSuiteType == NavigationSuiteType.ShortNavigationBarMedium
-    val barSpace = if (floatingBar) floatingNavBarSpace() else 0.dp
+    LaunchedEffect(topLevelRoute, showBottomBar) { expandBar() }
 
     val onTabClick: (TabBarItem) -> Unit = { item ->
-        if (item.route == MediaRoute && topLevelRoute == MediaRoute) {
+        if (atTabRoot && item.route == MediaRoute && topLevelRoute == MediaRoute) {
             scope.launch { searchBarState.animateToExpanded() }
         }
         navigator.navigate(item.route)
@@ -298,12 +284,14 @@ private fun MainNavigation(
             navigator = navigator,
             onSearchClick = {
                 scope.launch { searchBarState.animateToExpanded() }
-                navigator.navigate(MediaRoute)
+                navigator.navigateToRoot(MediaRoute)
             },
             searchBarState = searchBarState,
             exploreSearchBarState = exploreSearchBarState,
             permissionViewModel = permissionViewModel,
             permissionApplicable = permissionApplicable,
+            onDownloadsSelectingChange = { selectingDownloads = it },
+            onContentChange = expandBar,
         )
     }
 
@@ -311,7 +299,7 @@ private fun MainNavigation(
         navigationItems = {
             navigationItems.forEach { item ->
                 NavigationSuiteItem(
-                    navigationSuiteType = customNavSuiteType,
+                    navigationSuiteType = NavigationSuiteType.WideNavigationRailCollapsed,
                     selected = topLevelRoute == item.route,
                     onClick = { onTabClick(item) },
                     icon = {
@@ -325,12 +313,14 @@ private fun MainNavigation(
                 )
             }
         },
-        navigationSuiteType = if (floatingBar) NavigationSuiteType.None else customNavSuiteType,
-        state = navigationSuiteScaffoldState,
+        navigationSuiteType =
+            if (showRail) NavigationSuiteType.WideNavigationRailCollapsed
+            else NavigationSuiteType.None,
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().nestedScroll(barScroll)) {
             CompositionLocalProvider(
                 LocalBarSpace provides barSpace,
+                LocalNavigationRail provides showRail,
                 LocalSnackbar provides snackbar,
             ) {
                 NavDisplay(
@@ -345,12 +335,13 @@ private fun MainNavigation(
                     predictivePopTransitionSpec = { _ -> BackCardTransform },
                 )
             }
-            if (floatingBar) {
+            if (!wide) {
                 KanapNavBar(
                     items = navigationItems,
                     selectedRoute = topLevelRoute,
                     visible = showBottomBar,
                     onSelect = onTabClick,
+                    scrollBehavior = barScroll,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -361,7 +352,7 @@ private fun MainNavigation(
                         .navigationBarsPadding()
                         .padding(
                             bottom =
-                                if (floatingBar && showBottomBar) {
+                                if (!wide && showBottomBar) {
                                     FloatingToolbarDefaults.ContainerSize +
                                         FloatingToolbarDefaults.ScreenOffset
                                 } else {
@@ -385,7 +376,7 @@ private fun withBackCard(
 }
 
 @Composable
-private fun floatingNavBarSpace(): Dp =
+internal fun floatingNavBarSpace(): Dp =
     FloatingToolbarDefaults.ContainerSize +
         FloatingToolbarDefaults.ScreenOffset +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -397,8 +388,8 @@ internal fun KanapNavBar(
     visible: Boolean,
     onSelect: (TabBarItem) -> Unit,
     modifier: Modifier = Modifier,
+    scrollBehavior: FloatingToolbarScrollBehavior? = null,
 ) {
-    val surface = MaterialTheme.colorScheme.surface
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedVisibility(
@@ -408,16 +399,7 @@ internal fun KanapNavBar(
         exit = slideOutVertically(spatial) { it } + fadeOut(effects),
     ) {
         Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .height(floatingNavBarSpace())
-                    .background(
-                        Brush.verticalGradient(
-                            0f to surface.copy(alpha = 0f),
-                            0.6f to surface.copy(alpha = 0.45f),
-                            1f to surface.copy(alpha = 0.75f),
-                        ),
-                    ),
+            modifier = Modifier.fillMaxWidth().height(floatingNavBarSpace()),
             contentAlignment = Alignment.TopCenter,
         ) {
             FloatingNavBar(
@@ -429,6 +411,7 @@ internal fun KanapNavBar(
                     },
                 selected = items.firstOrNull { it.route == selectedRoute },
                 onSelect = onSelect,
+                scrollBehavior = scrollBehavior,
             )
         }
     }
@@ -554,6 +537,8 @@ private fun EntryProviderScope<NavKey>.mainEntries(
     exploreSearchBarState: SearchBarState,
     permissionViewModel: PermissionViewModel,
     permissionApplicable: Boolean,
+    onDownloadsSelectingChange: (Boolean) -> Unit,
+    onContentChange: () -> Unit,
 ) {
     setupEntries(
         navigate = navigator::navigate,
@@ -597,6 +582,7 @@ private fun EntryProviderScope<NavKey>.mainEntries(
             navigateToList = resumedAction { list -> navigator.navigate(ExploreListRoute(list)) },
             onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
             searchBarState = exploreSearchBarState,
+            onSessionChange = onContentChange,
         )
     }
     entry<ExploreListRoute> { route ->
@@ -614,6 +600,8 @@ private fun EntryProviderScope<NavKey>.mainEntries(
                         item,
                     )
                 },
+            onSelectingChange = onDownloadsSelectingChange,
+            onContentChange = onContentChange,
         )
     }
     entry<LibraryRoute> { key ->

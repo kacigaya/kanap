@@ -2,7 +2,10 @@ package app.kanap.ui
 
 import android.app.DownloadManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
@@ -41,6 +44,7 @@ import app.kanap.preview.dummyMovies
 import app.kanap.preview.dummyPersonDetail
 import app.kanap.preview.dummySeason
 import app.kanap.preview.dummyServer
+import app.kanap.preview.dummyServerAddress
 import app.kanap.preview.dummyShow
 import app.kanap.preview.dummyVideoMetadata
 import app.kanap.viewmodel.ActiveDownload
@@ -61,14 +65,20 @@ import app.kanap.viewmodel.ReadyDownload
 import app.kanap.viewmodel.RequestSheetState
 import app.kanap.viewmodel.SearchState
 import app.kanap.viewmodel.SeasonState
+import app.kanap.viewmodel.ServerAddressesState
 import app.kanap.viewmodel.SettingsState
 import app.kanap.viewmodel.ShowState
 import app.kanap.viewmodel.UsersState
+import app.kit.theme.Space
+import app.kit.update.AppUpdate
+import app.kit.update.LastCheck
+import app.kit.update.UpdateState
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.entity.License
+import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
@@ -169,6 +179,33 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "+night")
     fun downloadsDark() = capture("downloads-dark") { Downloads() }
+
+    @Test
+    fun downloadsSelectionLight() = capture("downloads-selection-light") { SelectedDownloads() }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun downloadsSelectionDark() = capture("downloads-selection-dark") { SelectedDownloads() }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun downloadsSelectionFont200() = capture("downloads-selection-font200") { SelectedDownloads() }
+
+    @Test
+    fun homeErrorLight() =
+        capture("home-error-light") { Home(error = Exception("The server did not respond.")) }
+
+    @Test fun addressesLight() = capture("addresses-light") { Addresses() }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun addressesDark() = capture("addresses-dark") { Addresses() }
+
+    @Test fun updatesLight() = capture("updates-light") { Updates() }
+
+    @Test @Config(qualifiers = "+night") fun updatesDark() = capture("updates-dark") { Updates() }
+
+    @Test @Config(fontScale = 2f) fun updatesFont200() = capture("updates-font200") { Updates() }
 
     @Test fun requestSheetLight() = capture("request-sheet-light") { Sheet() }
 
@@ -413,7 +450,7 @@ class ScreenshotTest {
         AboutPage(onBack = {}, openLicenses = {}, versionName = "0.1.0", versionCode = 1)
 
     @Composable
-    private fun Home() =
+    private fun Home(error: Exception? = null) =
         HomeScreenLayout(
             state =
                 HomeState(
@@ -428,6 +465,7 @@ class ScreenshotTest {
                             ),
                         ),
                     views = listOf(dummyHomeView),
+                    error = error,
                 ),
             onAction = {},
         )
@@ -497,7 +535,48 @@ class ScreenshotTest {
         )
 
     @Composable
-    private fun Downloads() =
+    private fun Addresses() =
+        ServerAddressesLayout(
+            state =
+                ServerAddressesState(
+                    addresses =
+                        listOf("http://192.168.0.10:8096", "https://jellyfin.example.com").map {
+                            dummyServerAddress.copy(id = UUID.randomUUID(), address = it)
+                        },
+                ),
+            onAction = {},
+        )
+
+    @Composable
+    private fun Updates() {
+        val update = AppUpdate("0.5.0", "", "", "")
+        Column(
+            modifier = Modifier.padding(Space.S16),
+            verticalArrangement = Arrangement.spacedBy(Space.S16),
+        ) {
+            listOf(
+                    UpdateState.None to LastCheck.Never,
+                    UpdateState.None to LastCheck.Failed,
+                    UpdateState.Available(update) to LastCheck.Never,
+                    UpdateState.Downloading(update, 0.4f) to LastCheck.Never,
+                    UpdateState.Ready(update, File("")) to LastCheck.Never,
+                )
+                .forEach { (state, lastCheck) ->
+                    UpdateSettingsLayout(
+                        state = state,
+                        lastCheck = lastCheck,
+                        onCheck = {},
+                        onShow = {},
+                        versionName = "0.4.0",
+                    )
+                }
+        }
+    }
+
+    @Composable private fun SelectedDownloads() = Downloads(setOf(dummyShow.id))
+
+    @Composable
+    private fun Downloads(selection: Set<UUID> = emptySet()) =
         DownloadsScreenLayout(
             state =
                 DownloadsState(
@@ -520,6 +599,7 @@ class ScreenshotTest {
                         ),
                 ),
             onAction = {},
+            initialSelection = selection,
         )
 
     @Composable

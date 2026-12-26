@@ -33,7 +33,7 @@ sealed interface DownloadsAction {
 
     data class OnCancelClick(val item: KanapItem) : DownloadsAction
 
-    data class OnDeleteClick(val download: ReadyDownload) : DownloadsAction
+    data class OnDeleteClick(val downloads: List<ReadyDownload>) : DownloadsAction
 }
 
 data class ActiveDownload(val item: KanapItem, val progress: DownloadProgress? = null)
@@ -131,7 +131,7 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
         when (action) {
             is DownloadsAction.OnItemClick -> Unit
             is DownloadsAction.OnCancelClick -> delete(listOf(action.item))
-            is DownloadsAction.OnDeleteClick -> delete(action.download.files)
+            is DownloadsAction.OnDeleteClick -> delete(action.downloads.flatMap { it.files })
         }
     }
 }

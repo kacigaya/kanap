@@ -4,26 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.MenuItemShapes
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDropdownMenuItem
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +47,8 @@ import app.kanap.viewmodel.LibraryAction
 import app.kanap.viewmodel.LibraryState
 import app.kanap.viewmodel.LibraryViewModel
 import app.kit.theme.Space
+import app.kit.ui.ChoiceMenu
+import app.kit.ui.MenuChoice
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -191,8 +184,8 @@ private fun ErrorGroup(
                 modifier = modifier.padding(top = 80.dp),
             )
         } else {
-            ErrorCard(
-                onShowStacktrace = { showErrorDialog = true },
+            ErrorBanner(
+                text = it.error.localizedMessage,
                 onRetryClick = onRefresh,
                 modifier = modifier.padding(Space.S24),
             )
@@ -233,61 +226,22 @@ private fun SortMenu(
                 contentDescription = stringResource(CoreR.string.sort_by),
             )
         }
-        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2)) {
-                options.forEachIndexed { index, (value, name) ->
-                    SortMenuItem(
-                        text = name,
-                        selected = value == sortBy,
-                        shapes = MenuDefaults.itemShape(index = index, count = options.size),
-                        onClick = {
-                            expanded = false
+        ChoiceMenu(
+            expanded = expanded,
+            onDismiss = { expanded = false },
+            groups =
+                listOf(
+                    options.map { (value, name) ->
+                        MenuChoice(label = name, selected = value == sortBy) {
                             onUpdate(value, sortOrder)
-                        },
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(MenuDefaults.GroupSpacing))
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2)) {
-                orders.forEachIndexed { index, (value, name) ->
-                    SortMenuItem(
-                        text = name,
-                        selected = value == sortOrder,
-                        shapes = MenuDefaults.itemShape(index = index, count = orders.size),
-                        onClick = {
-                            expanded = false
+                        }
+                    },
+                    orders.map { (value, name) ->
+                        MenuChoice(label = name, selected = value == sortOrder) {
                             onUpdate(sortBy, value)
-                        },
-                    )
-                }
-            }
-        }
+                        }
+                    },
+                ),
+        )
     }
-}
-
-@Composable
-private fun SortMenuItem(
-    text: String,
-    selected: Boolean,
-    shapes: MenuItemShapes,
-    onClick: () -> Unit,
-) {
-    SelectableDropdownMenuItem(
-        selected = selected,
-        onClick = onClick,
-        text = { Text(text = text) },
-        shapes = shapes,
-        trailingContent =
-            if (selected) {
-                {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_check),
-                        contentDescription = null,
-                        modifier = Modifier.size(MenuDefaults.TrailingIconSize),
-                    )
-                }
-            } else {
-                null
-            },
-    )
 }

@@ -1,48 +1,30 @@
 package app.kanap.ui
 
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -50,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
@@ -59,6 +42,10 @@ import app.kanap.viewmodel.ServerAddressesAction
 import app.kanap.viewmodel.ServerAddressesState
 import app.kanap.viewmodel.ServerAddressesViewModel
 import app.kit.theme.Space
+import app.kit.ui.ConfirmDialog
+import app.kit.ui.KitScreen
+import app.kit.ui.SettingsGroup
+import app.kit.ui.SettingsRow
 
 @Composable
 fun ServerAddressesScreen(
@@ -82,86 +69,57 @@ fun ServerAddressesScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddressesAction) -> Unit) {
-    val layoutDirection = LocalLayoutDirection.current
-    val safePadding = rememberSafePadding()
-
-    val paddingStart = safePadding.start + Space.S24
-    val paddingTop = Space.S24
-    val paddingEnd = safePadding.end + Space.S24
-    val paddingBottom = safePadding.bottom + Space.S24
-
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var selectedAddress by remember { mutableStateOf<ServerAddress?>(null) }
     var openAddDialog by remember { mutableStateOf(false) }
-    var openDeleteDialog by remember { mutableStateOf(false) }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(CoreR.string.addresses)) },
-                navigationIcon = {
-                    IconButton(
-                        shapes = IconButtonDefaults.shapes(),
-                        onClick = { onAction(ServerAddressesAction.OnBackClick) },
-                    ) {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_arrow_left),
-                            contentDescription = null,
+    Box(modifier = Modifier.fillMaxSize()) {
+        KitScreen(
+            title = stringResource(CoreR.string.addresses),
+            backIcon = painterResource(CoreR.drawable.ic_arrow_left),
+            backLabel = stringResource(CoreR.string.back),
+            onBack = { onAction(ServerAddressesAction.OnBackClick) },
+            contentPadding =
+                PaddingValues(
+                    start = Space.ScreenMargin,
+                    top = Space.S8,
+                    end = Space.ScreenMargin,
+                    bottom = 104.dp,
+                ),
+        ) {
+            item(key = "addresses") {
+                SettingsGroup {
+                    state.addresses.forEachIndexed { index, address ->
+                        SettingsRow(
+                            title = address.address,
+                            index = index,
+                            count = state.addresses.size,
+                            trailing = {
+                                IconButton(
+                                    onClick = { selectedAddress = address },
+                                    shapes = IconButtonDefaults.shapes(),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(CoreR.drawable.ic_trash),
+                                        contentDescription =
+                                            stringResource(CoreR.string.remove_server_address),
+                                    )
+                                }
+                            },
                         )
-                    }
-                },
-                windowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
-                scrollBehavior = scrollBehavior,
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                text = { Text(stringResource(CoreR.string.add_address)) },
-                icon = {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_plus),
-                        contentDescription = null,
-                    )
-                },
-                onClick = { openAddDialog = true },
-            )
-        },
-    ) { innerPadding ->
-        Column(modifier = Modifier.padding(top = innerPadding.calculateTopPadding())) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        start = paddingStart + innerPadding.calculateStartPadding(layoutDirection),
-                        top = paddingTop,
-                        end = paddingEnd + innerPadding.calculateEndPadding(layoutDirection),
-                        bottom = paddingBottom + innerPadding.calculateBottomPadding(),
-                    ),
-                verticalArrangement = Arrangement.spacedBy(Space.S16),
-            ) {
-                items(items = state.addresses, key = { it.id }) { address ->
-                    Surface(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .clip(CardDefaults.outlinedShape)
-                                .combinedClickable(
-                                    onClick = {},
-                                    onLongClick = {
-                                        selectedAddress = address
-                                        openDeleteDialog = true
-                                    },
-                                )
-                                .padding(Space.S8),
-                    ) {
-                        Text(address.address)
                     }
                 }
             }
         }
+        ExtendedFloatingActionButton(
+            text = { Text(stringResource(CoreR.string.add_address)) },
+            icon = {
+                Icon(painter = painterResource(CoreR.drawable.ic_plus), contentDescription = null)
+            },
+            onClick = { openAddDialog = true },
+            modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(Space.S16),
+        )
     }
 
     if (openAddDialog) {
@@ -174,14 +132,17 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
         )
     }
 
-    if (openDeleteDialog && selectedAddress != null) {
-        DeleteServerAddressDialog(
-            address = selectedAddress!!.address,
+    selectedAddress?.let { address ->
+        ConfirmDialog(
+            title = stringResource(CoreR.string.remove_server_address),
+            text = stringResource(CoreR.string.remove_server_address_dialog_text, address.address),
+            confirmLabel = stringResource(CoreR.string.remove),
+            cancelLabel = stringResource(CoreR.string.cancel),
             onConfirm = {
-                onAction(ServerAddressesAction.DeleteAddress(selectedAddress!!.id))
-                openDeleteDialog = false
+                selectedAddress = null
+                onAction(ServerAddressesAction.DeleteAddress(address.id))
             },
-            onDismiss = { openDeleteDialog = false },
+            onDismiss = { selectedAddress = null },
         )
     }
 }
@@ -239,21 +200,4 @@ fun AddServerAddressDialog(onAdd: (address: String) -> Unit, onDismiss: () -> Un
 @Composable
 private fun AddServerAddressDialogPreview() {
     KanapTheme { AddServerAddressDialog(onAdd = {}, onDismiss = {}) }
-}
-
-@Composable
-fun DeleteServerAddressDialog(address: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        title = { Text(text = stringResource(CoreR.string.remove_server_address)) },
-        text = {
-            Text(text = stringResource(CoreR.string.remove_server_address_dialog_text, address))
-        },
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = onConfirm) { Text(text = stringResource(CoreR.string.confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(text = stringResource(CoreR.string.cancel)) }
-        },
-    )
 }

@@ -16,4 +16,16 @@
         <item quantity="one">Request %d season</item>
         <item quantity="other">Request %d seasons</item>
     </plurals>
+    <plurals name="downloads_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="delete_downloads">
+        <item quantity="one">Delete %d download?</item>
+        <item quantity="other">Delete %d downloads?</item>
+    </plurals>
+    <plurals name="options">
+        <item quantity="one">%d option</item>
+        <item quantity="other">%d options</item>
+    </plurals>
 </resources>

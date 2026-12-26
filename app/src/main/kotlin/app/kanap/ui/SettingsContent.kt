@@ -6,46 +6,57 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,11 +89,13 @@ import app.kanap.viewmodel.PreferenceSwitch
 import app.kanap.viewmodel.SettingsAction
 import app.kit.theme.Space
 import app.kit.theme.ThemeMode
+import app.kit.ui.FilterChips
+import app.kit.ui.RadioRow
+import app.kit.ui.SearchField
 import app.kit.ui.SettingsGroup
 import app.kit.ui.SettingsRow
 import app.kit.ui.ThemePicker
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.add
 
 @Composable
 fun SettingsGroupCard(
@@ -440,7 +453,7 @@ fun SettingsSelectCard(
     }
 
     if (showDialog) {
-        SettingsSelectDialog(
+        SettingsSelectSheet(
             preference = preference,
             options = options,
             onUpdate = { value ->
@@ -470,63 +483,115 @@ private fun SettingsSelectCardPreview() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsSelectDialog(
+fun SettingsSelectSheet(
     preference: PreferenceSelect,
     options: List<Pair<String?, String>>,
     onUpdate: (value: String?) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    val lazyListState = rememberLazyListState()
+    val searchable = options.size > SEARCHABLE_OPTIONS
+    val sheetState = rememberExpandedSheetState()
+    val scope = rememberCoroutineScope()
+    val listState =
+        rememberLazyListState(
+            options.indexOfFirst { it.first == preference.value }.coerceAtLeast(0),
+        )
+    var query by rememberSaveable { mutableStateOf("") }
+    val results = options.filter { it.second.contains(query.trim(), ignoreCase = true) }
 
-    BaseDialog(
+    LaunchedEffect(query) { if (query.isNotEmpty()) listState.scrollToItem(0) }
+
+    OptionsSheet(
         title = stringResource(preference.nameStringResource),
-        onDismiss = onDismissRequest,
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        modifier = if (searchable) Modifier.fillMaxHeight() else Modifier,
     ) {
-        if (lazyListState.canScrollBackward) {
-            HorizontalDivider()
+        if (searchable) {
+            SearchField(
+                query = query,
+                onQueryChange = { query = it },
+                label = stringResource(CoreR.string.search),
+                icon = painterResource(CoreR.drawable.ic_search),
+                clearLabel = stringResource(CoreR.string.seerr_clear_search),
+                clearIcon = painterResource(CoreR.drawable.ic_x),
+                modifier = Modifier.padding(horizontal = Space.S16),
+            )
+            Text(
+                text =
+                    if (results.isEmpty()) stringResource(CoreR.string.no_search_results)
+                    else pluralStringResource(CoreR.plurals.options, results.size, results.size),
+                modifier =
+                    Modifier.padding(horizontal = Space.S32, vertical = Space.S8).semantics {
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
-
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            state = lazyListState,
-            contentPadding = PaddingValues(bottom = Space.S24),
+            modifier = Modifier.selectableGroup(),
+            state = listState,
+            contentPadding = PaddingValues(start = Space.S16, end = Space.S16, bottom = Space.S24),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            items(items = options, key = { it.first ?: "null" }) { option ->
-                SettingsSelectDialogItem(
-                    option = option,
-                    isSelected = option.first == preference.value,
-                    onSelect = onUpdate,
+            itemsIndexed(results, key = { _, option -> option.first ?: "null" }) { index, option ->
+                RadioRow(
+                    title = option.second,
+                    selected = option.first == preference.value,
+                    onSelect = {
+                        scope
+                            .launch { sheetState.hide() }
+                            .invokeOnCompletion { onUpdate(option.first) }
+                    },
+                    index = index,
+                    count = results.size,
                 )
             }
         }
     }
 }
 
+private const val SEARCHABLE_OPTIONS = 10
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSelectDialogItem(
-    option: Pair<String?, String>,
-    isSelected: Boolean,
-    onSelect: (String?) -> Unit,
+private fun rememberExpandedSheetState() =
+    rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OptionsSheet(
+    title: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberExpandedSheetState(),
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clickable { onSelect(option.first) }
-                .padding(horizontal = Space.S24),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = isSelected, onClick = { onSelect(option.first) })
-        Spacer(modifier = Modifier.width(Space.S16))
-        Text(text = option.second, color = MaterialTheme.colorScheme.onSurface)
+    ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) {
+        Column(modifier = modifier.imePadding()) {
+            Text(
+                text = title,
+                modifier =
+                    Modifier.padding(start = Space.S32, end = Space.S32, bottom = Space.S12)
+                        .semantics { heading() },
+                style = MaterialTheme.typography.titleLargeEmphasized,
+            )
+            content()
+        }
     }
 }
 
 @Preview
 @Composable
-private fun SettingsSelectDialogPreview() {
+private fun SettingsSelectSheetPreview() {
     KanapTheme {
-        SettingsSelectDialog(
+        SettingsSelectSheet(
             preference =
                 PreferenceSelect(
                     nameStringResource = CoreR.string.settings_preferred_audio_language,
@@ -574,13 +639,10 @@ fun SettingsMultiSelectCard(
     }
 
     if (showDialog) {
-        SettingsMultiSelectDialog(
+        SettingsMultiSelectSheet(
             preference = preference,
             options = options,
-            onUpdate = { value ->
-                showDialog = false
-                onUpdate(value)
-            },
+            onUpdate = onUpdate,
             onDismissRequest = { showDialog = false },
         )
     }
@@ -604,83 +666,38 @@ private fun SettingsMultiSelectCardPreview() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsMultiSelectDialog(
+fun SettingsMultiSelectSheet(
     preference: PreferenceMultiSelect,
     options: List<Pair<String, String>>,
     onUpdate: (value: Set<String>) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    val lazyListState = rememberLazyListState()
+    var selected by remember { mutableStateOf(preference.value) }
 
-    var selectedOptions by remember { mutableStateOf(preference.value) }
-
-    BaseDialog(
+    OptionsSheet(
         title = stringResource(preference.nameStringResource),
-        onDismiss = onDismissRequest,
-        negativeButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(CoreR.string.cancel))
-            }
-        },
-        positiveButton = {
-            TextButton(onClick = { onUpdate(selectedOptions) }) {
-                Text(text = stringResource(CoreR.string.save))
-            }
-        },
+        onDismissRequest = onDismissRequest,
     ) {
-        if (lazyListState.canScrollBackward) {
-            HorizontalDivider()
-        }
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-            state = lazyListState,
-        ) {
-            items(items = options, key = { it.first }) { option ->
-                SettingsMultiSelectDialogItem(
-                    option = option,
-                    checked = selectedOptions.contains(option.first),
-                    onCheckedChange = { key ->
-                        selectedOptions =
-                            if (selectedOptions.contains(key)) {
-                                selectedOptions - setOfNotNull(key)
-                            } else {
-                                selectedOptions + listOfNotNull(key)
-                            }
-                    },
-                )
-            }
-        }
-        if (lazyListState.canScrollForward) {
-            HorizontalDivider()
-        }
-    }
-}
-
-@Composable
-private fun SettingsMultiSelectDialogItem(
-    option: Pair<String?, String>,
-    checked: Boolean,
-    onCheckedChange: (String?) -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clickable { onCheckedChange(option.first) }
-                .padding(horizontal = Space.S24),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = { _ -> onCheckedChange(option.first) })
-        Spacer(modifier = Modifier.width(Space.S16))
-        Text(text = option.second, color = MaterialTheme.colorScheme.onSurface)
+        FilterChips(
+            labels = options.map { it.second },
+            selected = options.indices.filterTo(mutableSetOf()) { options[it].first in selected },
+            onToggle = { index ->
+                val value = options[index].first
+                selected = if (value in selected) selected - value else selected + value
+                onUpdate(selected)
+            },
+            modifier = Modifier.padding(start = Space.S32, end = Space.S32, bottom = Space.S24),
+        )
     }
 }
 
 @Preview
 @Composable
-private fun SettingsMultiSelectDialogPreview() {
+private fun SettingsMultiSelectSheetPreview() {
     KanapTheme {
-        SettingsMultiSelectDialog(
+        SettingsMultiSelectSheet(
             preference =
                 PreferenceMultiSelect(
                     nameStringResource = CoreR.string.pref_player_media_segments_skip_button_type,

@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,12 +31,12 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -57,9 +56,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
@@ -109,6 +105,9 @@ import app.kanap.viewmodel.SearchAction
 import app.kanap.viewmodel.SearchState
 import app.kanap.viewmodel.SearchViewModel
 import app.kit.theme.Space
+import app.kit.ui.ConfirmDialog
+import app.kit.ui.RefreshBox
+import app.kit.ui.RefreshButton
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 
@@ -117,6 +116,7 @@ fun ExploreScreen(
     navigateToList: (ExploreList) -> Unit,
     onItemClick: (KanapItem) -> Unit,
     searchBarState: SearchBarState,
+    onSessionChange: () -> Unit,
     viewModel: ExploreViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
 ) {
@@ -124,6 +124,7 @@ fun ExploreScreen(
     val searchState by searchViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(true) { viewModel.load() }
+    LaunchedEffect(state.session == null) { onSessionChange() }
     RequestedSnackbar(viewModel)
 
     ExploreScreenLayout(
@@ -174,6 +175,12 @@ internal fun ExploreScreenLayout(
         topBar = {
             PageTopBar(title = stringResource(CoreR.string.title_explore)) {
                 if (state.session != null) {
+                    RefreshButton(
+                        refreshing = state.isLoading,
+                        onRefresh = { onAction(ExploreAction.OnRefresh) },
+                        icon = painterResource(CoreR.drawable.ic_rotate_ccw),
+                        label = stringResource(CoreR.string.refresh),
+                    )
                     IconButton(
                         onClick = { showDisconnectDialog = true },
                         shapes = IconButtonDefaults.shapes(),
@@ -207,7 +214,11 @@ internal fun ExploreScreenLayout(
                     paddingStart = Space.S24,
                     paddingEnd = Space.S24,
                 )
-                RefreshBox(state = state, onAction = onAction, modifier = Modifier.weight(1f)) {
+                RefreshBox(
+                    refreshing = state.isLoading,
+                    onRefresh = { onAction(ExploreAction.OnRefresh) },
+                    modifier = Modifier.weight(1f),
+                ) {
                     ExploreRows(state = state, onAction = onAction)
                 }
             }
@@ -242,20 +253,13 @@ internal fun ExploreSheet(state: ExploreState, onAction: (ExploreAction) -> Unit
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DisconnectDialog(onDisconnect: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(CoreR.string.seerr_disconnect_title)) },
-        text = { Text(stringResource(CoreR.string.seerr_disconnect_text)) },
-        confirmButton = {
-            TextButton(onClick = onDisconnect, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(CoreR.string.seerr_disconnect_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(CoreR.string.cancel))
-            }
-        },
+    ConfirmDialog(
+        title = stringResource(CoreR.string.seerr_disconnect_title),
+        text = stringResource(CoreR.string.seerr_disconnect_text),
+        confirmLabel = stringResource(CoreR.string.seerr_disconnect_confirm),
+        cancelLabel = stringResource(CoreR.string.cancel),
+        onConfirm = onDisconnect,
+        onDismiss = onDismiss,
     )
 }
 
@@ -325,42 +329,28 @@ private fun ConnectForm(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun RefreshBox(
-    state: ExploreState,
-    onAction: (ExploreAction) -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val pullToRefreshState = rememberPullToRefreshState()
-    val isRefreshing = state.isLoading
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = { onAction(ExploreAction.OnRefresh) },
-        modifier = modifier,
-        state = pullToRefreshState,
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = pullToRefreshState,
-                isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
-        content = content,
-    )
-}
-
 @Composable
 private fun ExploreRows(state: ExploreState, onAction: (ExploreAction) -> Unit) {
+    val listState = rememberLazyListState()
+    RevealErrorBanner(
+        hasError = state.error != null,
+        firstVisibleItem = { listState.firstVisibleItemIndex },
+        scrollToTop = { listState.requestScrollToItem(0) },
+    )
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(top = Space.S8, bottom = Space.S24 + LocalBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(Space.S16),
     ) {
         state.error?.let { error ->
             item(key = "error") {
-                ErrorText(error, Modifier.padding(horizontal = Space.S24))
+                ErrorBanner(
+                    text = error.asString(),
+                    onRetryClick = { onAction(ExploreAction.OnRefresh) },
+                    modifier = Modifier.padding(horizontal = Space.S24),
+                )
             }
         }
         items(ExploreList.entries, key = { it.name }) { list ->
@@ -515,8 +505,8 @@ internal fun ExploreListScreenLayout(
         },
     ) { innerPadding ->
         RefreshBox(
-            state = state,
-            onAction = onAction,
+            refreshing = state.isLoading,
+            onRefresh = { onAction(ExploreAction.OnRefresh) },
             modifier = Modifier.padding(innerPadding).fillMaxSize(),
         ) {
             MediaGrid(

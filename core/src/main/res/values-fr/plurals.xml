@@ -20,4 +20,19 @@
         <item quantity="many">Demander %d saisons</item>
         <item quantity="other">Demander %d saisons</item>
     </plurals>
+    <plurals name="downloads_selected">
+        <item quantity="one">%d sélectionné</item>
+        <item quantity="many">%d sélectionnés</item>
+        <item quantity="other">%d sélectionnés</item>
+    </plurals>
+    <plurals name="delete_downloads">
+        <item quantity="one">Supprimer %d téléchargement ?</item>
+        <item quantity="many">Supprimer %d téléchargements ?</item>
+        <item quantity="other">Supprimer %d téléchargements ?</item>
+    </plurals>
+    <plurals name="options">
+        <item quantity="one">%d option</item>
+        <item quantity="many">%d options</item>
+        <item quantity="other">%d options</item>
+    </plurals>
 </resources>

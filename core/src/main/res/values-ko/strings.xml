@@ -60,7 +60,6 @@
     <string name="episodes_label">에피소드</string>
     <string name="add">추가</string>
     <string name="internal">내부</string>
-    <string name="storage_name">%1$s (%2$d MB 사용 가능)</string>
     <string name="external">외부</string>
     <string name="size">크기</string>
     <string name="not_enough_storage">이 항목을 저장하려면 %1$s의 여유 공간이 필요하지만 %2$s만 사용할 수 있습니다</string>
@@ -94,7 +93,6 @@
     <string name="discard">버리기</string>
     <string name="title_settings">설정</string>
     <string name="title_download">다운로드</string>
-    <string name="show_stacktrace">스택 트레이스 보기</string>
     <string name="season_number">시즌 %1$d</string>
     <string name="episode_number">에피소드 %1$d</string>
     <string name="sort_by_options_6">무작위</string>

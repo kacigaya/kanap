@@ -9,9 +9,28 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import app.kanap.download.MpvCleanupWorker
 import app.kanap.download.SyncWorker
+import app.kit.update.UpdateController
+import app.kit.update.UpdateSource
 import com.google.android.material.color.DynamicColors
+import kotlinx.coroutines.MainScope
 
 class PhoneApp : KanapApp() {
+    val updates by lazy {
+        UpdateController(
+            context = this,
+            scope = MainScope(),
+            source =
+                UpdateSource(
+                    owner = "kacigaya",
+                    repo = "kanap",
+                    userAgent = "Kanap/${BuildConfig.VERSION_NAME}",
+                ) { version ->
+                    "kanap-$version-${Build.SUPPORTED_ABIS.first()}.apk"
+                },
+            currentVersion = BuildConfig.VERSION_NAME,
+        )
+    }
+
     override fun onCreate() {
         super.onCreate()
 

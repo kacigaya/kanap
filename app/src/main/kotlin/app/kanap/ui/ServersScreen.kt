@@ -11,23 +11,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +43,9 @@ import app.kanap.viewmodel.ServersAction
 import app.kanap.viewmodel.ServersEvent
 import app.kanap.viewmodel.ServersState
 import app.kanap.viewmodel.ServersViewModel
-import kotlinx.coroutines.launch
+import app.kit.ui.ActionSheet
+import app.kit.ui.ConfirmDialog
+import app.kit.ui.SheetAction
 
 @Composable
 fun ServersScreen(
@@ -92,12 +89,6 @@ private fun ServersScreenLayout(
     showBack: Boolean = true,
     onAction: (ServersAction) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
     var openDeleteDialog by remember { mutableStateOf(false) }
     var showBottomSheet by remember { mutableStateOf(false) }
     var selectedServer by remember { mutableStateOf<ServerWithAddresses?>(null) }
@@ -172,54 +163,45 @@ private fun ServersScreenLayout(
     }
 
     if (openDeleteDialog && selectedServer != null) {
-        AlertDialog(
-            title = { Text(text = stringResource(CoreR.string.remove_server_dialog)) },
-            text = {
-                Text(
-                    text =
-                        stringResource(
-                            CoreR.string.remove_server_dialog_text,
-                            selectedServer!!.server.name,
-                        ),
-                )
+        ConfirmDialog(
+            title = stringResource(CoreR.string.remove_server_dialog),
+            text =
+                stringResource(
+                    CoreR.string.remove_server_dialog_text,
+                    selectedServer!!.server.name,
+                ),
+            confirmLabel = stringResource(CoreR.string.remove),
+            cancelLabel = stringResource(CoreR.string.cancel),
+            onConfirm = {
+                openDeleteDialog = false
+                onAction(ServersAction.DeleteServer(selectedServer!!.server.id))
             },
-            onDismissRequest = { openDeleteDialog = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        openDeleteDialog = false
-                        scope
-                            .launch { sheetState.hide() }
-                            .invokeOnCompletion {
-                                if (!sheetState.isVisible) {
-                                    showBottomSheet = false
-                                }
-                            }
-                        onAction(ServersAction.DeleteServer(selectedServer!!.server.id))
-                    },
-                ) {
-                    Text(text = stringResource(CoreR.string.confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { openDeleteDialog = false }) {
-                    Text(text = stringResource(CoreR.string.cancel))
-                }
-            },
+            onDismiss = { openDeleteDialog = false },
         )
     }
 
     if (showBottomSheet && selectedServer != null) {
-        ServerBottomSheet(
-            name = selectedServer!!.server.name,
-            address = selectedServer!!.addresses.first().address,
-            onAddresses = {
-                showBottomSheet = false
-                onAction(ServersAction.NavigateToAddresses(selectedServer!!.server.id))
-            },
-            onRemoveServer = { openDeleteDialog = true },
-            onDismissRequest = { showBottomSheet = false },
-            sheetState = sheetState,
+        ActionSheet(
+            title = selectedServer!!.server.name,
+            actions =
+                listOf(
+                    SheetAction(
+                        label = stringResource(CoreR.string.addresses),
+                        icon = painterResource(CoreR.drawable.ic_globe),
+                        onClick = {
+                            onAction(ServersAction.NavigateToAddresses(selectedServer!!.server.id))
+                        },
+                    ),
+                    SheetAction(
+                        label = stringResource(CoreR.string.remove_server_dialog),
+                        icon = painterResource(CoreR.drawable.ic_trash),
+                        destructive = true,
+                        onClick = { openDeleteDialog = true },
+                    ),
+                ),
+            onDismiss = { showBottomSheet = false },
+            summary = selectedServer!!.addresses.first().address,
+            icon = painterResource(CoreR.drawable.ic_server),
         )
     }
 }

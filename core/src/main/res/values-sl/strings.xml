@@ -67,7 +67,6 @@
     <string name="external">Zunanjo</string>
     <string name="not_enough_storage">Ta element zahteva %1$s prostega prostora za shranjevanje, vendar je na voljo samo %2$s</string>
     <string name="no_server_connection">Ni povezave s strežnikom Jellyfin, za gledanje brez povezave omogočite način brez povezave</string>
-    <string name="storage_name">%1$s (%2$d MB prosto)</string>
     <string name="video">Video</string>
     <string name="audio">Zvok</string>
     <string name="subtitle">Podnapisi</string>
@@ -85,7 +84,6 @@
     <string name="offline_mode">Način brez povezave</string>
     <string name="title_settings">Nastavitve</string>
     <string name="title_download">Prenosi</string>
-    <string name="show_stacktrace">Pokaži sled sklada</string>
     <string name="mark_as_played">Označi kot pogledano</string>
     <string name="collection_no_media">Ta zbirka ne vsebuje medije</string>
     <string name="not_set">Ni nastavljeno</string>
