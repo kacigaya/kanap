@@ -75,7 +75,6 @@ import app.kanap.data.KanapSeason
 import app.kanap.data.KanapShow
 import app.kanap.util.navigateOrReuse
 import app.kanap.util.resumedAction
-import app.kanap.util.truncateTo
 import app.kanap.viewmodel.PermissionAction
 import app.kanap.viewmodel.PermissionViewModel
 import app.kit.ui.BackCardPage
@@ -285,8 +284,7 @@ private fun MainNavigation(
             navigator = navigator,
             onSearchClick = {
                 scope.launch { searchBarState.animateToExpanded() }
-                navigationState.backStacks[MediaRoute]?.truncateTo(1)
-                navigator.navigate(MediaRoute)
+                navigator.navigateToRoot(MediaRoute)
             },
             searchBarState = searchBarState,
             exploreSearchBarState = exploreSearchBarState,

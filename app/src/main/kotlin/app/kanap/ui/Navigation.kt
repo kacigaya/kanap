@@ -169,11 +169,16 @@ class Navigator(private val state: NavigationState) {
      */
     fun navigate(route: NavKey) {
         if (route in state.backStacks.keys) {
-            if (route == state.topLevelRoute) state.backStacks[route]?.truncateTo(1)
-            state.topLevelRoute = route
+            if (route == state.topLevelRoute) navigateToRoot(route) else state.topLevelRoute = route
         } else {
             state.backStacks[state.topLevelRoute]?.add(route)
         }
+    }
+
+    /** Switches to the top level [route], and returns its stack to the root. */
+    fun navigateToRoot(route: NavKey) {
+        state.backStacks[route]?.truncateTo(1)
+        state.topLevelRoute = route
     }
 
     /**

@@ -2,20 +2,21 @@ package app.kanap.ui
 
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
 import app.kanap.KanapApp
 import app.kanap.core.R as CoreR
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -110,24 +111,28 @@ class NavigationTest {
     }
 
     @Test
-    @Config(qualifiers = "w900dp-h600dp-xhdpi")
-    fun homeSearchOpensOverAMediaDetailPage() {
-        open(offline = false)
-        val railTab = { title: Int ->
-            rule.onNode(hasText(app.getString(title)) and isSelectable())
-        }
-        val settle = {
-            rule.waitForIdle()
-            rule.mainClock.advanceTimeBy(1_000)
-        }
-        railTab(CoreR.string.title_media).performClick()
-        settle()
-        rule.onNodeWithText(app.getString(CoreR.string.title_favorite)).performClick()
-        settle()
-        railTab(CoreR.string.title_home).performClick()
-        settle()
-        rule.onNodeWithContentDescription(app.getString(CoreR.string.search)).performClick()
-        settle()
-        rule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).assertExists()
+    fun rootNavigationDropsTheDetailPagesOfTheTab() {
+        val state =
+            NavigationState(
+                startRoute = HomeRoute,
+                topLevelRoute = mutableStateOf<NavKey>(HomeRoute),
+                backStacks =
+                    mapOf(
+                        HomeRoute to NavBackStack<NavKey>(HomeRoute, AboutRoute),
+                        MediaRoute to NavBackStack<NavKey>(MediaRoute, FavoritesRoute),
+                    ),
+            )
+        val navigator = Navigator(state)
+
+        navigator.navigate(MediaRoute)
+        assertEquals(listOf<NavKey>(MediaRoute, FavoritesRoute), state.currentBackStack().toList())
+
+        navigator.navigate(HomeRoute)
+        navigator.navigateToRoot(MediaRoute)
+        assertEquals(listOf<NavKey>(MediaRoute), state.currentBackStack().toList())
+
+        navigator.navigate(HomeRoute)
+        navigator.navigate(HomeRoute)
+        assertEquals(listOf<NavKey>(HomeRoute), state.currentBackStack().toList())
     }
 }
