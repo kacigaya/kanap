@@ -198,4 +198,14 @@
     <string name="picture_in_picture_gesture_summary">Sử dùng phím hoặc cử chỉ về màn hình chính để vào chế độ Hình trong Hình khi video đang phát</string>
     <string name="picture_in_picture_gesture">Cử chỉ về màn hình chính khi đang hình trong hình</string>
     <string name="app_language">Ngôn ngữ của ứng dụng</string>
+    <string name="about_open_source">Giấy phép nguồn mở</string>
+    <string name="seerr_clear_search">Xóa nội dung tìm kiếm</string>
+    <string name="licenses_search">Tìm thành phần</string>
+    <string name="licenses_read">Đọc giấy phép</string>
+    <string name="license_summary_notice">Bạn có thể sử dụng, thay đổi và chia sẻ. Hãy giữ lại thông báo bản quyền và giấy phép.</string>
+    <string name="license_summary_share">Bạn có thể sử dụng, thay đổi và chia sẻ. Hãy chia sẻ các thay đổi của bạn theo cùng giấy phép.</string>
+    <string name="license_summary_font">Bạn có thể sử dụng và chia sẻ phông chữ cùng ứng dụng của mình. Không bán riêng phông chữ.</string>
+    <plurals name="licenses_components">
+        <item quantity="other">%1$d thành phần nguồn mở</item>
+    </plurals>
 </resources>

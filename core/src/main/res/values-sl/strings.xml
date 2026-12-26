@@ -193,4 +193,17 @@
     <string name="amoled_theme">AMOLED temni način</string>
     <string name="amoled_theme_summary">Uporabite temo AMOLED s čisto črnim ozadjem</string>
     <string name="picture_in_picture">Slika v sliki</string>
+    <string name="about_open_source">Licence odprte kode</string>
+    <string name="seerr_clear_search">Počisti iskanje</string>
+    <string name="licenses_search">Iskanje komponent</string>
+    <string name="licenses_read">Preberi licenco</string>
+    <string name="license_summary_notice">Lahko jo uporabljate, spreminjate in delite. Ohranite obvestila o avtorskih pravicah in licenci.</string>
+    <string name="license_summary_share">Lahko jo uporabljate, spreminjate in delite. Svoje spremembe delite pod isto licenco.</string>
+    <string name="license_summary_font">Pisavo lahko uporabljate in delite s svojo aplikacijo. Ne prodajajte je posebej.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d komponenta odprte kode</item>
+        <item quantity="two">%1$d komponenti odprte kode</item>
+        <item quantity="few">%1$d komponente odprte kode</item>
+        <item quantity="other">%1$d komponent odprte kode</item>
+    </plurals>
 </resources>

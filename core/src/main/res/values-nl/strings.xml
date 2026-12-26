@@ -279,4 +279,15 @@
     <string name="discard_changes_dialog_title">Wijzigingen verwerpen?</string>
     <string name="discard_changes_dialog_text">Je hebt niet-opgeslagen wijzigingen.</string>
     <string name="pref_player_media_segments_next_episode_threshold">Volgende aflevering knop tonen vanaf</string>
+    <string name="about_open_source">Opensourcelicenties</string>
+    <string name="seerr_clear_search">Zoekopdracht wissen</string>
+    <string name="licenses_search">Componenten zoeken</string>
+    <string name="licenses_read">Licentie lezen</string>
+    <string name="license_summary_notice">Je kunt het gebruiken, wijzigen en delen. Behoud de copyright- en licentievermeldingen.</string>
+    <string name="license_summary_share">Je kunt het gebruiken, wijzigen en delen. Deel je wijzigingen onder dezelfde licentie.</string>
+    <string name="license_summary_font">Je kunt het lettertype met je app gebruiken en delen. Verkoop het niet afzonderlijk.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d opensourcecomponent</item>
+        <item quantity="other">%1$d opensourcecomponenten</item>
+    </plurals>
 </resources>

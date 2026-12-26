@@ -39,4 +39,15 @@
     <string name="add_server_address">Server adresini əlavə edin</string>
     <string name="remove_server_address">Server adresini silin</string>
     <string name="remove_server_address_dialog_text">%1$s adlı server adresini silmək istədiyinizə əminsinizmi</string>
+    <string name="about_open_source">Açıq mənbə lisenziyaları</string>
+    <string name="seerr_clear_search">Axtarışı təmizlə</string>
+    <string name="licenses_search">Komponentləri axtar</string>
+    <string name="licenses_read">Lisenziyanı oxu</string>
+    <string name="license_summary_notice">Onu istifadə edə, dəyişə və paylaşa bilərsiniz. Müəllif hüququ və lisenziya bildirişlərini saxlayın.</string>
+    <string name="license_summary_share">Onu istifadə edə, dəyişə və paylaşa bilərsiniz. Dəyişikliklərinizi eyni lisenziya ilə paylaşın.</string>
+    <string name="license_summary_font">Şrifti tətbiqinizlə birlikdə istifadə edə və paylaşa bilərsiniz. Onu ayrıca satmayın.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d açıq mənbəli komponent</item>
+        <item quantity="other">%1$d açıq mənbəli komponent</item>
+    </plurals>
 </resources>

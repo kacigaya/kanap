@@ -262,4 +262,14 @@
     <string name="media_segments_type_recap">Ringkasan</string>
     <string name="media_segments_type_outro">Penutup</string>
     <string name="media_segments_type_intro">Pembuka</string>
+    <string name="about_open_source">Lisensi sumber terbuka</string>
+    <string name="seerr_clear_search">Hapus pencarian</string>
+    <string name="licenses_search">Cari komponen</string>
+    <string name="licenses_read">Baca lisensi</string>
+    <string name="license_summary_notice">Anda dapat menggunakan, mengubah, dan membagikannya. Pertahankan pemberitahuan hak cipta dan lisensi.</string>
+    <string name="license_summary_share">Anda dapat menggunakan, mengubah, dan membagikannya. Bagikan perubahan Anda dengan lisensi yang sama.</string>
+    <string name="license_summary_font">Anda dapat menggunakan dan membagikan font dengan aplikasi Anda. Jangan menjualnya secara terpisah.</string>
+    <plurals name="licenses_components">
+        <item quantity="other">%1$d komponen sumber terbuka</item>
+    </plurals>
 </resources>

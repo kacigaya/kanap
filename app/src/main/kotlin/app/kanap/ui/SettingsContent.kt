@@ -255,7 +255,6 @@ private fun PreferenceRow(
         modifier = modifier,
         summary = summary,
         icon = preference.iconDrawableId?.let { painterResource(it) },
-        plainIcon = true,
         index = index,
         count = count,
         enabled = preference.enabled,
@@ -326,7 +325,6 @@ fun SettingsSwitchCard(
         modifier = modifier,
         summary = preference.descriptionStringRes?.let { stringResource(it) },
         icon = preference.iconDrawableId?.let { painterResource(it) },
-        plainIcon = true,
         index = index,
         count = count,
         enabled = preference.enabled,
@@ -389,6 +387,15 @@ fun SettingsThemeCard(
             else names[values.indexOf(modes.getValue(mode))]
         },
         modifier = modifier,
+        icon = { mode ->
+            painterResource(
+                when (mode) {
+                    ThemeMode.System -> CoreR.drawable.ic_smartphone
+                    ThemeMode.Light -> CoreR.drawable.ic_sun
+                    ThemeMode.Dark -> CoreR.drawable.ic_moon
+                },
+            )
+        },
         index = index,
         count = count,
     )

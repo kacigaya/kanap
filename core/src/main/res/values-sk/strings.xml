@@ -209,4 +209,17 @@
     <string name="pref_player_gestures_seek_trickplay">Trickplay pri navigačnom geste</string>
     <string name="trickplay">Trickplay</string>
     <string name="pref_player_gestures_seek_trickplay_summary">Zobraz náhľadových obrázkov pri navigačnom geste</string>
+    <string name="about_open_source">Licencie open source</string>
+    <string name="seerr_clear_search">Vymazať vyhľadávanie</string>
+    <string name="licenses_search">Hľadať komponenty</string>
+    <string name="licenses_read">Prečítať licenciu</string>
+    <string name="license_summary_notice">Môžete ho používať, upravovať a zdieľať. Zachovajte informácie o autorských právach a licencii.</string>
+    <string name="license_summary_share">Môžete ho používať, upravovať a zdieľať. Svoje zmeny zdieľajte pod rovnakou licenciou.</string>
+    <string name="license_summary_font">Písmo môžete používať a zdieľať so svojou aplikáciou. Nepredávajte ho samostatne.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d open source komponent</item>
+        <item quantity="few">%1$d open source komponenty</item>
+        <item quantity="many">%1$d open source komponentu</item>
+        <item quantity="other">%1$d open source komponentov</item>
+    </plurals>
 </resources>

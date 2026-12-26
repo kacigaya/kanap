@@ -279,4 +279,15 @@
     <string name="permission_local_network_rationale">Kanap benötigt Zugriff auf dein lokales Netzwerk, um deinen Jellyfin-Server zu finden und eine Verbindung herzustellen. Dies hat keine Auswirkungen auf externe Server.</string>
     <string name="permission_status_granted">Gewährt</string>
     <string name="permission_status_denied">Verweigert</string>
+    <string name="about_open_source">Open-Source-Lizenzen</string>
+    <string name="seerr_clear_search">Suche löschen</string>
+    <string name="licenses_search">Komponenten suchen</string>
+    <string name="licenses_read">Lizenz lesen</string>
+    <string name="license_summary_notice">Du kannst sie verwenden, ändern und teilen. Behalte die Urheberrechts- und Lizenzhinweise bei.</string>
+    <string name="license_summary_share">Du kannst sie verwenden, ändern und teilen. Teile deine Änderungen unter derselben Lizenz.</string>
+    <string name="license_summary_font">Du kannst die Schrift mit deiner App verwenden und teilen. Verkaufe sie nicht einzeln.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d Open-Source-Komponente</item>
+        <item quantity="other">%1$d Open-Source-Komponenten</item>
+    </plurals>
 </resources>

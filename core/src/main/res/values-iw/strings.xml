@@ -181,4 +181,16 @@
     <string name="app_language">שפת היישומון</string>
     <string name="picture_in_picture">תמונה-בתוך-תמונה</string>
     <string name="picture_in_picture_gesture_summary">השתמש בכפתור הבית או במחווה כדי להכנס למצב תמונה-בתוך-תמונה כאשר הוידאו פועל</string>
+    <string name="about_open_source">רישיונות קוד פתוח</string>
+    <string name="seerr_clear_search">ניקוי החיפוש</string>
+    <string name="licenses_search">חיפוש רכיבים</string>
+    <string name="licenses_read">קריאת הרישיון</string>
+    <string name="license_summary_notice">אפשר להשתמש בו, לשנות אותו ולשתף אותו. יש לשמור על הודעות זכויות היוצרים והרישיון.</string>
+    <string name="license_summary_share">אפשר להשתמש בו, לשנות אותו ולשתף אותו. יש לשתף את השינויים תחת אותו רישיון.</string>
+    <string name="license_summary_font">אפשר להשתמש בגופן ולשתף אותו עם האפליקציה שלך. אין למכור אותו בנפרד.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">רכיב קוד פתוח %1$d</item>
+        <item quantity="two">%1$d רכיבי קוד פתוח</item>
+        <item quantity="other">%1$d רכיבי קוד פתוח</item>
+    </plurals>
 </resources>

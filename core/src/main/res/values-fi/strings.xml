@@ -102,4 +102,15 @@
     <string name="episode_name_extended">S%1$d:E%2$d - %3$s</string>
     <string name="episode_name_extended_with_end">S%1$d:E%2$d-%3$d - %4$s</string>
     <string name="error_preparing_player_items">Virhe soittimen kohteiden valmistelussa.</string>
+    <string name="about_open_source">Avoimen lähdekoodin lisenssit</string>
+    <string name="seerr_clear_search">Tyhjennä haku</string>
+    <string name="licenses_search">Hae komponentteja</string>
+    <string name="licenses_read">Lue lisenssi</string>
+    <string name="license_summary_notice">Voit käyttää, muokata ja jakaa sitä. Säilytä tekijänoikeus- ja lisenssitiedot.</string>
+    <string name="license_summary_share">Voit käyttää, muokata ja jakaa sitä. Jaa muutoksesi samalla lisenssillä.</string>
+    <string name="license_summary_font">Voit käyttää fonttia ja jakaa sen sovelluksesi mukana. Älä myy sitä erikseen.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d avoimen lähdekoodin komponentti</item>
+        <item quantity="other">%1$d avoimen lähdekoodin komponenttia</item>
+    </plurals>
 </resources>

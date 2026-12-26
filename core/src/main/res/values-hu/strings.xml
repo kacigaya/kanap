@@ -217,4 +217,15 @@
     <string name="pref_player_gestures_seek_trickplay_summary">Előnézeti képek megjelenítése keresési gesztusra</string>
     <string name="trickplay">Előnézet</string>
     <string name="pref_player_gestures_seek_trickplay">Előnézet a keresési gesztuson</string>
+    <string name="about_open_source">Nyílt forráskódú licencek</string>
+    <string name="seerr_clear_search">Keresés törlése</string>
+    <string name="licenses_search">Összetevők keresése</string>
+    <string name="licenses_read">Licenc elolvasása</string>
+    <string name="license_summary_notice">Használhatod, módosíthatod és megoszthatod. Tartsd meg a szerzői jogi és licencmegjegyzéseket.</string>
+    <string name="license_summary_share">Használhatod, módosíthatod és megoszthatod. A módosításaidat ugyanezzel a licenccel oszd meg.</string>
+    <string name="license_summary_font">A betűtípust használhatod és megoszthatod az alkalmazásoddal. Önmagában ne add el.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d nyílt forráskódú összetevő</item>
+        <item quantity="other">%1$d nyílt forráskódú összetevő</item>
+    </plurals>
 </resources>

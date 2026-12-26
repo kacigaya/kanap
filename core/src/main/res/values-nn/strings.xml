@@ -109,4 +109,15 @@
     <string name="download_downloading">Lastar ned…</string>
     <string name="download_failed">Feil ved nedlasting</string>
     <string name="discard">Forkast</string>
+    <string name="about_open_source">Lisensar for open kjeldekode</string>
+    <string name="seerr_clear_search">Tøm søket</string>
+    <string name="licenses_search">Søk etter komponentar</string>
+    <string name="licenses_read">Les lisensen</string>
+    <string name="license_summary_notice">Du kan bruke, endre og dele han. Behald merknadene om opphavsrett og lisens.</string>
+    <string name="license_summary_share">Du kan bruke, endre og dele han. Del endringane dine under same lisens.</string>
+    <string name="license_summary_font">Du kan bruke og dele skrifttypen med appen din. Ikkje sel han åleine.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d komponent med open kjeldekode</item>
+        <item quantity="other">%1$d komponentar med open kjeldekode</item>
+    </plurals>
 </resources>

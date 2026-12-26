@@ -381,4 +381,14 @@
     <string name="theme_auto">Système</string>
     <string name="show_password">Afficher le mot de passe</string>
     <string name="hide_password">Masquer le mot de passe</string>
+    <string name="licenses_search">Rechercher un composant</string>
+    <string name="licenses_read">Lire la licence</string>
+    <string name="license_summary_notice">Vous pouvez l’utiliser, le modifier et le partager. Conservez les mentions de copyright et de licence.</string>
+    <string name="license_summary_share">Vous pouvez l’utiliser, le modifier et le partager. Partagez vos modifications sous la même licence.</string>
+    <string name="license_summary_font">Vous pouvez utiliser et partager la police avec votre application. Ne la vendez pas seule.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d composant open source</item>
+        <item quantity="many">%1$d de composants open source</item>
+        <item quantity="other">%1$d composants open source</item>
+    </plurals>
 </resources>
