@@ -3,8 +3,11 @@ package app.kanap.ui
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -104,5 +107,27 @@ class NavigationTest {
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_000)
         rule.onNodeWithContentDescription(app.getString(CoreR.string.back)).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h600dp-xhdpi")
+    fun homeSearchOpensOverAMediaDetailPage() {
+        open(offline = false)
+        val railTab = { title: Int ->
+            rule.onNode(hasText(app.getString(title)) and isSelectable())
+        }
+        val settle = {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeBy(1_000)
+        }
+        railTab(CoreR.string.title_media).performClick()
+        settle()
+        rule.onNodeWithText(app.getString(CoreR.string.title_favorite)).performClick()
+        settle()
+        railTab(CoreR.string.title_home).performClick()
+        settle()
+        rule.onNodeWithContentDescription(app.getString(CoreR.string.search)).performClick()
+        settle()
+        rule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).assertExists()
     }
 }
