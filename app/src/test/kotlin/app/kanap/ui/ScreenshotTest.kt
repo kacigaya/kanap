@@ -1,17 +1,24 @@
 package app.kanap.ui
 
 import android.app.DownloadManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.paging.PagingData
 import app.kanap.core.R as CoreR
 import app.kanap.data.HomeItem
 import app.kanap.data.HomeSection
+import app.kanap.data.KanapItem
 import app.kanap.data.KanapMovie
 import app.kanap.data.KanapSource
 import app.kanap.data.KanapSourceType
@@ -24,10 +31,14 @@ import app.kanap.data.SeerrSeason
 import app.kanap.data.SeerrSession
 import app.kanap.data.SeerrStatus
 import app.kanap.data.UiText
+import app.kanap.data.User
 import app.kanap.download.DownloadProgress
+import app.kanap.preview.dummyCollections
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyHomeView
 import app.kanap.preview.dummyMovie
+import app.kanap.preview.dummyMovies
+import app.kanap.preview.dummyPersonDetail
 import app.kanap.preview.dummySeason
 import app.kanap.preview.dummyServer
 import app.kanap.preview.dummyShow
@@ -37,17 +48,29 @@ import app.kanap.viewmodel.DownloaderState
 import app.kanap.viewmodel.DownloadsState
 import app.kanap.viewmodel.ExploreState
 import app.kanap.viewmodel.HomeState
+import app.kanap.viewmodel.LibraryState
+import app.kanap.viewmodel.LoginState
+import app.kanap.viewmodel.MediaState
 import app.kanap.viewmodel.MovieState
+import app.kanap.viewmodel.PersonState
 import app.kanap.viewmodel.PreferenceCategory
 import app.kanap.viewmodel.PreferenceGroup
+import app.kanap.viewmodel.PreferenceSelect
 import app.kanap.viewmodel.PreferenceSwitch
 import app.kanap.viewmodel.ReadyDownload
 import app.kanap.viewmodel.RequestSheetState
+import app.kanap.viewmodel.SearchState
+import app.kanap.viewmodel.SeasonState
 import app.kanap.viewmodel.SettingsState
 import app.kanap.viewmodel.ShowState
+import app.kanap.viewmodel.UsersState
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.mikepenz.aboutlibraries.Libs
+import com.mikepenz.aboutlibraries.entity.Library
+import com.mikepenz.aboutlibraries.entity.License
 import java.util.UUID
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,12 +82,17 @@ import org.robolectric.annotation.Config
 class ScreenshotTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun capture(name: String, content: @Composable () -> Unit) {
+    private fun capture(
+        name: String,
+        prepare: () -> Unit = {},
+        content: @Composable () -> Unit,
+    ) {
         rule.setContent {
             CompositionLocalProvider(LocalOfflineMode provides false) {
                 KanapTheme(dynamicColor = false) { Surface { content() } }
             }
         }
+        prepare()
         rule
             .onRoot()
             .captureRoboImage(
@@ -108,6 +136,25 @@ class ScreenshotTest {
     @Test fun aboutLight() = capture("about-light") { About() }
 
     @Test @Config(qualifiers = "+night") fun aboutDark() = capture("about-dark") { About() }
+
+    @Test @Config(fontScale = 2f) fun aboutFont200() = capture("about-font200") { About() }
+
+    @Test fun licensesLight() = captureLicenses("licenses-light")
+
+    @Test @Config(qualifiers = "+night") fun licensesDark() = captureLicenses("licenses-dark")
+
+    @Test @Config(fontScale = 2f) fun licensesFont200() = captureLicenses("licenses-font200")
+
+    private fun captureLicenses(name: String) =
+        capture(name, prepare = { rule.onNodeWithText("libmpv-android").performClick() }) {
+            LicensesScreenLayout(libraries = libraries, onBack = {}, openLicense = {})
+        }
+
+    @Test fun themeLight() = capture("theme-light") { Theme("light") }
+
+    @Test @Config(qualifiers = "+night") fun themeDark() = capture("theme-dark") { Theme("dark") }
+
+    @Test @Config(fontScale = 2f) fun themeFont200() = capture("theme-font200") { Theme("light") }
 
     @Test fun showLight() = capture("show-light") { Show() }
 
@@ -168,6 +215,198 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "en-rUS-w1280dp-h800dp-xhdpi")
     fun downloadsWide() = capture("downloads-wide") { Downloads() }
+
+    @Test fun usersLight() = capture("users-light") { Users() }
+
+    @Test @Config(qualifiers = "+night") fun usersDark() = capture("users-dark") { Users() }
+
+    @Test @Config(fontScale = 2f) fun usersFont200() = capture("users-font200") { Users() }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun quickConnectDark() = capture("quick-connect-dark") { QuickConnect() }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun quickConnectFont200() = capture("quick-connect-font200") { QuickConnect() }
+
+    @Test @Config(qualifiers = "+night") fun libraryDark() = capture("library-dark") { Library() }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun mediaDark() = capture("media-dark") { Media(MediaState(libraries = dummyCollections)) }
+
+    @Test
+    fun mediaErrorLight() =
+        capture("media-error-light") { Media(MediaState(error = Exception("Timeout"))) }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun personDark() =
+        capture("person-dark") {
+            PersonScreenLayout(
+                state = PersonState(person = dummyPersonDetail, starredInMovies = dummyMovies),
+                onAction = {},
+            )
+        }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun seasonDark() =
+        capture("season-dark") {
+            SeasonScreenLayout(state = SeasonState(season = dummySeason), onAction = {})
+        }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun movieDownloadingDark() =
+        capture("movie-downloading-dark") {
+            MovieScreenLayout(
+                state = MovieState(movie = startedMovie, videoMetadata = dummyVideoMetadata),
+                downloaderState =
+                    DownloaderState(
+                        status = DownloadManager.STATUS_RUNNING,
+                        progress = 0.33f,
+                        downloadedBytes = 1_400_000_000,
+                        totalBytes = 4_200_000_000,
+                    ),
+                onAction = {},
+                onDownloaderAction = {},
+            )
+        }
+
+    @Test
+    fun downloadsEmptyLight() =
+        capture("downloads-empty-light") {
+            DownloadsScreenLayout(state = DownloadsState(isLoading = false), onAction = {})
+        }
+
+    @Test
+    @Config(qualifiers = PLAYER)
+    fun playerPaused() = capture("player-paused") { Player(playerState) }
+
+    @Test
+    @Config(qualifiers = PLAYER)
+    fun playerPlaying() =
+        capture("player-playing") {
+            Player(playerState.copy(showPlay = false, canNext = false))
+        }
+
+    @Test
+    @Config(qualifiers = PLAYER)
+    fun playerLevels() =
+        capture("player-levels") {
+            Box(modifier = Modifier.background(Color.Black)) {
+                PlayerLevels(
+                    state =
+                        PlayerOverlayState().apply {
+                            volume = 0.6f
+                            brightness = 0.1f
+                            isVolumeVisible = true
+                            isBrightnessVisible = true
+                        },
+                    onVolumeChange = {},
+                    onBrightnessChange = {},
+                )
+            }
+        }
+
+    @Test @Config(qualifiers = PLAYER) fun playerOptions() = capture("player-options") { Options() }
+
+    @Test
+    @Config(qualifiers = PLAYER, fontScale = 2f)
+    fun playerOptionsFont200() = capture("player-options-font200") { Options() }
+
+    @Composable
+    private fun Player(state: PlayerControlsState) {
+        Box(modifier = Modifier.background(Color.DarkGray)) {
+            PlayerControls(state = state, onAction = {})
+        }
+    }
+
+    @Composable
+    private fun Options() =
+        PlayerOptions(
+            state =
+                PlayerOptionsState(
+                    audioTracks = listOf("English - 5.1", "French - 5.1"),
+                    selectedAudio = 0,
+                    subtitles = listOf("English", "French"),
+                ),
+            onSpeedSelect = {},
+            onAudioSelect = {},
+            onSubtitleSelect = {},
+        )
+
+    @Composable
+    private fun Users() =
+        UsersScreenLayout(
+            state =
+                UsersState(
+                    users =
+                        listOf("Lena", "Sam", "Noor").mapIndexed { index, name ->
+                            User(id = UUID(0, index.toLong()), name = name, serverId = "")
+                        },
+                    serverName = "Home",
+                ),
+            onAction = {},
+        )
+
+    @Test
+    fun loginErrorLight() =
+        capture("login-error-light") {
+            LoginScreenLayout(
+                state =
+                    LoginState(
+                        serverName = "Home",
+                        error = UiText.DynamicString("Wrong username or password"),
+                    ),
+                onAction = {},
+                prefilledUsername = "Lena",
+            )
+        }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun exploreConnectDark() =
+        capture("explore-connect-dark") {
+            ExploreScreenLayout(
+                state = ExploreState(address = "https://seerr.example.com"),
+                onAction = {},
+            )
+        }
+
+    @Composable
+    private fun QuickConnect() =
+        LoginScreenLayout(
+            state =
+                LoginState(
+                    serverName = "Home",
+                    quickConnectEnabled = true,
+                    quickConnectCode = "482913",
+                ),
+            onAction = {},
+        )
+
+    @Composable
+    private fun Library() =
+        LibraryScreenLayout(
+            libraryName = "Movies",
+            state = LibraryState(items = flowOf(PagingData.from<KanapItem>(suggestions))),
+            onAction = {},
+        )
+
+    @Composable
+    private fun Media(state: MediaState) =
+        MediaScreenLayout(
+            state = state,
+            searchState = SearchState(),
+            exploreState = ExploreState(),
+            searchBarState = rememberSearchBarState(),
+            onAction = {},
+            onSearchAction = {},
+            onExploreAction = {},
+        )
 
     @Composable
     private fun About() =
@@ -302,6 +541,37 @@ class ScreenshotTest {
         )
 
     @Composable
+    private fun Theme(value: String) =
+        SettingsScreenLayout(
+            title = CoreR.string.settings_category_interface,
+            state =
+                SettingsState(
+                    preferenceGroups =
+                        listOf(
+                            PreferenceGroup(
+                                preferences =
+                                    listOf(
+                                        PreferenceSelect(
+                                            nameStringResource = CoreR.string.theme,
+                                            backendPreference = Preference("", "system"),
+                                            options = CoreR.array.theme,
+                                            optionValues = CoreR.array.theme_values,
+                                            value = value,
+                                        ),
+                                        PreferenceSwitch(
+                                            CoreR.string.dynamic_colors,
+                                            CoreR.string.dynamic_colors_summary,
+                                            backendPreference = Preference("", false),
+                                            value = false,
+                                        ),
+                                    ),
+                            ),
+                        ),
+                ),
+            onAction = {},
+        )
+
+    @Composable
     private fun Settings() =
         SettingsScreenLayout(
             title = CoreR.string.title_settings,
@@ -338,6 +608,72 @@ class ScreenshotTest {
             onAction = {},
         )
 }
+
+private const val PLAYER = "en-rUS-w848dp-h392dp-land-night-xxhdpi"
+
+private val playerState =
+    PlayerControlsState(
+        title = "Alita: Battle Angel",
+        isReady = true,
+        position = 47 * 60_000L,
+        buffered = 60 * 60_000L,
+        duration = 118 * 60_000L,
+        canPrevious = true,
+        canRewind = true,
+        canForward = true,
+        canNext = true,
+        canPip = true,
+        chapters = List(6) { it * 20 * 60_000L },
+    )
+
+private val apache =
+    License(
+        name = "Apache License 2.0",
+        url = null,
+        spdxId = "Apache-2.0",
+        hash = "Apache-2.0",
+    )
+
+private val gpl =
+    License(
+        name = "GNU General Public License v3.0 or later",
+        url = null,
+        spdxId = "GPL-3.0-or-later",
+        hash = "GPL-3.0-or-later",
+    )
+
+private val font =
+    License(
+        name = "SIL Open Font License 1.1",
+        url = null,
+        spdxId = "OFL-1.1",
+        hash = "OFL-1.1",
+    )
+
+private val libraries =
+    Libs(
+        libraries =
+            listOf(
+                library("Activity", "1.13.1", apache),
+                library("Media3 ExoPlayer module", "1.11.2", apache),
+                library("kit-theme", "0.4.0", gpl, font),
+                library("libmpv-android", "1.1.0", gpl),
+            ),
+        licenses = setOf(apache, gpl, font),
+    )
+
+private fun library(name: String, version: String, vararg licenses: License) =
+    Library(
+        uniqueId = name,
+        artifactVersion = version,
+        name = name,
+        description = null,
+        website = null,
+        developers = emptyList(),
+        organization = null,
+        scm = null,
+        licenses = licenses.toSet(),
+    )
 
 private const val MINUTE = 600_000_000L
 

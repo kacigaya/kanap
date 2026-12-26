@@ -111,9 +111,7 @@
     <string name="select_a_version">Seleziona una versione</string>
     <string name="select_audio_track">Traccia audio</string>
     <string name="select_subtitle_track">Traccia dei sottotitoli</string>
-    <string name="select_playback_speed">Velocità di riproduzione</string>
     <string name="player_controls_fast_forward">Avanti veloce</string>
-    <string name="player_controls_play_pause">Riproduci pausa</string>
     <string name="player_controls_skip_back">Salta indietro</string>
     <string name="player_controls_skip_forward">Salta avanti</string>
     <string name="player_trickplay">Trickplay</string>
@@ -264,4 +262,16 @@
     <string name="media_segments_type_recap">Riepilogo</string>
     <string name="media_segments_type_outro">Outro</string>
     <string name="media_segments_type_intro">Intro</string>
+    <string name="about_open_source">Licenze open source</string>
+    <string name="seerr_clear_search">Cancella ricerca</string>
+    <string name="licenses_search">Cerca componenti</string>
+    <string name="licenses_read">Leggi la licenza</string>
+    <string name="license_summary_notice">Puoi usarlo, modificarlo e condividerlo. Conserva le note sul copyright e sulla licenza.</string>
+    <string name="license_summary_share">Puoi usarlo, modificarlo e condividerlo. Condividi le tue modifiche con la stessa licenza.</string>
+    <string name="license_summary_font">Puoi usare e condividere il carattere con la tua app. Non venderlo da solo.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d componente open source</item>
+        <item quantity="many">%1$d di componenti open source</item>
+        <item quantity="other">%1$d componenti open source</item>
+    </plurals>
 </resources>

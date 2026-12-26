@@ -1,0 +1,6 @@
+- Every screen has the same Material 3 Expressive design
+- Movie and show pages show the logo of the title
+- New player controls, with one sheet for speed, audio, and subtitles
+- My media and Explore share one search bar
+- Movie and episode pages show the download progress
+- Choose the theme directly in Settings

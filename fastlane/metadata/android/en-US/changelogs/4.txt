@@ -1,0 +1,4 @@
+- Search the open-source licenses and read their full text
+- New design for the About page
+- Icons in the theme buttons and in the switches
+- The new texts are in all languages of the app

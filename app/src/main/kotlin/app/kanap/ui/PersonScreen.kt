@@ -7,20 +7,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +47,8 @@ import app.kanap.viewmodel.PersonAction
 import app.kanap.viewmodel.PersonState
 import app.kanap.viewmodel.PersonViewModel
 import app.kit.theme.Space
+import app.kit.ui.Bone
+import app.kit.ui.Skeleton
 import coil3.compose.AsyncImage
 import java.util.UUID
 
@@ -72,7 +78,7 @@ fun PersonScreen(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> Unit) {
+internal fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> Unit) {
     val safePadding = rememberSafePadding()
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
 
@@ -101,7 +107,8 @@ private fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> U
                             ) {
                                 Text(
                                     text = person.name,
-                                    style = MaterialTheme.typography.headlineMedium,
+                                    modifier = Modifier.semantics { heading() },
+                                    style = MaterialTheme.typography.headlineMediumEmphasized,
                                 )
                                 if (person.overview.isNotBlank()) {
                                     OverviewText(text = person.overview, maxCollapsedLines = 12)
@@ -118,7 +125,8 @@ private fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> U
                             PersonImage(person)
                             Text(
                                 text = person.name,
-                                style = MaterialTheme.typography.headlineMedium,
+                                modifier = Modifier.semantics { heading() },
+                                style = MaterialTheme.typography.headlineMediumEmphasized,
                             )
                             if (person.overview.isNotBlank()) {
                                 OverviewText(text = person.overview, maxCollapsedLines = 4)
@@ -132,12 +140,10 @@ private fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> U
                 Column(verticalArrangement = Arrangement.spacedBy(Space.S24)) {
                     if (state.starredInMovies.isNotEmpty()) {
                         Column {
-                            Text(
-                                text = stringResource(CoreR.string.movies_label),
+                            SectionHeader(
+                                title = stringResource(CoreR.string.movies_label),
                                 modifier = Modifier.padding(itemsPadding),
-                                style = MaterialTheme.typography.titleMedium,
                             )
-                            Spacer(modifier = Modifier.height(Space.S4))
                             LazyRow(
                                 contentPadding = itemsPadding,
                                 horizontalArrangement = Arrangement.spacedBy(Space.S24),
@@ -155,12 +161,10 @@ private fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> U
 
                     if (state.starredInShows.isNotEmpty()) {
                         Column {
-                            Text(
-                                text = stringResource(CoreR.string.shows_label),
+                            SectionHeader(
+                                title = stringResource(CoreR.string.shows_label),
                                 modifier = Modifier.padding(itemsPadding),
-                                style = MaterialTheme.typography.titleMedium,
                             )
-                            Spacer(modifier = Modifier.height(Space.S4))
                             LazyRow(
                                 contentPadding = itemsPadding,
                                 horizontalArrangement = Arrangement.spacedBy(Space.S24),
@@ -179,7 +183,7 @@ private fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> U
 
                 Spacer(Modifier.height(paddingBottom))
             }
-        } ?: run { LoadingIndicator(modifier = Modifier.align(Alignment.Center)) }
+        } ?: PersonSkeleton()
 
         ItemTopBar(
             hasBackButton = true,
@@ -190,17 +194,42 @@ private fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> U
     }
 }
 
+private val PortraitSize = 280.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PersonSkeleton() {
+    val safePadding = rememberSafePadding()
+    Skeleton(label = stringResource(CoreR.string.loading)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.S24),
+            verticalArrangement = Arrangement.spacedBy(Space.S16),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(safePadding.top + Space.S8))
+            Bone(
+                modifier = Modifier.size(PortraitSize),
+                shape = MaterialShapes.Cookie9Sided.toShape(),
+            )
+            Bone(modifier = Modifier.width(200.dp).height(Space.S32))
+            Bone(modifier = Modifier.fillMaxWidth().height(Space.S16))
+            Bone(modifier = Modifier.fillMaxWidth().height(Space.S16))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PersonImage(person: KanapPerson, modifier: Modifier = Modifier) {
     AsyncImage(
         model = person.images.primary,
         contentDescription = null,
         contentScale = ContentScale.Crop,
+        alignment = Alignment.TopCenter,
         modifier =
             modifier
-                .height(320.dp)
-                .aspectRatio(0.66f)
-                .clip(MaterialTheme.shapes.extraLarge)
+                .size(PortraitSize)
+                .clip(MaterialShapes.Cookie9Sided.toShape())
                 .background(MaterialTheme.colorScheme.surfaceContainer),
     )
 }

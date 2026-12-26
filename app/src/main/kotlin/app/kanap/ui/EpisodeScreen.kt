@@ -1,12 +1,9 @@
 package app.kanap.ui
 
 import android.content.Intent
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,8 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,12 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.PlayerActivity
@@ -166,46 +159,25 @@ private fun EpisodeScreenLayout(
                                 text = episode.name,
                                 overflow = TextOverflow.Ellipsis,
                                 maxLines = 3,
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = MaterialTheme.typography.headlineMediumEmphasized,
                             )
                         }
                     },
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(Space.S8))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Space.S8),
-                        itemVerticalAlignment = Alignment.Bottom,
-                    ) {
-                        episode.premiereDate?.let { premiereDate ->
-                            Text(
-                                text = premiereDate.format(),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        runtimeText(episode.runtimeTicks)?.let {
-                            Text(text = it, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        episode.communityRating?.let { communityRating ->
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_star),
-                                    contentDescription = null,
-                                    tint = Color("#F2C94C".toColorInt()),
-                                )
-                                Spacer(Modifier.width(Space.S4))
-                                Text(
-                                    text = "%.1f".format(communityRating),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(Space.S8))
+                    DetailsRow(
+                        details =
+                            listOfNotNull(
+                                episode.premiereDate?.format(),
+                                runtimeText(episode.runtimeTicks),
+                            ),
+                        rating = episode.communityRating,
+                    )
+                    Spacer(Modifier.height(Space.S12))
                     state.videoMetadata?.let { videoMetadata ->
                         VideoMetadataBar(videoMetadata)
-                        Spacer(Modifier.height(Space.S8))
+                        Spacer(Modifier.height(Space.S16))
                     }
                     ItemButtonsBar(
                         item = episode,
@@ -255,7 +227,7 @@ private fun EpisodeScreenLayout(
                 }
                 Spacer(Modifier.height(paddingBottom))
             }
-        } ?: run { LoadingIndicator(modifier = Modifier.align(Alignment.Center)) }
+        } ?: DetailsSkeleton()
 
         ItemTopBar(
             hasBackButton = true,

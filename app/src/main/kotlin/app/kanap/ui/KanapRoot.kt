@@ -76,7 +76,10 @@ import app.kanap.util.navigateOrReuse
 import app.kanap.util.resumedAction
 import app.kanap.viewmodel.PermissionAction
 import app.kanap.viewmodel.PermissionViewModel
+import app.kit.ui.BackCardPage
+import app.kit.ui.BackCardTransform
 import app.kit.ui.FloatingNavBar
+import app.kit.ui.rememberBackCard
 import java.util.UUID
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.add
@@ -149,6 +152,7 @@ fun KanapRoot(
         }
 
     val searchBarState = rememberSearchBarState()
+    val exploreSearchBarState = rememberSearchBarState()
 
     // Live setup condition: keep the back stacks in a consistent state across mode switches. The
     // stacks are reconciled during composition (rather than in a LaunchedEffect, which only runs
@@ -187,6 +191,7 @@ fun KanapRoot(
                 entryDecorators = entryDecorators,
                 isOfflineMode = LocalOfflineMode.current,
                 searchBarState = searchBarState,
+                exploreSearchBarState = exploreSearchBarState,
                 permissionViewModel = permissionViewModel,
                 permissionApplicable = permissionState.currentRequest != null,
             )
@@ -214,6 +219,7 @@ private fun MainNavigation(
     entryDecorators: List<NavEntryDecorator<NavKey>>,
     isOfflineMode: Boolean,
     searchBarState: SearchBarState,
+    exploreSearchBarState: SearchBarState,
     permissionViewModel: PermissionViewModel,
     permissionApplicable: Boolean,
 ) {
@@ -231,14 +237,21 @@ private fun MainNavigation(
     val showBottomBar =
         atTabRoot &&
             topLevelRoute in tabRoutes &&
-            searchBarState.targetValue != SearchBarValue.Expanded
+            searchBarState.targetValue != SearchBarValue.Expanded &&
+            exploreSearchBarState.targetValue != SearchBarValue.Expanded
 
-    // The search bar belongs to the Media tab: collapse it when the active top level route
-    // changes away from Media (e.g. via the home button on a detail screen) so that the bottom
-    // bar is shown again.
+    // Each search bar belongs to its tab: collapse it when the active top level route changes away
+    // from the tab (e.g. via the home button on a detail screen) so that the bottom bar is shown
+    // again.
     LaunchedEffect(topLevelRoute) {
         if (topLevelRoute != MediaRoute && searchBarState.targetValue == SearchBarValue.Expanded) {
             scope.launch { searchBarState.animateToCollapsed() }
+        }
+        if (
+            topLevelRoute != ExploreRoute &&
+                exploreSearchBarState.targetValue == SearchBarValue.Expanded
+        ) {
+            scope.launch { exploreSearchBarState.animateToCollapsed() }
         }
     }
 
@@ -288,6 +301,7 @@ private fun MainNavigation(
                 navigator.navigate(MediaRoute)
             },
             searchBarState = searchBarState,
+            exploreSearchBarState = exploreSearchBarState,
             permissionViewModel = permissionViewModel,
             permissionApplicable = permissionApplicable,
         )
@@ -320,11 +334,15 @@ private fun MainNavigation(
                 LocalSnackbar provides snackbar,
             ) {
                 NavDisplay(
-                    entries = navigationState.toDecoratedEntries(entryDecorators, entryProvider),
+                    entries =
+                        navigationState.toDecoratedEntries(
+                            withBackCard(entryDecorators) { navigationState.depth },
+                            entryProvider,
+                        ),
                     onBack = { navigator.goBack() },
                     transitionSpec = { GLOBAL_TRANSITION_SPEC },
                     popTransitionSpec = { GLOBAL_TRANSITION_SPEC },
-                    predictivePopTransitionSpec = { _ -> GLOBAL_TRANSITION_SPEC },
+                    predictivePopTransitionSpec = { _ -> BackCardTransform },
                 )
             }
             if (floatingBar) {
@@ -352,6 +370,17 @@ private fun MainNavigation(
                         ),
             )
         }
+    }
+}
+
+@Composable
+private fun withBackCard(
+    entryDecorators: List<NavEntryDecorator<NavKey>>,
+    depth: () -> Int,
+): List<NavEntryDecorator<NavKey>> {
+    val backCard = rememberBackCard(depth)
+    return remember(entryDecorators, backCard) {
+        entryDecorators + NavEntryDecorator { entry -> BackCardPage(backCard) { entry.Content() } }
     }
 }
 
@@ -431,11 +460,11 @@ private fun SetupNavigation(
     NavDisplay(
         backStack = backStack,
         onBack = goBack,
-        entryDecorators = entryDecorators,
+        entryDecorators = withBackCard(entryDecorators) { backStack.size },
         entryProvider = entryProvider,
         transitionSpec = { GLOBAL_TRANSITION_SPEC },
         popTransitionSpec = { GLOBAL_TRANSITION_SPEC },
-        predictivePopTransitionSpec = { _ -> GLOBAL_TRANSITION_SPEC },
+        predictivePopTransitionSpec = { _ -> BackCardTransform },
     )
 }
 
@@ -522,6 +551,7 @@ private fun EntryProviderScope<NavKey>.mainEntries(
     navigator: Navigator,
     onSearchClick: () -> Unit,
     searchBarState: SearchBarState,
+    exploreSearchBarState: SearchBarState,
     permissionViewModel: PermissionViewModel,
     permissionApplicable: Boolean,
 ) {
@@ -565,6 +595,8 @@ private fun EntryProviderScope<NavKey>.mainEntries(
     entry<ExploreRoute> {
         ExploreScreen(
             navigateToList = resumedAction { list -> navigator.navigate(ExploreListRoute(list)) },
+            onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
+            searchBarState = exploreSearchBarState,
         )
     }
     entry<ExploreListRoute> { route ->
@@ -710,7 +742,15 @@ private fun EntryProviderScope<NavKey>.mainEntries(
             openLicenses = dropUnlessResumed { navigator.navigate(LicensesRoute) },
         )
     }
-    entry<LicensesRoute> { LicensesPage(onBack = dropUnlessResumed { navigator.goBack() }) }
+    entry<LicensesRoute> {
+        LicensesPage(
+            onBack = dropUnlessResumed { navigator.goBack() },
+            openLicense = resumedAction { route -> navigator.navigate(route) },
+        )
+    }
+    entry<LicenseRoute> { key ->
+        LicenseTextPage(route = key, onBack = dropUnlessResumed { navigator.goBack() })
+    }
 }
 
 private fun navigateToItem(navigator: Navigator, item: KanapItem) {

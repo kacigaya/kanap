@@ -17,4 +17,14 @@
     <string name="add_server_btn_connect">连接</string>
     <string name="add_server_error_version">唔支持嘅服务器版本：%1$s。唔该更新服务器</string>
     <string name="login_btn_login">登录</string>
+    <string name="about_open_source">開放原始碼授權</string>
+    <string name="seerr_clear_search">清除搜尋</string>
+    <string name="licenses_search">搜尋元件</string>
+    <string name="licenses_read">閱讀授權條款</string>
+    <string name="license_summary_notice">你可以使用、修改同分享。請保留版權同授權聲明。</string>
+    <string name="license_summary_share">你可以使用、修改同分享。請用相同嘅授權條款分享你嘅修改。</string>
+    <string name="license_summary_font">你可以喺應用程式入面使用同分享呢款字型。唔好單獨出售。</string>
+    <plurals name="licenses_components">
+        <item quantity="other">%1$d 個開放原始碼元件</item>
+    </plurals>
 </resources>

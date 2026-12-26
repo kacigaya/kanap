@@ -33,6 +33,7 @@ sealed interface UsersEvent {
 data class UsersState(
     val users: List<User> = emptyList(),
     val publicUsers: List<User> = emptyList(),
+    val images: Map<UUID, String> = emptyMap(),
     val serverName: String? = null,
 )
 
@@ -50,18 +51,28 @@ class UsersViewModel(application: Application) : AndroidViewModel(application) {
             val users = repository.getUsers(server.id)
             val userIds = users.map { it.id }
 
-            _state.emit(UsersState(users = users, serverName = server.name))
+            _state.emit(
+                UsersState(
+                    users = users,
+                    images = users.images(),
+                    serverName = server.name,
+                ),
+            )
 
             try {
-                val publicUsers = repository.getPublicUsers(server.id)
+                val publicUsers =
+                    repository.getPublicUsers(server.id).filterNot { userIds.contains(it.id) }
                 _state.emit(
                     _state.value.copy(
-                        publicUsers = publicUsers.filterNot { userIds.contains(it.id) },
+                        publicUsers = publicUsers,
+                        images = _state.value.images + publicUsers.images(),
                     ),
                 )
             } catch (_: Exception) {}
         }
     }
+
+    private fun List<User>.images() = associate { it.id to repository.getUserImageUrl(it.id) }
 
     /**
      * Delete user from database

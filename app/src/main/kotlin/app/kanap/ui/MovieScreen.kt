@@ -2,23 +2,17 @@ package app.kanap.ui
 
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,17 +20,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.PlayerActivity
-import app.kanap.core.R as CoreR
 import app.kanap.preview.dummyMovie
 import app.kanap.preview.dummyVideoMetadata
 import app.kanap.util.ObserveAsEvents
@@ -145,12 +135,7 @@ internal fun MovieScreenLayout(
                                 Modifier.align(Alignment.BottomStart)
                                     .padding(start = paddingStart, end = paddingEnd),
                         ) {
-                            Text(
-                                text = movie.name,
-                                overflow = TextOverflow.Ellipsis,
-                                maxLines = 3,
-                                style = MaterialTheme.typography.headlineMedium,
-                            )
+                            ItemTitle(title = movie.name, logo = movie.images.logo)
                             movie.originalTitle?.let { originalTitle ->
                                 if (originalTitle != movie.name) {
                                     Text(
@@ -166,42 +151,19 @@ internal fun MovieScreenLayout(
                 )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(Space.S8))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Space.S8),
-                        itemVerticalAlignment = Alignment.Bottom,
-                    ) {
-                        movie.premiereDate?.let { premiereDate ->
-                            Text(
-                                text = premiereDate.year.toString(),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        runtimeText(movie.runtimeTicks)?.let {
-                            Text(text = it, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        movie.officialRating?.let { officialRating ->
-                            Text(text = officialRating, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        movie.communityRating?.let { communityRating ->
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_star),
-                                    contentDescription = null,
-                                    tint = Color("#F2C94C".toColorInt()),
-                                )
-                                Spacer(Modifier.width(Space.S4))
-                                Text(
-                                    text = "%.1f".format(communityRating),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(Space.S8))
+                    DetailsRow(
+                        details =
+                            listOfNotNull(
+                                movie.premiereDate?.year?.toString(),
+                                runtimeText(movie.runtimeTicks),
+                                movie.officialRating,
+                            ),
+                        rating = movie.communityRating,
+                    )
+                    Spacer(Modifier.height(Space.S12))
                     state.videoMetadata?.let { videoMetadata ->
                         VideoMetadataBar(videoMetadata)
-                        Spacer(Modifier.height(Space.S8))
+                        Spacer(Modifier.height(Space.S16))
                     }
                     ItemButtonsBar(
                         item = movie,
@@ -258,7 +220,7 @@ internal fun MovieScreenLayout(
                 }
                 Spacer(Modifier.height(paddingBottom))
             }
-        } ?: run { LoadingIndicator(modifier = Modifier.align(Alignment.Center)) }
+        } ?: DetailsSkeleton()
 
         ItemTopBar(
             hasBackButton = true,

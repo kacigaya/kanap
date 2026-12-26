@@ -84,7 +84,6 @@
     <string name="storage_name">%1$s (%2$d מ\"ב פנויים)</string>
     <string name="downloaded_indicator">מחוון הורדה</string>
     <string name="select_audio_track">בחר רצועת שמע</string>
-    <string name="select_playback_speed">בחר מהירות הפעלה</string>
     <string name="select_a_version">בחר גרסה</string>
     <string name="select_subtitle_track">בחר רצועת כתוביות</string>
     <string name="player_controls_exit">צא מהנגן</string>
@@ -94,7 +93,6 @@
     <string name="player_controls_skip_forward">דלג קדימה</string>
     <string name="player_controls_lock">נועל את הנגן</string>
     <string name="player_controls_skip_back">דלג אחורה</string>
-    <string name="player_controls_play_pause">הפעל השהה</string>
     <string name="player_controls_progress">סרגל התקדמות</string>
     <string name="player_trickplay">Trickplay</string>
     <string name="player_controls_picture_in_picture">הפעל תמונה-בתוך-תמונה</string>
@@ -183,4 +181,16 @@
     <string name="app_language">שפת היישומון</string>
     <string name="picture_in_picture">תמונה-בתוך-תמונה</string>
     <string name="picture_in_picture_gesture_summary">השתמש בכפתור הבית או במחווה כדי להכנס למצב תמונה-בתוך-תמונה כאשר הוידאו פועל</string>
+    <string name="about_open_source">רישיונות קוד פתוח</string>
+    <string name="seerr_clear_search">ניקוי החיפוש</string>
+    <string name="licenses_search">חיפוש רכיבים</string>
+    <string name="licenses_read">קריאת הרישיון</string>
+    <string name="license_summary_notice">אפשר להשתמש בו, לשנות אותו ולשתף אותו. יש לשמור על הודעות זכויות היוצרים והרישיון.</string>
+    <string name="license_summary_share">אפשר להשתמש בו, לשנות אותו ולשתף אותו. יש לשתף את השינויים תחת אותו רישיון.</string>
+    <string name="license_summary_font">אפשר להשתמש בגופן ולשתף אותו עם האפליקציה שלך. אין למכור אותו בנפרד.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">רכיב קוד פתוח %1$d</item>
+        <item quantity="two">%1$d רכיבי קוד פתוח</item>
+        <item quantity="other">%1$d רכיבי קוד פתוח</item>
+    </plurals>
 </resources>

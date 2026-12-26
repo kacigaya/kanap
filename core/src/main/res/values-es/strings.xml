@@ -112,14 +112,12 @@
     <string name="select_a_version">Selecciona una versión</string>
     <string name="select_audio_track">Selecciona la pista de audio</string>
     <string name="select_subtitle_track">Selecciona la pista de subtítulo</string>
-    <string name="select_playback_speed">Selecciona la velocidad de reproducción</string>
     <string name="player_controls_exit">Salir del reproductor</string>
     <string name="player_controls_rewind">Rebobinar</string>
     <string name="player_controls_fast_forward">Avanzar</string>
     <string name="player_controls_skip_intro">Saltar intro</string>
     <string name="player_controls_skip_forward">Saltar adelante</string>
     <string name="player_controls_lock">Bloquea el reproductor</string>
-    <string name="player_controls_play_pause">Reproducir pausar</string>
     <string name="player_controls_skip_back">Saltar atrás</string>
     <string name="player_controls_progress">Barra de progreso</string>
     <string name="player_trickplay">Avance</string>
@@ -266,4 +264,16 @@
     <string name="media_segments_type_outro">Outro</string>
     <string name="media_segments_type_intro">Intro</string>
     <string name="edit_file_title">Editar %1$s</string>
+    <string name="about_open_source">Licencias de código abierto</string>
+    <string name="seerr_clear_search">Borrar búsqueda</string>
+    <string name="licenses_search">Buscar componentes</string>
+    <string name="licenses_read">Leer la licencia</string>
+    <string name="license_summary_notice">Puedes usarlo, modificarlo y compartirlo. Conserva los avisos de derechos de autor y de licencia.</string>
+    <string name="license_summary_share">Puedes usarlo, modificarlo y compartirlo. Comparte tus cambios con la misma licencia.</string>
+    <string name="license_summary_font">Puedes usar y compartir la fuente con tu aplicación. No la vendas por separado.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d componente de código abierto</item>
+        <item quantity="many">%1$d de componentes de código abierto</item>
+        <item quantity="other">%1$d componentes de código abierto</item>
+    </plurals>
 </resources>

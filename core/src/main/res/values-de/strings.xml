@@ -112,14 +112,12 @@
     <string name="select_a_version">Wähle eine Version</string>
     <string name="select_audio_track">Wähle eine Audiospur</string>
     <string name="select_subtitle_track">Wähle eine Untertitelspur</string>
-    <string name="select_playback_speed">Wähle Wiedergabegeschwindigkeit</string>
     <string name="player_controls_exit">Player verlassen</string>
     <string name="player_controls_rewind">Wiederholen</string>
     <string name="player_controls_fast_forward">Vorspulen</string>
     <string name="player_controls_skip_intro">Intro überspringen</string>
     <string name="player_controls_lock">Player sperren</string>
     <string name="player_controls_skip_back">Zurück springen</string>
-    <string name="player_controls_play_pause">Starten/Anhalten</string>
     <string name="player_controls_skip_forward">Vor springen</string>
     <string name="player_controls_progress">Fortschrittsbalken</string>
     <string name="player_controls_picture_in_picture">Bild-in-Bild öffnen</string>
@@ -281,4 +279,15 @@
     <string name="permission_local_network_rationale">Kanap benötigt Zugriff auf dein lokales Netzwerk, um deinen Jellyfin-Server zu finden und eine Verbindung herzustellen. Dies hat keine Auswirkungen auf externe Server.</string>
     <string name="permission_status_granted">Gewährt</string>
     <string name="permission_status_denied">Verweigert</string>
+    <string name="about_open_source">Open-Source-Lizenzen</string>
+    <string name="seerr_clear_search">Suche löschen</string>
+    <string name="licenses_search">Komponenten suchen</string>
+    <string name="licenses_read">Lizenz lesen</string>
+    <string name="license_summary_notice">Du kannst sie verwenden, ändern und teilen. Behalte die Urheberrechts- und Lizenzhinweise bei.</string>
+    <string name="license_summary_share">Du kannst sie verwenden, ändern und teilen. Teile deine Änderungen unter derselben Lizenz.</string>
+    <string name="license_summary_font">Du kannst die Schrift mit deiner App verwenden und teilen. Verkaufe sie nicht einzeln.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d Open-Source-Komponente</item>
+        <item quantity="other">%1$d Open-Source-Komponenten</item>
+    </plurals>
 </resources>

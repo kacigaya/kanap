@@ -111,12 +111,10 @@
     <string name="download_failed">Feil ved nedlasting</string>
     <string name="select_audio_track">Velg lydspor</string>
     <string name="select_subtitle_track">Velg underteksterspor</string>
-    <string name="select_playback_speed">Velg avspillingshastighet</string>
     <string name="select_a_version">Velg en versjon</string>
     <string name="player_controls_picture_in_picture">Angi bile-i-bilde</string>
     <string name="player_controls_lock">Låser spilleren</string>
     <string name="player_controls_skip_back">Hopp bakover</string>
-    <string name="player_controls_play_pause">Spill/pause</string>
     <string name="player_controls_rewind">Spol tilbake</string>
     <string name="player_controls_exit">Avslutt spiller</string>
     <string name="player_controls_fast_forward">Spol fremover</string>
@@ -281,4 +279,15 @@
     <string name="advanced">Avansert</string>
     <string name="discard_changes_dialog_title">Forkaste endringene?</string>
     <string name="discard_changes_dialog_text">Du har ulagrede endringer.</string>
+    <string name="about_open_source">Lisenser for åpen kildekode</string>
+    <string name="seerr_clear_search">Tøm søket</string>
+    <string name="licenses_search">Søk etter komponenter</string>
+    <string name="licenses_read">Les lisensen</string>
+    <string name="license_summary_notice">Du kan bruke, endre og dele den. Behold merknadene om opphavsrett og lisens.</string>
+    <string name="license_summary_share">Du kan bruke, endre og dele den. Del endringene dine under samme lisens.</string>
+    <string name="license_summary_font">Du kan bruke og dele skrifttypen med appen din. Ikke selg den alene.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d komponent med åpen kildekode</item>
+        <item quantity="other">%1$d komponenter med åpen kildekode</item>
+    </plurals>
 </resources>

@@ -110,10 +110,8 @@
     <string name="track_selection">[%1$s] %2$s (%3$s)</string>
     <string name="select_audio_track">Pilih audio</string>
     <string name="select_subtitle_track">Pilih subtitle</string>
-    <string name="select_playback_speed">Pilih kecepatan pemutaran</string>
     <string name="select_a_version">Pilih versi</string>
     <string name="player_controls_skip_back">Lewati ke belakang</string>
-    <string name="player_controls_play_pause">Putar jeda</string>
     <string name="player_controls_rewind">Mundur</string>
     <string name="player_controls_exit">Keluar dari pemutar</string>
     <string name="player_controls_fast_forward">Maju cepat</string>
@@ -264,4 +262,14 @@
     <string name="media_segments_type_recap">Ringkasan</string>
     <string name="media_segments_type_outro">Penutup</string>
     <string name="media_segments_type_intro">Pembuka</string>
+    <string name="about_open_source">Lisensi sumber terbuka</string>
+    <string name="seerr_clear_search">Hapus pencarian</string>
+    <string name="licenses_search">Cari komponen</string>
+    <string name="licenses_read">Baca lisensi</string>
+    <string name="license_summary_notice">Anda dapat menggunakan, mengubah, dan membagikannya. Pertahankan pemberitahuan hak cipta dan lisensi.</string>
+    <string name="license_summary_share">Anda dapat menggunakan, mengubah, dan membagikannya. Bagikan perubahan Anda dengan lisensi yang sama.</string>
+    <string name="license_summary_font">Anda dapat menggunakan dan membagikan font dengan aplikasi Anda. Jangan menjualnya secara terpisah.</string>
+    <plurals name="licenses_components">
+        <item quantity="other">%1$d komponen sumber terbuka</item>
+    </plurals>
 </resources>

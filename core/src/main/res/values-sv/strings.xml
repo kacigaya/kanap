@@ -109,14 +109,12 @@
     <string name="delete_download">Ta bort nedladdning</string>
     <string name="not_set">Inte angivet</string>
     <string name="select_subtitle_track">Välj textningsspår</string>
-    <string name="select_playback_speed">Välj uppspelningshastighet</string>
     <string name="select_a_version">Välj en version</string>
     <string name="select_audio_track">Välj ljudspår</string>
     <string name="player_controls_exit">Avsluta spelare</string>
     <string name="player_controls_rewind">Spola tillbaka</string>
     <string name="player_controls_fast_forward">Spola framåt</string>
     <string name="player_controls_skip_intro">Hoppa över intro</string>
-    <string name="player_controls_play_pause">Spela pausa</string>
     <string name="player_controls_lock">Låser spelaren</string>
     <string name="player_controls_skip_back">Hoppa tillbaka</string>
     <string name="player_controls_picture_in_picture">Använd bild-i-bild</string>
@@ -264,4 +262,15 @@
     <string name="media_segments_type_intro">Intro</string>
     <string name="pref_player_media_segments_next_episode_threshold">Gräns för att hoppa till nästa avsnitt</string>
     <string name="media_segments_auto_skip_pip">bara i pip läge</string>
+    <string name="about_open_source">Licenser för öppen källkod</string>
+    <string name="seerr_clear_search">Rensa sökning</string>
+    <string name="licenses_search">Sök komponenter</string>
+    <string name="licenses_read">Läs licensen</string>
+    <string name="license_summary_notice">Du kan använda, ändra och dela den. Behåll upphovsrätts- och licensmeddelandena.</string>
+    <string name="license_summary_share">Du kan använda, ändra och dela den. Dela dina ändringar under samma licens.</string>
+    <string name="license_summary_font">Du kan använda och dela typsnittet med din app. Sälj det inte separat.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d komponent med öppen källkod</item>
+        <item quantity="other">%1$d komponenter med öppen källkod</item>
+    </plurals>
 </resources>

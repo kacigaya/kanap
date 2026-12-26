@@ -110,12 +110,10 @@
     <string name="download_failed">فشل التنزيل</string>
     <string name="select_audio_track">اختر المسار الصوتي</string>
     <string name="select_subtitle_track">اختر الترجمه</string>
-    <string name="select_playback_speed">اختر سرعة التشغيل</string>
     <string name="select_a_version">اختر نسخة</string>
     <string name="player_controls_picture_in_picture">تشغيل النافذة المنبثقة</string>
     <string name="player_controls_lock">قفل المشغل</string>
     <string name="player_controls_skip_back">رجوع للخلف</string>
-    <string name="player_controls_play_pause">تشغيل إيقاف</string>
     <string name="player_controls_rewind">أعادة</string>
     <string name="player_controls_exit">خروج</string>
     <string name="player_controls_fast_forward">تسريع للأمام</string>
@@ -264,4 +262,19 @@
     <string name="media_segments_type_recap">تذكير</string>
     <string name="media_segments_type_outro">خاتمة</string>
     <string name="media_segments_type_intro">مقدمة</string>
+    <string name="about_open_source">تراخيص المصادر المفتوحة</string>
+    <string name="seerr_clear_search">مسح البحث</string>
+    <string name="licenses_search">البحث في المكونات</string>
+    <string name="licenses_read">قراءة الترخيص</string>
+    <string name="license_summary_notice">يمكنك استخدامه وتعديله ومشاركته. احتفظ بإشعارات حقوق النشر والترخيص.</string>
+    <string name="license_summary_share">يمكنك استخدامه وتعديله ومشاركته. شارك تعديلاتك بموجب الترخيص نفسه.</string>
+    <string name="license_summary_font">يمكنك استخدام الخط ومشاركته مع تطبيقك. لا تبعه وحده.</string>
+    <plurals name="licenses_components">
+        <item quantity="zero">%1$d مكون مفتوح المصدر</item>
+        <item quantity="one">%1$d مكون مفتوح المصدر</item>
+        <item quantity="two">%1$d مكونان مفتوحا المصدر</item>
+        <item quantity="few">%1$d مكونات مفتوحة المصدر</item>
+        <item quantity="many">%1$d مكونًا مفتوح المصدر</item>
+        <item quantity="other">%1$d مكون مفتوح المصدر</item>
+    </plurals>
 </resources>

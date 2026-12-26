@@ -110,7 +110,6 @@
     <string name="download_failed">Не вдалося завантажити</string>
     <string name="select_audio_track">Вибрати звукову доріжку</string>
     <string name="select_subtitle_track">Вибрати доріжку субтитрів</string>
-    <string name="select_playback_speed">Вибрати швидкість перегляду</string>
     <string name="select_a_version">Вибрати версію</string>
     <string name="player_controls_rewind">Перемотати назад</string>
     <string name="player_controls_fast_forward">Перемотати вперед</string>
@@ -118,7 +117,6 @@
     <string name="player_controls_skip_intro">Пропустити вступ</string>
     <string name="player_controls_picture_in_picture">Режим картинки в картинці</string>
     <string name="player_controls_skip_back">Перейти назад</string>
-    <string name="player_controls_play_pause">Грати / пауза</string>
     <string name="player_controls_skip_forward">Перемотати вперед</string>
     <string name="player_controls_progress">Стрічка прогресу</string>
     <string name="player_controls_skip_outro">Пропустити закінчення</string>
@@ -264,4 +262,17 @@
     <string name="pref_player_trickplay">Попередній перегляд</string>
     <string name="pref_player_gestures_seek_trickplay">Попередній перегляд при жесті пропуску</string>
     <string name="trickplay">Попередній перегляд</string>
+    <string name="about_open_source">Ліцензії відкритого коду</string>
+    <string name="seerr_clear_search">Очистити пошук</string>
+    <string name="licenses_search">Пошук компонентів</string>
+    <string name="licenses_read">Читати ліцензію</string>
+    <string name="license_summary_notice">Його можна використовувати, змінювати й поширювати. Зберігайте повідомлення про авторські права та ліцензію.</string>
+    <string name="license_summary_share">Його можна використовувати, змінювати й поширювати. Поширюйте зміни за тією самою ліцензією.</string>
+    <string name="license_summary_font">Шрифт можна використовувати й поширювати разом із застосунком. Не продавайте його окремо.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d компонент із відкритим кодом</item>
+        <item quantity="few">%1$d компоненти з відкритим кодом</item>
+        <item quantity="many">%1$d компонентів із відкритим кодом</item>
+        <item quantity="other">%1$d компонента з відкритим кодом</item>
+    </plurals>
 </resources>

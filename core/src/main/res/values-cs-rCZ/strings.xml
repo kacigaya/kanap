@@ -99,11 +99,9 @@
     <string name="offline_mode_go_online">Jdi online</string>
     <string name="select_audio_track">Vyberte zvukovou stopu</string>
     <string name="select_subtitle_track">Vyberte titulky</string>
-    <string name="select_playback_speed">Zvolte rychlost přehrávání</string>
     <string name="select_a_version">Vybrat verzi</string>
     <string name="player_controls_lock">Uzamkne přehrávač</string>
     <string name="player_controls_skip_back">Přeskočit zpět</string>
-    <string name="player_controls_play_pause">Přehrát pauza</string>
     <string name="player_controls_rewind">Přetočit</string>
     <string name="player_controls_skip_intro">Přeskočit úvod</string>
     <string name="player_controls_exit">Ukončit přehrávač</string>
@@ -216,4 +214,17 @@
     <string name="pref_player_media_segments_auto_skip_type">Typ segmentu který automaticky přeskočit</string>
     <string name="media_segments_auto_skip_pip">pouze v pip režimu</string>
     <string name="media_segments_auto_skip_always">vždy</string>
+    <string name="about_open_source">Licence open source</string>
+    <string name="seerr_clear_search">Vymazat hledání</string>
+    <string name="licenses_search">Hledat komponenty</string>
+    <string name="licenses_read">Přečíst licenci</string>
+    <string name="license_summary_notice">Můžete ji používat, upravovat a sdílet. Zachovejte informace o autorských právech a licenci.</string>
+    <string name="license_summary_share">Můžete ji používat, upravovat a sdílet. Své změny sdílejte pod stejnou licencí.</string>
+    <string name="license_summary_font">Písmo můžete používat a sdílet se svou aplikací. Neprodávejte ho samostatně.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d open source komponenta</item>
+        <item quantity="few">%1$d open source komponenty</item>
+        <item quantity="many">%1$d open source komponenty</item>
+        <item quantity="other">%1$d open source komponent</item>
+    </plurals>
 </resources>

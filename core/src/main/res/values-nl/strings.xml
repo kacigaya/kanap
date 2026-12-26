@@ -112,7 +112,6 @@
     <string name="select_a_version">Kies een versie</string>
     <string name="select_audio_track">Selecteer audiotrack</string>
     <string name="select_subtitle_track">Selecteer ondertiteling</string>
-    <string name="select_playback_speed">Selecteer afspeelsnelheid</string>
     <string name="player_controls_exit">Sluit speler</string>
     <string name="player_controls_rewind">Terugspoelen</string>
     <string name="player_controls_fast_forward">Snel vooruit</string>
@@ -121,7 +120,6 @@
     <string name="player_controls_picture_in_picture">Scherm-in-scherm openen</string>
     <string name="player_controls_lock">Vergrendelt de speler</string>
     <string name="player_controls_skip_back">Achteruit springen</string>
-    <string name="player_controls_play_pause">Speel pauze</string>
     <string name="player_controls_skip_forward">Vooruit springen</string>
     <string name="player_trickplay">Trickplay</string>
     <string name="player_controls_skip_outro">Outro overslaan</string>
@@ -281,4 +279,15 @@
     <string name="discard_changes_dialog_title">Wijzigingen verwerpen?</string>
     <string name="discard_changes_dialog_text">Je hebt niet-opgeslagen wijzigingen.</string>
     <string name="pref_player_media_segments_next_episode_threshold">Volgende aflevering knop tonen vanaf</string>
+    <string name="about_open_source">Opensourcelicenties</string>
+    <string name="seerr_clear_search">Zoekopdracht wissen</string>
+    <string name="licenses_search">Componenten zoeken</string>
+    <string name="licenses_read">Licentie lezen</string>
+    <string name="license_summary_notice">Je kunt het gebruiken, wijzigen en delen. Behoud de copyright- en licentievermeldingen.</string>
+    <string name="license_summary_share">Je kunt het gebruiken, wijzigen en delen. Deel je wijzigingen onder dezelfde licentie.</string>
+    <string name="license_summary_font">Je kunt het lettertype met je app gebruiken en delen. Verkoop het niet afzonderlijk.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d opensourcecomponent</item>
+        <item quantity="other">%1$d opensourcecomponenten</item>
+    </plurals>
 </resources>

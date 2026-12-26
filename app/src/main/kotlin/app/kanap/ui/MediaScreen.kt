@@ -1,33 +1,25 @@
 package app.kanap.ui
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.SearchBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
-import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.rememberSearchBarState
@@ -35,18 +27,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +44,9 @@ import androidx.window.core.layout.WindowSizeClass
 import app.kanap.core.R as CoreR
 import app.kanap.data.KanapItem
 import app.kanap.preview.dummyCollections
+import app.kanap.viewmodel.ExploreAction
+import app.kanap.viewmodel.ExploreState
+import app.kanap.viewmodel.ExploreViewModel
 import app.kanap.viewmodel.MediaAction
 import app.kanap.viewmodel.MediaState
 import app.kanap.viewmodel.MediaViewModel
@@ -62,9 +54,6 @@ import app.kanap.viewmodel.SearchAction
 import app.kanap.viewmodel.SearchState
 import app.kanap.viewmodel.SearchViewModel
 import app.kit.theme.Space
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun MediaScreen(
@@ -73,15 +62,23 @@ fun MediaScreen(
     searchBarState: SearchBarState,
     viewModel: MediaViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
+    exploreViewModel: ExploreViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchState by searchViewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadData() }
+    val exploreState by exploreViewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(true) {
+        viewModel.loadData()
+        exploreViewModel.refreshSession()
+    }
+    RequestedSnackbar(exploreViewModel)
 
     MediaScreenLayout(
         state = state,
         searchState = searchState,
+        exploreState = exploreState,
         searchBarState = searchBarState,
         onAction = { action ->
             when (action) {
@@ -98,16 +95,20 @@ fun MediaScreen(
             }
             searchViewModel.onAction(action)
         },
+        onExploreAction = exploreViewModel::onAction,
     )
+    ExploreSheet(state = exploreState, onAction = exploreViewModel::onAction)
 }
 
 @Composable
-private fun MediaScreenLayout(
+internal fun MediaScreenLayout(
     state: MediaState,
     searchState: SearchState,
+    exploreState: ExploreState,
     searchBarState: SearchBarState,
     onAction: (MediaAction) -> Unit,
     onSearchAction: (SearchAction) -> Unit,
+    onExploreAction: (ExploreAction) -> Unit,
 ) {
     val safePadding = rememberSafePadding(handleStartInsets = false)
 
@@ -118,7 +119,7 @@ private fun MediaScreenLayout(
     val contentPaddingTop by
         animateDpAsState(
             targetValue =
-                if (state.error != null) {
+                if (state.error != null && state.libraries.isNotEmpty()) {
                     safePadding.top + 144.dp
                 } else {
                     safePadding.top + 88.dp
@@ -140,11 +141,17 @@ private fun MediaScreenLayout(
         }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        FilmSearchBar(
-            state = searchState,
+        KanapSearchBar(
             searchBarState = searchBarState,
-            onAction = onSearchAction,
-            modifier = Modifier.fillMaxWidth(),
+            startScope = SearchScope.LIBRARY,
+            searchState = searchState,
+            onSearchAction = onSearchAction,
+            exploreState = exploreState,
+            onExploreAction = onExploreAction,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .zIndex(1f)
+                    .windowInsetsPadding(SearchBarDefaults.windowInsets),
             paddingStart = paddingStart,
             paddingEnd = paddingEnd,
         )
@@ -161,8 +168,18 @@ private fun MediaScreenLayout(
             horizontalArrangement = Arrangement.spacedBy(Space.S24),
             verticalArrangement = Arrangement.spacedBy(Space.S24),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                FavoritesCard(onClick = { onAction(MediaAction.OnFavoritesClick) })
+            if (state.error != null && state.libraries.isEmpty()) {
+                item(key = "error", span = { GridItemSpan(maxLineSpan) }) {
+                    ErrorMessage(
+                        onRetryClick = { onAction(MediaAction.OnRetryClick) },
+                        onDetailsClick = { showErrorDialog = true },
+                        modifier = Modifier.padding(top = 56.dp),
+                    )
+                }
+            } else {
+                item(key = "favorites", span = { GridItemSpan(maxLineSpan) }) {
+                    FavoritesRow(onClick = { onAction(MediaAction.OnFavoritesClick) })
+                }
             }
             items(state.libraries, key = { it.id }) { library ->
                 ItemCard(
@@ -173,7 +190,7 @@ private fun MediaScreenLayout(
                 )
             }
         }
-        if (state.error != null) {
+        if (state.error != null && state.libraries.isNotEmpty()) {
             ErrorCard(
                 onShowStacktrace = { showErrorDialog = true },
                 onRetryClick = { onAction(MediaAction.OnRetryClick) },
@@ -185,12 +202,9 @@ private fun MediaScreenLayout(
                             end = paddingEnd,
                         ),
             )
-            if (showErrorDialog) {
-                ErrorDialog(
-                    exception = state.error!!,
-                    onDismissRequest = { showErrorDialog = false },
-                )
-            }
+        }
+        if (state.error != null && showErrorDialog) {
+            ErrorDialog(exception = state.error!!, onDismissRequest = { showErrorDialog = false })
         }
     }
 }
@@ -203,158 +217,39 @@ private fun MediaScreenLayoutPreview() {
             state =
                 MediaState(libraries = dummyCollections, error = Exception("Failed to load data")),
             searchState = SearchState(),
+            exploreState = ExploreState(),
             searchBarState = rememberSearchBarState(),
             onAction = {},
             onSearchAction = {},
+            onExploreAction = {},
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun FilmSearchBar(
-    state: SearchState,
-    searchBarState: SearchBarState,
-    onAction: (SearchAction) -> Unit,
-    modifier: Modifier = Modifier,
-    paddingStart: Dp = 0.dp,
-    paddingEnd: Dp = 0.dp,
-) {
-    val scope = rememberCoroutineScope()
-
-    val textFieldState = rememberTextFieldState()
-
-    // The search bar expansion is owned by [searchBarState]; this is only used for the
-    // collapsed bar's padding animation and the leading icon.
-    val expanded = searchBarState.targetValue == SearchBarValue.Expanded
-
-    val searchBarPaddingStart by
-        animateDpAsState(
-            targetValue = if (expanded) 0.dp else paddingStart,
-            label = "search_bar_padding_start",
-        )
-
-    val searchBarPaddingEnd by
-        animateDpAsState(
-            targetValue = if (expanded) 0.dp else paddingEnd,
-            label = "search_bar_padding_end",
-        )
-
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }
-            .collect { query ->
-                if (query.isNotBlank()) {
-                    // Debounce scales with input length. Max debounce of 300ms.
-                    delay(minOf(50L + (query.count() * 50L), 300L).milliseconds)
-                }
-                onAction(SearchAction.Search(query))
-            }
-    }
-
-    val colors = SearchBarDefaults.containedColors(state = searchBarState)
-
-    val inputField: @Composable () -> Unit = {
-        SearchBarDefaults.InputField(
-            textFieldState = textFieldState,
-            searchBarState = searchBarState,
-            colors = colors.inputFieldColors,
-            onSearch = {
-                // Nothing to do: the search bar is already expanded while the query is being
-                // edited, and results update live through the debounced search above.
-            },
-            placeholder = {
-                Text(
-                    text = stringResource(CoreR.string.search_placeholder),
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                )
-            },
-            leadingIcon = {
-                AnimatedContent(targetState = expanded, label = "search_to_back") { targetExpanded
-                    ->
-                    if (targetExpanded) {
-                        IconButton(
-                            onClick = { scope.launch { searchBarState.animateToCollapsed() } },
-                        ) {
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_arrow_left),
-                                contentDescription = null,
-                            )
-                        }
-                    } else {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_search),
-                            contentDescription = null,
-                        )
-                    }
-                }
-            },
-            trailingIcon = {
-                if (state.loading) {
-                    Box(modifier = Modifier.size(32.dp)) { LoadingIndicator() }
-                } else if (textFieldState.text.isNotEmpty()) {
-                    IconButton(onClick = { textFieldState.clearText() }) {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_x),
-                            contentDescription = null,
-                        )
-                    }
-                }
-            },
-        )
-    }
-
-    SearchBar(
-        state = searchBarState,
-        inputField = inputField,
-        colors = colors,
+fun FavoritesRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
         modifier =
             modifier
-                .zIndex(1f) // Render the search bar above other content
-                .windowInsetsPadding(SearchBarDefaults.windowInsets)
-                .padding(start = searchBarPaddingStart, end = searchBarPaddingEnd),
-    )
-
-    ExpandedFullScreenContainedSearchBar(
-        state = searchBarState,
-        inputField = inputField,
-        colors = colors,
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.small)
+                .clickable(onClick = onClick)
+                .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.S12),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        LazyVerticalGrid(
-            columns = GridCellsAdaptiveWithMinColumns(minSize = 160.dp, minColumns = 2),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(all = Space.S24),
-            horizontalArrangement = Arrangement.spacedBy(Space.S24),
-            verticalArrangement = Arrangement.spacedBy(Space.S24),
-        ) {
-            items(items = state.items, key = { it.id }) { item ->
-                ItemCard(
-                    item = item,
-                    direction = Direction.VERTICAL,
-                    onClick = { onAction(SearchAction.OnItemClick(item)) },
-                    modifier = Modifier.animateItem(),
-                )
-            }
-        }
+        Icon(painter = painterResource(CoreR.drawable.ic_heart), contentDescription = null)
+        Text(
+            text = stringResource(CoreR.string.title_favorite),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Icon(painter = painterResource(CoreR.drawable.ic_arrow_right), contentDescription = null)
     }
 }
 
+@Preview(showBackground = true)
 @Composable
-fun FavoritesCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedCard(onClick = onClick, modifier = modifier) {
-        Row(
-            modifier = Modifier.padding(Space.S16),
-            horizontalArrangement = Arrangement.spacedBy(Space.S8),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painter = painterResource(CoreR.drawable.ic_star), contentDescription = null)
-            Text(text = stringResource(CoreR.string.title_favorite))
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun FavoritesCardPreview() {
-    KanapTheme { FavoritesCard(onClick = {}, modifier = Modifier.width(320.dp)) }
+private fun FavoritesRowPreview() {
+    KanapTheme { FavoritesRow(onClick = {}, modifier = Modifier.width(320.dp)) }
 }

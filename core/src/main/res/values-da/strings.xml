@@ -102,9 +102,7 @@
     <string name="image_description_backdrop">%1$s baggrund</string>
     <string name="none">Ingen</string>
     <string name="select_audio_track">Vælg lyd spor</string>
-    <string name="player_controls_play_pause">Afspilnings pause</string>
     <string name="select_subtitle_track">Vælg undertekster</string>
-    <string name="select_playback_speed">Vælg afspilnings hastighed</string>
     <string name="select_a_version">Vælg en version</string>
     <string name="player_controls_picture_in_picture">Start billed i billed</string>
     <string name="player_controls_lock">Låser afspilleren</string>
@@ -190,4 +188,15 @@
     <string name="player_gestures_chapter_skip">Kapitelbevægelse</string>
     <string name="player_start_maximized">Start maksimeret</string>
     <string name="player_start_maximized_summary">Åben video i maksimeret tilstand som standard</string>
+    <string name="about_open_source">Open source-licenser</string>
+    <string name="seerr_clear_search">Ryd søgning</string>
+    <string name="licenses_search">Søg efter komponenter</string>
+    <string name="licenses_read">Læs licensen</string>
+    <string name="license_summary_notice">Du kan bruge, ændre og dele den. Behold meddelelserne om ophavsret og licens.</string>
+    <string name="license_summary_share">Du kan bruge, ændre og dele den. Del dine ændringer under samme licens.</string>
+    <string name="license_summary_font">Du kan bruge og dele skrifttypen med din app. Sælg den ikke alene.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d open source-komponent</item>
+        <item quantity="other">%1$d open source-komponenter</item>
+    </plurals>
 </resources>

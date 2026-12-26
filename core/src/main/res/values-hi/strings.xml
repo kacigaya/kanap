@@ -112,4 +112,15 @@
     <string name="subtitles">उपशीर्षक</string>
     <string name="mpv_player_summary">वीडियो चलाने के लिए प्रयोगात्मक एमपीवी (mpv) प्लेयर का उपयोग करें। एमपीवी में अधिक वीडियो, ऑडियो और सबटाइटल कोडेक्स के लिए समर्थन है।</string>
     <string name="player_gestures_seek_summary">आगे या पीछे खोजने (सीक) के लिए क्षैतिज रूप से स्वाइप करें</string>
+    <string name="about_open_source">ओपन सोर्स लाइसेंस</string>
+    <string name="seerr_clear_search">खोज मिटाएँ</string>
+    <string name="licenses_search">घटक खोजें</string>
+    <string name="licenses_read">लाइसेंस पढ़ें</string>
+    <string name="license_summary_notice">आप इसे इस्तेमाल, बदल और साझा कर सकते हैं। कॉपीराइट और लाइसेंस की सूचनाएँ बनाए रखें।</string>
+    <string name="license_summary_share">आप इसे इस्तेमाल, बदल और साझा कर सकते हैं। अपने बदलाव इसी लाइसेंस के तहत साझा करें।</string>
+    <string name="license_summary_font">आप फ़ॉन्ट को अपने ऐप के साथ इस्तेमाल और साझा कर सकते हैं। इसे अलग से न बेचें।</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d ओपन सोर्स घटक</item>
+        <item quantity="other">%1$d ओपन सोर्स घटक</item>
+    </plurals>
 </resources>

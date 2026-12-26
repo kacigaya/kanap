@@ -101,7 +101,6 @@
     <string name="sort_by_options_6">Naključno</string>
     <string name="select_audio_track">Izberite zvočno sled</string>
     <string name="select_subtitle_track">Izberite podnapise</string>
-    <string name="select_playback_speed">Izberite hitrost predvajanja</string>
     <string name="select_a_version">Izberite različico</string>
     <string name="player_controls_exit">Izhod iz predvajalnika</string>
     <string name="player_controls_rewind">Previj nazaj</string>
@@ -109,7 +108,6 @@
     <string name="player_controls_skip_intro">Preskoči uvod</string>
     <string name="player_controls_lock">Zaklene predvajalnik</string>
     <string name="player_controls_skip_back">Preskoči nazaj</string>
-    <string name="player_controls_play_pause">Predvajaj ustavi</string>
     <string name="player_controls_progress">Vrstica napredka</string>
     <string name="player_controls_skip_forward">Preskoči naprej</string>
     <string name="none">Brez</string>
@@ -195,4 +193,17 @@
     <string name="amoled_theme">AMOLED temni način</string>
     <string name="amoled_theme_summary">Uporabite temo AMOLED s čisto črnim ozadjem</string>
     <string name="picture_in_picture">Slika v sliki</string>
+    <string name="about_open_source">Licence odprte kode</string>
+    <string name="seerr_clear_search">Počisti iskanje</string>
+    <string name="licenses_search">Iskanje komponent</string>
+    <string name="licenses_read">Preberi licenco</string>
+    <string name="license_summary_notice">Lahko jo uporabljate, spreminjate in delite. Ohranite obvestila o avtorskih pravicah in licenci.</string>
+    <string name="license_summary_share">Lahko jo uporabljate, spreminjate in delite. Svoje spremembe delite pod isto licenco.</string>
+    <string name="license_summary_font">Pisavo lahko uporabljate in delite s svojo aplikacijo. Ne prodajajte je posebej.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d komponenta odprte kode</item>
+        <item quantity="two">%1$d komponenti odprte kode</item>
+        <item quantity="few">%1$d komponente odprte kode</item>
+        <item quantity="other">%1$d komponent odprte kode</item>
+    </plurals>
 </resources>

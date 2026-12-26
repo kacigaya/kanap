@@ -75,6 +75,8 @@ data class CollectionRoute(val collectionId: String, val collectionName: String)
 
 @Serializable data object LicensesRoute : NavKey
 
+@Serializable data class LicenseRoute(val component: String, val license: String) : NavKey
+
 /**
  * Create a navigation state that persists config changes and process death.
  *
@@ -121,6 +123,9 @@ class NavigationState(
     val backStacks: Map<NavKey, NavBackStack<NavKey>>,
 ) {
     var topLevelRoute: NavKey by topLevelRoute
+
+    val depth: Int
+        get() = setOf(startRoute, topLevelRoute).sumOf { backStacks[it]?.size ?: 0 }
 
     /**
      * Convert the navigation state into [NavEntry]s decorated with [entryDecorators].

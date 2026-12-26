@@ -9,6 +9,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
@@ -47,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
@@ -54,6 +57,7 @@ import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,7 +72,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -78,10 +84,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
 import app.kanap.data.AudioCodec
@@ -95,12 +104,15 @@ import app.kanap.data.KanapShow
 import app.kanap.data.VideoMetadata
 import app.kanap.data.isDownloaded
 import app.kanap.data.isDownloading
+import app.kanap.download.DownloadProgress
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyMovie
 import app.kanap.preview.dummyPerson
 import app.kanap.preview.dummyVideoMetadata
 import app.kanap.viewmodel.DownloaderState
 import app.kit.theme.Space
+import app.kit.ui.Bone
+import app.kit.ui.Skeleton
 import coil3.compose.AsyncImage
 import java.io.File
 import java.util.UUID
@@ -110,7 +122,6 @@ import kotlinx.coroutines.launch
 fun ItemHeader(
     item: KanapItem,
     scrollState: ScrollState,
-    showLogo: Boolean = false,
     content: @Composable (BoxScope.() -> Unit) = {},
 ) {
     val context = LocalContext.current
@@ -131,7 +142,6 @@ fun ItemHeader(
 
     ItemHeaderBase(
         item = item,
-        showLogo = showLogo,
         backdropImage = {
             AsyncImage(
                 model = backdropUri,
@@ -151,7 +161,6 @@ fun ItemHeader(
 fun ItemHeader(
     item: KanapItem,
     lazyListState: LazyListState,
-    showLogo: Boolean = false,
     content: @Composable (BoxScope.() -> Unit) = {},
 ) {
     val context = LocalContext.current
@@ -173,7 +182,6 @@ fun ItemHeader(
 
     ItemHeaderBase(
         item = item,
-        showLogo = showLogo,
         backdropImage = {
             AsyncImage(
                 model = backdropUri,
@@ -192,42 +200,137 @@ fun ItemHeader(
 @Composable
 private fun ItemHeaderBase(
     item: KanapItem,
-    showLogo: Boolean = false,
     backdropImage: @Composable (() -> Unit),
     content: @Composable (BoxScope.() -> Unit) = {},
 ) {
-    val backgroundColor = MaterialTheme.colorScheme.background
+    val background = MaterialTheme.colorScheme.background
+    val isLight = background.luminance() > 0.5f
 
-    val logoUri =
-        when (item) {
-            is KanapEpisode -> item.images.showLogo
-            else -> item.images.logo
-        }
-
-    Box(modifier = Modifier.height(288.dp).clipToBounds()) {
+    Box(
+        modifier =
+            Modifier.height(288.dp)
+                .then(
+                    if (isLight) {
+                        Modifier.clip(
+                            RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+                        )
+                    } else {
+                        Modifier.clipToBounds()
+                    },
+                ),
+    ) {
         backdropImage()
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(Color.Black.copy(alpha = 0.1f))
             drawRect(
                 brush =
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, backgroundColor),
-                        startY = 0f,
+                        0f to Color.Transparent,
+                        0.3f to Color.Transparent,
+                        1f to if (isLight) Color.Black.copy(alpha = 0.68f) else background,
                     ),
             )
         }
-        content()
-        if (showLogo) {
-            AsyncImage(
-                model = logoUri,
-                contentDescription = null,
+        CompositionLocalProvider(
+            LocalContentColor provides if (isLight) Color.White else LocalContentColor.current,
+        ) {
+            Box(
                 modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .padding(Space.S24)
-                        .height(100.dp)
-                        .fillMaxWidth(),
-                contentScale = ContentScale.Fit,
+                    Modifier.fillMaxSize().padding(bottom = if (isLight) Space.S16 else Space.S4),
+                content = content,
             )
+        }
+    }
+}
+
+@Composable
+fun ItemTitle(
+    title: String,
+    logo: Uri?,
+    modifier: Modifier = Modifier,
+    maxWidth: Dp = 280.dp,
+    maxHeight: Dp = 96.dp,
+    style: TextStyle = MaterialTheme.typography.headlineMediumEmphasized,
+    onLogoMissing: () -> Unit = {},
+) {
+    var showLogo by remember(logo) { mutableStateOf(logo != null) }
+    if (showLogo) {
+        AsyncImage(
+            model = logo,
+            contentDescription = title,
+            modifier = modifier.size(maxWidth, maxHeight).semantics { heading() },
+            onError = {
+                showLogo = false
+                onLogoMissing()
+            },
+            alignment = Alignment.BottomStart,
+            contentScale = ContentScale.Fit,
+        )
+    } else {
+        Text(
+            text = title,
+            modifier = modifier.semantics { heading() },
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 3,
+            style = style,
+        )
+    }
+}
+
+@Composable
+fun DetailsRow(details: List<String>, rating: Float?, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Space.S12),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        details.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
+        rating?.let {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painter = painterResource(CoreR.drawable.ic_star_filled),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint =
+                        if (MaterialTheme.colorScheme.background.luminance() > 0.5f) RatingLight
+                        else RatingDark,
+                )
+                Spacer(Modifier.width(Space.S4))
+                Text(text = "%.1f".format(it), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+private val RatingLight = Color(0xFFB07A00)
+private val RatingDark = Color(0xFFF2C94C)
+
+@Composable
+fun DetailsSkeleton(modifier: Modifier = Modifier) {
+    val safePadding = rememberSafePadding()
+    Skeleton(label = stringResource(CoreR.string.loading), modifier = modifier) {
+        Column {
+            Bone(modifier = Modifier.fillMaxWidth().height(288.dp), shape = RectangleShape)
+            Column(
+                modifier =
+                    Modifier.padding(
+                        start = safePadding.start + Space.S24,
+                        top = Space.S8,
+                        end = safePadding.end + Space.S24,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(Space.S12),
+            ) {
+                Bone(modifier = Modifier.width(200.dp).height(Space.S24))
+                Bone(modifier = Modifier.width(140.dp).height(Space.S24))
+                Bone(modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().height(56.dp))
+                Row(
+                    modifier = Modifier.widthIn(max = 480.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.S12),
+                ) {
+                    Bone(modifier = Modifier.weight(1f).height(40.dp))
+                    Bone(modifier = Modifier.weight(1f).height(40.dp))
+                }
+            }
         }
     }
 }
@@ -253,6 +356,7 @@ fun ItemTopBar(
     ) {
         if (hasBackButton) {
             IconButton(
+                shapes = IconButtonDefaults.shapes(),
                 onClick = onBackClick,
                 modifier = Modifier.alpha(0.7f),
                 colors =
@@ -269,6 +373,7 @@ fun ItemTopBar(
         }
         if (hasHomeButton) {
             IconButton(
+                shapes = IconButtonDefaults.shapes(),
                 onClick = onHomeClick,
                 modifier = Modifier.alpha(0.7f),
                 colors =
@@ -375,12 +480,11 @@ fun ItemButtonsBar(
             val failed = downloaderState.status == DownloadManager.STATUS_FAILED
             when {
                 downloaderState.isDownloading && !failed -> {
-                    val percent = (downloaderState.progress * 100).toInt()
                     add(
                         ItemAction(
-                            label = stringResource(CoreR.string.percent, percent),
-                            icon = CoreR.drawable.ic_download,
-                            description = stringResource(CoreR.string.downloading_percent, percent),
+                            label = stringResource(CoreR.string.cancel),
+                            icon = CoreR.drawable.ic_x,
+                            description = stringResource(CoreR.string.cancel_download),
                             onClick = { cancelDownloadDialogOpen = true },
                         ),
                     )
@@ -424,6 +528,20 @@ fun ItemButtonsBar(
             modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
             enabled = item.canPlay && canPlay,
         )
+        if (
+            downloaderState?.isDownloading == true &&
+                downloaderState.status != DownloadManager.STATUS_FAILED
+        ) {
+            Column(modifier = Modifier.widthIn(max = 480.dp).padding(top = Space.S8)) {
+                DownloadStatus(
+                    DownloadProgress(
+                        downloaderState.status,
+                        downloaderState.downloadedBytes,
+                        downloaderState.totalBytes,
+                    ),
+                )
+            }
+        }
         Spacer(Modifier.height(Space.S8))
         Column(
             verticalArrangement = Arrangement.spacedBy(if (columns == 1) Space.S8 else 0.dp),
@@ -572,7 +690,12 @@ private fun ItemButtonsBarDownloadingPreview() {
         ItemButtonsBar(
             item = dummyEpisode,
             downloaderState =
-                DownloaderState(status = DownloadManager.STATUS_RUNNING, progress = 0.3f),
+                DownloaderState(
+                    status = DownloadManager.STATUS_RUNNING,
+                    progress = 0.3f,
+                    downloadedBytes = 1_260_000_000,
+                    totalBytes = 4_200_000_000,
+                ),
             onPlayClick = {},
             onPlayedChange = {},
             onFavoriteChange = {},
@@ -943,13 +1066,10 @@ fun ActorsRow(
     onActorClick: (personId: UUID) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    Column(modifier = Modifier.padding(contentPadding)) {
-        Text(
-            text = stringResource(CoreR.string.cast_amp_crew),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Spacer(Modifier.height(Space.S8))
-    }
+    SectionHeader(
+        title = stringResource(CoreR.string.cast_amp_crew),
+        modifier = Modifier.padding(contentPadding),
+    )
     LazyRow(
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(Space.S16),
@@ -962,18 +1082,26 @@ fun ActorsRow(
 
 @Composable
 fun PersonItem(person: KanapItemPerson, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
-            modifier.width(110.dp).clip(MaterialTheme.shapes.small).clickable(onClick = onClick),
+            modifier
+                .width(110.dp)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                ),
     ) {
         AsyncImage(
             model = person.image.uri,
             contentDescription = null,
             modifier =
-                Modifier.clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .fillMaxWidth()
-                    .height(160.dp),
+                Modifier.size(110.dp)
+                    .clip(rememberPressedCookieShape(interactionSource))
+                    .background(MaterialTheme.colorScheme.surfaceContainer),
+            alignment = Alignment.TopCenter,
             contentScale = ContentScale.Crop,
         )
         Spacer(Modifier.height(Space.S4))

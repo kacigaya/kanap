@@ -1,61 +1,44 @@
 package app.kanap.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.MenuItemShapes
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.CombinedLoadStates
@@ -114,7 +97,7 @@ fun LibraryScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LibraryScreenLayout(
+internal fun LibraryScreenLayout(
     libraryName: String,
     state: LibraryState,
     onAction: (LibraryAction) -> Unit,
@@ -123,9 +106,7 @@ private fun LibraryScreenLayout(
 
     val items = state.items.collectAsLazyPagingItems()
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-
-    var showSortByDialog by remember { mutableStateOf(false) }
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
         modifier =
@@ -133,34 +114,28 @@ private fun LibraryScreenLayout(
                 .recalculateWindowInsets()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(libraryName) },
-                navigationIcon = {
-                    IconButton(onClick = { onAction(LibraryAction.OnBackClick) }) {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_arrow_left),
-                            contentDescription = null,
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showSortByDialog = true }) {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_arrow_down_up),
-                            contentDescription = null,
-                        )
-                    }
-                },
-                windowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
+            CollapsingTopBar(
+                title = libraryName,
+                onBack = { onAction(LibraryAction.OnBackClick) },
                 scrollBehavior = scrollBehavior,
+                actions = {
+                    SortMenu(
+                        sortBy = state.sortBy,
+                        sortOrder = state.sortOrder,
+                        onUpdate = { sortBy, sortOrder ->
+                            onAction(LibraryAction.ChangeSorting(sortBy, sortOrder))
+                        },
+                    )
+                },
             )
         },
     ) { innerPadding ->
         Column {
             ErrorGroup(
                 loadStates = items.loadState,
+                isEmpty = items.itemCount == 0,
                 onRefresh = { items.refresh() },
-                modifier = Modifier.fillMaxWidth().padding(contentPadding + innerPadding),
+                modifier = Modifier.fillMaxWidth().padding(innerPadding),
             )
             LazyVerticalGrid(
                 columns = GridCellsAdaptiveWithMinColumns(minSize = 160.dp, minColumns = 2),
@@ -183,22 +158,12 @@ private fun LibraryScreenLayout(
             }
         }
     }
-
-    if (showSortByDialog) {
-        SortByDialog(
-            currentSortBy = state.sortBy,
-            currentSortOrder = state.sortOrder,
-            onUpdate = { sortBy, sortOrder ->
-                onAction(LibraryAction.ChangeSorting(sortBy, sortOrder))
-            },
-            onDismissRequest = { showSortByDialog = false },
-        )
-    }
 }
 
 @Composable
 private fun ErrorGroup(
     loadStates: CombinedLoadStates,
+    isEmpty: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -219,11 +184,19 @@ private fun ErrorGroup(
         }
 
     loadStateError?.let {
-        ErrorCard(
-            onShowStacktrace = { showErrorDialog = true },
-            onRetryClick = onRefresh,
-            modifier = modifier,
-        )
+        if (isEmpty) {
+            ErrorMessage(
+                onRetryClick = onRefresh,
+                onDetailsClick = { showErrorDialog = true },
+                modifier = modifier.padding(top = 80.dp),
+            )
+        } else {
+            ErrorCard(
+                onShowStacktrace = { showErrorDialog = true },
+                onRetryClick = onRefresh,
+                modifier = modifier.padding(Space.S24),
+            )
+        }
         if (showErrorDialog) {
             ErrorDialog(exception = it.error, onDismissRequest = { showErrorDialog = false })
         }
@@ -244,131 +217,77 @@ private fun LibraryScreenLayoutPreview() {
 }
 
 @Composable
-fun SortByDialog(
-    currentSortBy: SortBy,
-    currentSortOrder: SortOrder,
+private fun SortMenu(
+    sortBy: SortBy,
+    sortOrder: SortOrder,
     onUpdate: (sortBy: SortBy, sortOrder: SortOrder) -> Unit,
-    onDismissRequest: () -> Unit,
 ) {
-    val optionValues = SortBy.entries
-    val optionNames = stringArrayResource(CoreR.array.sort_by_options)
-    val options = optionValues.zip(optionNames)
+    var expanded by remember { mutableStateOf(false) }
+    val options = SortBy.entries.zip(stringArrayResource(CoreR.array.sort_by_options))
+    val orders = SortOrder.entries.zip(stringArrayResource(CoreR.array.sort_order_options))
 
-    val orderValues = SortOrder.entries
-    val orderNames = stringArrayResource(CoreR.array.sort_order_options)
-    val orderOptions = orderValues.zip(orderNames)
-
-    var selectedOption by remember { mutableStateOf(currentSortBy) }
-    var selectedOrder by remember { mutableStateOf(currentSortOrder) }
-
-    val lazyListState = rememberLazyListState()
-
-    val isAtTop by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex == 0 &&
-                lazyListState.firstVisibleItemScrollOffset == 0
+    Box {
+        IconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_arrow_down_up),
+                contentDescription = stringResource(CoreR.string.sort_by),
+            )
         }
-    }
-
-    Dialog(onDismissRequest = { onDismissRequest() }) {
-        Card(
-            modifier = Modifier.fillMaxWidth().heightIn(max = 540.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ),
-        ) {
-            Column {
-                Spacer(modifier = Modifier.height(Space.S24))
-                Text(
-                    text = stringResource(CoreR.string.sort_by),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Space.S24),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Spacer(modifier = Modifier.height(Space.S16))
-                Row(
-                    modifier = Modifier.padding(horizontal = Space.S24).fillMaxWidth(),
-                    horizontalArrangement =
-                        Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                ) {
-                    orderOptions.forEachIndexed { index, order ->
-                        ToggleButton(
-                            checked = order.first == selectedOrder,
-                            onCheckedChange = {
-                                selectedOrder = order.first
-                                onUpdate(selectedOption, selectedOrder)
-                            },
-                            shapes =
-                                if (index == 0) {
-                                    ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                } else {
-                                    ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                },
-                            modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                        ) {
-                            Text(order.second)
-                        }
-                    }
+        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2)) {
+                options.forEachIndexed { index, (value, name) ->
+                    SortMenuItem(
+                        text = name,
+                        selected = value == sortBy,
+                        shapes = MenuDefaults.itemShape(index = index, count = options.size),
+                        onClick = {
+                            expanded = false
+                            onUpdate(value, sortOrder)
+                        },
+                    )
                 }
-                Spacer(modifier = Modifier.height(Space.S16))
-                if (!isAtTop) {
-                    HorizontalDivider()
+            }
+            Spacer(modifier = Modifier.height(MenuDefaults.GroupSpacing))
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2)) {
+                orders.forEachIndexed { index, (value, name) ->
+                    SortMenuItem(
+                        text = name,
+                        selected = value == sortOrder,
+                        shapes = MenuDefaults.itemShape(index = index, count = orders.size),
+                        onClick = {
+                            expanded = false
+                            onUpdate(sortBy, value)
+                        },
+                    )
                 }
-                LazyColumn(modifier = Modifier.fillMaxWidth(), state = lazyListState) {
-                    items(options) { option ->
-                        SortByDialogItem(
-                            option = option,
-                            isSelected = option.first == selectedOption,
-                            onSelect = {
-                                selectedOption = option.first
-                                onUpdate(selectedOption, selectedOrder)
-                            },
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(Space.S16))
             }
         }
     }
 }
 
 @Composable
-private fun SortByDialogItem(
-    option: Pair<SortBy, String>,
-    isSelected: Boolean,
-    onSelect: (SortBy) -> Unit,
+private fun SortMenuItem(
+    text: String,
+    selected: Boolean,
+    shapes: MenuItemShapes,
+    onClick: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clickable { onSelect(option.first) }
-                .padding(horizontal = Space.S24),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = isSelected, onClick = { onSelect(option.first) })
-        Spacer(modifier = Modifier.width(Space.S16))
-        Text(text = option.second)
-    }
-}
-
-@Preview
-@Composable
-private fun SortByDialogPreview() {
-    KanapTheme {
-        SortByDialog(
-            currentSortBy = SortBy.NAME,
-            currentSortOrder = SortOrder.ASCENDING,
-            onUpdate = { _, _ -> },
-            onDismissRequest = {},
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun SortByDialogItemPreview() {
-    KanapTheme {
-        SortByDialogItem(option = Pair(SortBy.NAME, "Title"), isSelected = true, onSelect = {})
-    }
+    SelectableDropdownMenuItem(
+        selected = selected,
+        onClick = onClick,
+        text = { Text(text = text) },
+        shapes = shapes,
+        trailingContent =
+            if (selected) {
+                {
+                    Icon(
+                        painter = painterResource(CoreR.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(MenuDefaults.TrailingIconSize),
+                    )
+                }
+            } else {
+                null
+            },
+    )
 }

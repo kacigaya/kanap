@@ -111,13 +111,11 @@
     <string name="select_a_version">Sélectionner une version</string>
     <string name="select_audio_track">Sélectionner la piste audio</string>
     <string name="select_subtitle_track">Sélectionner la piste de sous-titres</string>
-    <string name="select_playback_speed">Sélectionner la vitesse de lecture</string>
     <string name="player_controls_exit">Quitter le lecteur</string>
     <string name="player_controls_rewind">Retour rapide</string>
     <string name="player_controls_fast_forward">Avance rapide</string>
     <string name="player_controls_skip_intro">Passer l\'intro</string>
     <string name="player_controls_lock">Verrouiller le lecteur</string>
-    <string name="player_controls_play_pause">Lecture / Pause</string>
     <string name="player_controls_skip_back">Reculer</string>
     <string name="player_trickplay">Lecture rapide</string>
     <string name="player_controls_skip_forward">Avancer</string>
@@ -272,7 +270,6 @@
     <string name="seerr_address">Adresse de Seerr</string>
     <string name="seerr_connect">Se connecter</string>
     <string name="seerr_disconnect">Se déconnecter de Seerr</string>
-    <string name="seerr_search_hint">Rechercher des films et des séries</string>
     <string name="seerr_clear_search">Effacer la recherche</string>
     <string name="seerr_your_requests">Vos demandes</string>
     <string name="seerr_no_requests">Vous n’avez encore aucune demande. Recherchez un film ou une série pour en faire une.</string>
@@ -348,7 +345,6 @@
     <string name="marked_as_watched">Marqué comme vu</string>
     <string name="marked_as_not_watched">Marqué comme non vu</string>
     <string name="percent">%1$d %%</string>
-    <string name="downloading_percent">Téléchargement en cours, %1$d pour cent</string>
     <string name="downloads_total">%1$s sur ce téléphone</string>
     <string name="downloads_ready">Prêts à regarder</string>
     <string name="download_progress">%1$d %% · %2$s sur %3$s</string>
@@ -365,4 +361,34 @@
     <string name="seerr_disconnect_title">Se déconnecter de Seerr ?</string>
     <string name="seerr_disconnect_text">Pour faire une nouvelle demande, vous devrez vous reconnecter avec Quick Connect.</string>
     <string name="seerr_disconnect_confirm">Se déconnecter</string>
+    <string name="search_scope">Où rechercher</string>
+    <string name="search_scope_library">Ma bibliothèque</string>
+    <string name="search_scope_requests">À demander</string>
+    <string name="load_error_title">Impossible de charger la page</string>
+    <string name="load_error_text">Vérifiez votre connexion, puis réessayez.</string>
+    <string name="load_error_details">Détails</string>
+    <string name="no_downloads_text">Les films et les épisodes que vous téléchargez apparaissent ici.</string>
+    <string name="quick_connect_hint">Saisissez ce code dans Jellyfin</string>
+    <string name="users_add">Ajouter</string>
+    <string name="player_options">Vitesse, audio et sous-titres</string>
+    <string name="player_speed">Vitesse</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_brightness">Luminosité</string>
+    <string name="player_controls_play">Lire</string>
+    <string name="player_controls_pause">Pause</string>
+    <string name="player_controls_unlock">Déverrouiller le lecteur</string>
+    <string name="loading">Chargement</string>
+    <string name="theme_auto">Système</string>
+    <string name="show_password">Afficher le mot de passe</string>
+    <string name="hide_password">Masquer le mot de passe</string>
+    <string name="licenses_search">Rechercher un composant</string>
+    <string name="licenses_read">Lire la licence</string>
+    <string name="license_summary_notice">Vous pouvez l’utiliser, le modifier et le partager. Conservez les mentions de copyright et de licence.</string>
+    <string name="license_summary_share">Vous pouvez l’utiliser, le modifier et le partager. Partagez vos modifications sous la même licence.</string>
+    <string name="license_summary_font">Vous pouvez utiliser et partager la police avec votre application. Ne la vendez pas seule.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d composant open source</item>
+        <item quantity="many">%1$d de composants open source</item>
+        <item quantity="other">%1$d composants open source</item>
+    </plurals>
 </resources>

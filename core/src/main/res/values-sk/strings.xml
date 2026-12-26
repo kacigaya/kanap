@@ -101,7 +101,6 @@
     <string name="sort_by_options_6">Náhodne</string>
     <string name="select_audio_track">Vyberte zvukovú stopu</string>
     <string name="select_subtitle_track">Vyberte titulky</string>
-    <string name="select_playback_speed">Vyberte rýchlosť prehrávania</string>
     <string name="select_a_version">Vyberte verziu</string>
     <string name="player_controls_exit">Zavrieť prehrávač</string>
     <string name="player_controls_rewind">Pretočiť dozadu</string>
@@ -112,7 +111,6 @@
     <string name="player_controls_skip_forward">Preskočiť dopredu</string>
     <string name="player_trickplay">Trickplay</string>
     <string name="player_controls_progress">Časová os</string>
-    <string name="player_controls_play_pause">Prehrať pozastaviť</string>
     <string name="player_controls_picture_in_picture">Zapnúť obraz v obraze</string>
     <string name="none">Žiadne</string>
     <string name="add_server">Pridať server</string>
@@ -211,4 +209,17 @@
     <string name="pref_player_gestures_seek_trickplay">Trickplay pri navigačnom geste</string>
     <string name="trickplay">Trickplay</string>
     <string name="pref_player_gestures_seek_trickplay_summary">Zobraz náhľadových obrázkov pri navigačnom geste</string>
+    <string name="about_open_source">Licencie open source</string>
+    <string name="seerr_clear_search">Vymazať vyhľadávanie</string>
+    <string name="licenses_search">Hľadať komponenty</string>
+    <string name="licenses_read">Prečítať licenciu</string>
+    <string name="license_summary_notice">Môžete ho používať, upravovať a zdieľať. Zachovajte informácie o autorských právach a licencii.</string>
+    <string name="license_summary_share">Môžete ho používať, upravovať a zdieľať. Svoje zmeny zdieľajte pod rovnakou licenciou.</string>
+    <string name="license_summary_font">Písmo môžete používať a zdieľať so svojou aplikáciou. Nepredávajte ho samostatne.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d open source komponent</item>
+        <item quantity="few">%1$d open source komponenty</item>
+        <item quantity="many">%1$d open source komponentu</item>
+        <item quantity="other">%1$d open source komponentov</item>
+    </plurals>
 </resources>

@@ -182,7 +182,12 @@ class PlayerViewModel(
                     )
                 } catch (e: Exception) {
                     Timber.e(e)
-                    Toast.makeText(application, e.localizedMessage, Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                            application,
+                            e.localizedMessage ?: application.getString(R.string.unknown_error),
+                            Toast.LENGTH_LONG,
+                        )
+                        .show()
                     null
                 }
 

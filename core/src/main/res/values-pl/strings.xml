@@ -111,7 +111,6 @@
     <string name="select_a_version">Wybierz wersję</string>
     <string name="select_audio_track">Wybierz ścieżkę audio</string>
     <string name="select_subtitle_track">Wybierz ścieżkę napisów</string>
-    <string name="select_playback_speed">Wybierz prędkość odtwarzania</string>
     <string name="player_controls_exit">Zamknij odtwarzacz</string>
     <string name="player_controls_rewind">Przewiń</string>
     <string name="player_controls_fast_forward">Przewiń do przodu</string>
@@ -121,7 +120,6 @@
     <string name="player_trickplay">Trickplay</string>
     <string name="player_controls_skip_forward">Skocz do przodu</string>
     <string name="player_controls_progress">Pasek postępu</string>
-    <string name="player_controls_play_pause">Odtwórz/wstrzymaj</string>
     <string name="player_controls_picture_in_picture">Wejdź w tryb obrazu w obrazie</string>
     <string name="player_controls_skip_outro">Pomiń napisy</string>
     <string name="player_controls_next_episode">Następny odcinek</string>
@@ -264,4 +262,17 @@
     <string name="media_segments_type_recap">Powtórka</string>
     <string name="media_segments_type_outro">Napisy końcowe</string>
     <string name="media_segments_type_intro">Czołówka</string>
+    <string name="about_open_source">Licencje open source</string>
+    <string name="seerr_clear_search">Wyczyść wyszukiwanie</string>
+    <string name="licenses_search">Szukaj komponentów</string>
+    <string name="licenses_read">Przeczytaj licencję</string>
+    <string name="license_summary_notice">Możesz go używać, zmieniać i udostępniać. Zachowaj informacje o prawach autorskich i licencji.</string>
+    <string name="license_summary_share">Możesz go używać, zmieniać i udostępniać. Udostępniaj swoje zmiany na tej samej licencji.</string>
+    <string name="license_summary_font">Możesz używać czcionki i udostępniać ją ze swoją aplikacją. Nie sprzedawaj jej osobno.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d komponent open source</item>
+        <item quantity="few">%1$d komponenty open source</item>
+        <item quantity="many">%1$d komponentów open source</item>
+        <item quantity="other">%1$d komponentu open source</item>
+    </plurals>
 </resources>

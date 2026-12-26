@@ -112,13 +112,11 @@
     <string name="select_a_version">Selecionar a versão</string>
     <string name="select_audio_track">Selecione a faixa de áudio</string>
     <string name="select_subtitle_track">Selecione as legendas</string>
-    <string name="select_playback_speed">Selecionar velocidade de reprodução</string>
     <string name="player_controls_rewind">Voltar</string>
     <string name="player_controls_exit">Sair do Reprodutor</string>
     <string name="player_controls_fast_forward">Avançar rapidamente</string>
     <string name="player_controls_lock">Bloqueia o reprodutor</string>
     <string name="player_trickplay">Truques</string>
-    <string name="player_controls_play_pause">Pausa na reprodução</string>
     <string name="player_controls_progress">Barra de progresso</string>
     <string name="player_controls_skip_forward">Avançar</string>
     <string name="player_controls_skip_back">Pular para trás</string>
@@ -253,4 +251,16 @@
     <string name="edit_file_title">Editar %1$s</string>
     <string name="mpv_options">Opções do mpv</string>
     <string name="advanced">Avançado</string>
+    <string name="about_open_source">Licenças de código aberto</string>
+    <string name="seerr_clear_search">Limpar pesquisa</string>
+    <string name="licenses_search">Procurar componentes</string>
+    <string name="licenses_read">Ler a licença</string>
+    <string name="license_summary_notice">Pode usar, alterar e partilhar. Mantenha os avisos de direitos de autor e de licença.</string>
+    <string name="license_summary_share">Pode usar, alterar e partilhar. Partilhe as suas alterações com a mesma licença.</string>
+    <string name="license_summary_font">Pode usar e partilhar o tipo de letra com a sua aplicação. Não o venda em separado.</string>
+    <plurals name="licenses_components">
+        <item quantity="one">%1$d componente de código aberto</item>
+        <item quantity="many">%1$d de componentes de código aberto</item>
+        <item quantity="other">%1$d componentes de código aberto</item>
+    </plurals>
 </resources>

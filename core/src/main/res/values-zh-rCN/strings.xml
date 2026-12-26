@@ -111,14 +111,12 @@
     <string name="select_a_version">选择版本</string>
     <string name="select_audio_track">选择音轨</string>
     <string name="select_subtitle_track">选择字幕轨</string>
-    <string name="select_playback_speed">选择播放速度</string>
     <string name="player_controls_exit">退出播放器</string>
     <string name="player_controls_rewind">快退</string>
     <string name="player_controls_fast_forward">快进</string>
     <string name="player_controls_skip_intro">跳过片头</string>
     <string name="player_controls_lock">锁定播放器</string>
     <string name="player_controls_skip_back">跳回</string>
-    <string name="player_controls_play_pause">播放暂停</string>
     <string name="player_controls_skip_forward">跳过</string>
     <string name="player_controls_progress">进度条</string>
     <string name="player_trickplay">进度条预览图</string>
@@ -264,4 +262,14 @@
     <string name="media_segments_type_outro">片尾</string>
     <string name="media_segments_type_intro">片头</string>
     <string name="pref_player_media_segments_skip_button_duration">显示跳过按钮</string>
+    <string name="about_open_source">开源许可</string>
+    <string name="seerr_clear_search">清除搜索</string>
+    <string name="licenses_search">搜索组件</string>
+    <string name="licenses_read">阅读许可</string>
+    <string name="license_summary_notice">你可以使用、修改和分享。请保留版权和许可声明。</string>
+    <string name="license_summary_share">你可以使用、修改和分享。请以相同的许可分享你的修改。</string>
+    <string name="license_summary_font">你可以随应用使用和分享该字体。请勿单独出售。</string>
+    <plurals name="licenses_components">
+        <item quantity="other">%1$d 个开源组件</item>
+    </plurals>
 </resources>
