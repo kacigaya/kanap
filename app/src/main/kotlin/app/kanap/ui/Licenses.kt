@@ -26,6 +26,8 @@ import kotlinx.coroutines.withContext
 
 private val PARAGRAPH_BREAK = Regex("\\n\\s*\\n")
 
+private var cachedLibraries: Libs? = null
+
 @Composable
 internal fun LicensesPage(onBack: () -> Unit, openLicense: (LicenseRoute) -> Unit) {
     val libraries = loadLibraries() ?: return
@@ -71,7 +73,7 @@ internal fun LicensesScreenLayout(
         backIcon = painterResource(CoreR.drawable.ic_arrow_left),
         backLabel = stringResource(CoreR.string.back),
         onBack = onBack,
-        subtitle = countLabel(components.values.sumOf { it.size }),
+        subtitle = countLabel(libraries.libraries.size),
         search =
             LicenseSearch(
                 label = stringResource(CoreR.string.licenses_search),
@@ -114,11 +116,13 @@ internal fun LicenseTextPage(route: LicenseRoute, onBack: () -> Unit) {
 private fun loadLibraries(): Libs? {
     val context = LocalContext.current
     val libraries by
-        produceState<Libs?>(null) {
+        produceState(cachedLibraries) {
             value =
-                withContext(Dispatchers.IO) {
-                    Libs.Builder().withJson(context, R.raw.aboutlibraries).build()
-                }
+                value
+                    ?: withContext(Dispatchers.IO) {
+                            Libs.Builder().withJson(context, R.raw.aboutlibraries).build()
+                        }
+                        .also { cachedLibraries = it }
         }
     return libraries
 }
