@@ -68,7 +68,6 @@
     <string name="not_enough_storage">此項目需要 %1$s 的儲存空間，但只有 %2$s 可用</string>
     <string name="select_storage_location">選擇儲存位置</string>
     <string name="storage_unavailable">儲存位置不可用</string>
-    <string name="storage_name">%1$s (%2$d MB 空閒)</string>
     <string name="internal">內部的</string>
     <string name="preparing_download">準備下載</string>
     <string name="stop_download">停止下載</string>
@@ -94,7 +93,6 @@
     <string name="collection_no_media">該集合不包含任何媒體</string>
     <string name="title_settings">設定</string>
     <string name="title_download">下載</string>
-    <string name="show_stacktrace">顯示堆椄追蹤</string>
     <string name="season_number">第 %1$d 季</string>
     <string name="episode_number">第 %1$d 集</string>
     <string name="runtime_minutes_left">%1$d 分鐘剩餘</string>

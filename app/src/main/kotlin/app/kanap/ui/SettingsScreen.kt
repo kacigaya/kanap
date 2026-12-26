@@ -1,32 +1,24 @@
 package app.kanap.ui
 
 import android.app.Activity
-import android.app.UiModeManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.recalculateWindowInsets
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -36,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -47,10 +38,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.kanap.BuildConfig
 import app.kanap.core.R as CoreR
 import app.kanap.util.ObserveAsEvents
 import app.kanap.util.restart
@@ -63,7 +54,11 @@ import app.kanap.viewmodel.SettingsFileEditAction
 import app.kanap.viewmodel.SettingsFileEditViewModel
 import app.kanap.viewmodel.SettingsState
 import app.kanap.viewmodel.SettingsViewModel
-import app.kit.theme.Space
+import app.kanap.viewmodel.themeMode
+import app.kit.theme.ThemeMode
+import app.kit.theme.setAppNightMode
+import app.kit.ui.ConfirmDialog
+import app.kit.ui.KitScreen
 import timber.log.Timber
 
 @Composable
@@ -92,31 +87,16 @@ fun SettingsScreen(
             is SettingsEvent.NavigateToServers -> navigateToServers()
             is SettingsEvent.NavigateToAbout -> navigateToAbout()
             is SettingsEvent.UpdateTheme -> {
-                val uiModeManager = context.getSystemService(UiModeManager::class.java)
-                val nightMode =
-                    when (event.theme) {
-                        "system" ->
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                                UiModeManager.MODE_NIGHT_AUTO
-                            else AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                        "light" ->
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                                UiModeManager.MODE_NIGHT_NO
-                            else AppCompatDelegate.MODE_NIGHT_NO
-                        "dark" ->
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                                UiModeManager.MODE_NIGHT_YES
-                            else AppCompatDelegate.MODE_NIGHT_YES
-                        else ->
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                                UiModeManager.MODE_NIGHT_AUTO
-                            else AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                    }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    uiModeManager.setApplicationNightMode(nightMode)
-                } else {
-                    AppCompatDelegate.setDefaultNightMode(nightMode)
+                val mode = themeMode(event.theme)
+                setAppNightMode(context.applicationContext, mode)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    AppCompatDelegate.setDefaultNightMode(
+                        when (mode) {
+                            ThemeMode.System -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                            ThemeMode.Light -> AppCompatDelegate.MODE_NIGHT_NO
+                            ThemeMode.Dark -> AppCompatDelegate.MODE_NIGHT_YES
+                        },
+                    )
                 }
             }
             is SettingsEvent.LaunchIntent -> {
@@ -146,40 +126,30 @@ fun SettingsScreen(
                 }
             }
         },
+        header = {
+            if (indexes.last() == CoreR.string.title_settings && !BuildConfig.DEBUG) {
+                item(key = "updates") { UpdateSettings() }
+            }
+        },
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsScreenLayout(
     @StringRes title: Int,
     state: SettingsState,
     onAction: (SettingsAction) -> Unit,
+    header: LazyListScope.() -> Unit = {},
 ) {
-    val contentPadding = PaddingValues(all = Space.S24)
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize().recalculateWindowInsets(),
-        topBar = {
-            PageTopBar(
-                title = stringResource(title),
-                onBack = { onAction(SettingsAction.OnBackClick) },
-            )
-        },
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = contentPadding + innerPadding,
-            verticalArrangement = Arrangement.spacedBy(Space.S16),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            items(state.preferenceGroups) { group ->
-                SettingsGroupCard(
-                    group = group,
-                    onAction = onAction,
-                    modifier = Modifier.widthIn(max = 640.dp),
-                )
-            }
+    KitScreen(
+        title = stringResource(title),
+        backIcon = painterResource(CoreR.drawable.ic_arrow_left),
+        backLabel = stringResource(CoreR.string.back),
+        onBack = { onAction(SettingsAction.OnBackClick) },
+    ) {
+        header()
+        items(state.preferenceGroups) { group ->
+            SettingsGroupCard(group = group, onAction = onAction)
         }
     }
 }
@@ -320,20 +290,13 @@ private fun SettingsFileEditScreenLayout(
     }
 
     if (showDiscardDialog) {
-        AlertDialog(
-            onDismissRequest = { showDiscardDialog = false },
-            title = { Text(stringResource(CoreR.string.discard_changes_dialog_title)) },
-            text = { Text(stringResource(CoreR.string.discard_changes_dialog_text)) },
-            confirmButton = {
-                TextButton(onClick = { onAction(SettingsFileEditAction.OnBackClick) }) {
-                    Text(stringResource(CoreR.string.discard))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDiscardDialog = false }) {
-                    Text(stringResource(CoreR.string.cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(CoreR.string.discard_changes_dialog_title),
+            text = stringResource(CoreR.string.discard_changes_dialog_text),
+            confirmLabel = stringResource(CoreR.string.discard),
+            cancelLabel = stringResource(CoreR.string.cancel),
+            onConfirm = { onAction(SettingsFileEditAction.OnBackClick) },
+            onDismiss = { showDiscardDialog = false },
         )
     }
 }

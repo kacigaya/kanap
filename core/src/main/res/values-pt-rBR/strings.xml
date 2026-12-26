@@ -75,7 +75,6 @@
     <string name="storage_unavailable">O local de armazenamento não está disponível</string>
     <string name="internal">Interno</string>
     <string name="external">Externo</string>
-    <string name="storage_name">%1$s (%2$d MB livre)</string>
     <string name="preparing_download">Preparando o download</string>
     <string name="cancel_download">Cancelar download</string>
     <string name="stop_download">Parar download</string>
@@ -94,7 +93,6 @@
     <string name="sort_by_options_6">Aleatório</string>
     <string name="season_number">Temporada %1$d</string>
     <string name="episode_number">Episódio %1$d</string>
-    <string name="show_stacktrace">Mostrar rastreamento de pilha</string>
     <string name="not_set">Não definido</string>
     <string name="title_settings">Configurações</string>
     <string name="title_download">Downloads</string>

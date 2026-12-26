@@ -31,7 +31,6 @@
     <string name="select_storage_location">Vælg lagerlokation</string>
     <string name="storage_unavailable">Lagerlokation er utilgængelig</string>
     <string name="internal">Intern</string>
-    <string name="storage_name">%1$s (%2$d MB ledig)</string>
     <string name="stop_download">Stop download</string>
     <string name="unmark_as_played">Marker som ikke-afspillet</string>
     <string name="mark_as_played">Marker som afspillet</string>
@@ -97,7 +96,6 @@
     <string name="live_tv">Live-TV</string>
     <string name="not_set">Ikke angivet</string>
     <string name="manage_servers">Håndter servere</string>
-    <string name="show_stacktrace">Vis stacktrace</string>
     <string name="error_preparing_player_items">Fejl i forberedelse af player-elementer.</string>
     <string name="image_description_backdrop">%1$s baggrund</string>
     <string name="none">Ingen</string>

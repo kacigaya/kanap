@@ -11,7 +11,6 @@
     <string name="title_download">Lataukset</string>
     <string name="view_all">Näytä kaikki</string>
     <string name="error_loading_data">Virhe tietojen haussa</string>
-    <string name="show_stacktrace">Näytä stacktrace</string>
     <string name="retry">Yritä uudelleen</string>
     <string name="genres">Genret</string>
     <string name="director">Ohjaaja</string>
@@ -80,7 +79,6 @@
     <string name="storage_unavailable">Tallenuspaikka ei ole saatavilla</string>
     <string name="internal">Sisäinen muisti</string>
     <string name="external">Ulkoinen muisti</string>
-    <string name="storage_name">%1$s (%2$d MB vapaana)</string>
     <string name="preparing_download">Valmistellaan lataamista</string>
     <string name="cancel_download">Peru lataus</string>
     <string name="cancel_download_message">Haluatko varmasti peruuttaa latauksen?</string>

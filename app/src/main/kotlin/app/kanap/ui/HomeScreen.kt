@@ -44,7 +44,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,7 +52,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,6 +100,7 @@ import app.kanap.viewmodel.ServersEvent
 import app.kanap.viewmodel.ServersState
 import app.kanap.viewmodel.ServersViewModel
 import app.kit.theme.Space
+import app.kit.ui.RefreshBox
 import coil3.compose.AsyncImage
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -144,7 +143,7 @@ fun HomeScreen(
 @Composable
 internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) {
     val scope = rememberCoroutineScope()
-    val safePadding = rememberSafePadding(handleStartInsets = false)
+    val safePadding = rememberSafePadding()
 
     val paddingStart = safePadding.start + Space.S24
     val paddingTop = safePadding.top + Space.S8
@@ -155,7 +154,8 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
 
     val contentPaddingTop = safePadding.top + 88.dp
 
-    var showErrorDialog by rememberSaveable { mutableStateOf(false) }
+    var pulled by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isLoading) { if (!state.isLoading) pulled = false }
     val showServerSelectionSheetState =
         rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -164,12 +164,27 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     var showServerSelectionBottomSheet by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
-        PullToRefreshBox(isRefreshing = false, onRefresh = { onAction(HomeAction.OnRetryClick) }) {
+        RefreshBox(
+            refreshing = pulled && state.isLoading,
+            onRefresh = {
+                pulled = true
+                onAction(HomeAction.OnRetryClick)
+            },
+        ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().semantics { traversalIndex = 1f },
                 contentPadding = PaddingValues(top = contentPaddingTop, bottom = paddingBottom),
                 verticalArrangement = Arrangement.spacedBy(Space.S16),
             ) {
+                state.error?.let { error ->
+                    item(key = "error") {
+                        ErrorBanner(
+                            text = error.localizedMessage,
+                            onRetryClick = { onAction(HomeAction.OnRetryClick) },
+                            modifier = Modifier.padding(itemsPadding).animateItem(),
+                        )
+                    }
+                }
                 state.resumeSection?.let { section ->
                     item(key = section.id) {
                         HomeSection(
@@ -211,18 +226,11 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                 }
             }
         }
-
-        if (state.error != null && showErrorDialog) {
-            ErrorDialog(exception = state.error!!, onDismissRequest = { showErrorDialog = false })
-        }
     }
 
     HomeHeader(
-        isLoading = state.isLoading,
-        isError = state.error != null,
+        isLoading = state.isLoading && !pulled,
         onServerClick = { showServerSelectionBottomSheet = true },
-        onErrorClick = { showErrorDialog = true },
-        onRetryClick = { onAction(HomeAction.OnRetryClick) },
         onSearchClick = { onAction(HomeAction.OnSearchClick) },
         onUserClick = { onAction(HomeAction.OnSettingsClick) },
         modifier = Modifier.padding(start = paddingStart, top = paddingTop, end = paddingEnd),
@@ -273,10 +281,7 @@ private fun HomeScreenLayoutPreview() {
 @Composable
 fun HomeHeader(
     isLoading: Boolean,
-    isError: Boolean,
     onServerClick: () -> Unit,
-    onErrorClick: () -> Unit,
-    onRetryClick: () -> Unit,
     onSearchClick: () -> Unit,
     onUserClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -296,31 +301,8 @@ fun HomeHeader(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S12)) {
-            AnimatedVisibility(visible = isError, enter = fadeIn(), exit = fadeOut()) {
-                HeaderButton(
-                    onClick = onErrorClick,
-                    description = stringResource(CoreR.string.home_show_error),
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ) {
-                    Icon(painterResource(CoreR.drawable.ic_alert_circle), contentDescription = null)
-                }
-            }
-            AnimatedVisibility(visible = isLoading || isError, enter = fadeIn(), exit = fadeOut()) {
-                HeaderButton(
-                    onClick = onRetryClick,
-                    description = stringResource(CoreR.string.retry),
-                    enabled = !isLoading,
-                ) {
-                    if (isError) {
-                        Icon(
-                            painterResource(CoreR.drawable.ic_rotate_ccw),
-                            contentDescription = null,
-                        )
-                    } else {
-                        LoadingIndicator(modifier = Modifier.size(32.dp))
-                    }
-                }
+            AnimatedVisibility(visible = isLoading, enter = fadeIn(), exit = fadeOut()) {
+                LoadingIndicator(modifier = Modifier.padding(Space.S12).size(32.dp))
             }
             if (!isOfflineMode) {
                 HeaderButton(
@@ -371,26 +353,7 @@ private fun HomeHeaderLoadingPreview() {
     KanapTheme {
         HomeHeader(
             isLoading = true,
-            isError = false,
             onServerClick = {},
-            onErrorClick = {},
-            onRetryClick = {},
-            onSearchClick = {},
-            onUserClick = {},
-        )
-    }
-}
-
-@Composable
-@Preview(showBackground = true)
-private fun HomeHeaderErrorPreview() {
-    KanapTheme {
-        HomeHeader(
-            isLoading = false,
-            isError = true,
-            onServerClick = {},
-            onErrorClick = {},
-            onRetryClick = {},
             onSearchClick = {},
             onUserClick = {},
         )

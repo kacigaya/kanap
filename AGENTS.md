@@ -20,7 +20,7 @@ Kanap: a third-party native Android client for Jellyfin (phone and TV apps), wit
 
 - Gradle wrapper, AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, JDK 21. The apps compile against `android-37.2`. Min SDK 29.
 - `local.properties` (SDK path) is not committed. Without it, set `ANDROID_HOME`.
-- kit (https://github.com/kacigaya/kit), the shared Compose UI library, comes from Maven Central as `io.github.kacigaya:kit-ui` (`kit` in `gradle/libs.versions.toml`). `core` exposes it to both apps. Dependabot updates it. Its README has the API and rules.
+- kit (https://github.com/kacigaya/kit), the shared Compose UI library, comes from Maven Central as `io.github.kacigaya:kit-ui` and `kit-update` (`kit` in `gradle/libs.versions.toml`). `core` exposes `kit-ui` to both apps, and only the phone app has `kit-update`. Dependabot updates it. Its README has the API and rules.
 
 ## Commands
 
@@ -63,6 +63,11 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 - The app id is `io.github.kacigaya.kanap`. The debug id ends with `.debug`.
 - APK builds are split per ABI (arm64-v8a, armeabi-v7a, x86, x86_64): one build makes 4 APKs per app. Splits are off for `bundle*` tasks.
 
+## Updates
+
+- `PhoneApp.updates` is the `UpdateController` of `kit-update`. It needs `SHA256SUMS.txt` and `kanap-<version>-<abi>.apk` in each GitHub release, so do not rename them.
+- Debug builds have no update check, because their app id differs from the release.
+
 ## Seerr
 
 - Code: `data/Seerr.kt` and `viewmodel/ExploreViewModel.kt` in `core`, and `ui/ExploreScreen.kt` in `app`. Explore shows the lists of `SeerrDiscovery` (`discover/trending`, `discover/movies`, `discover/tv`) and your requests.
@@ -73,11 +78,13 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 
 ## Design
 
-- The phone navigation bar is `FloatingNavBar` from kit. It covers the content, so each tab screen adds `LocalBarSpace` to its bottom padding. Wide screens keep the rail.
-- Use few containers: no filled cards behind rows, statuses, or seasons. The approved design is `docs/mockups/consistent-ui/index.html`, which replaces `docs/mockups/ux-improvements/index.html` where they differ.
+- The phone navigation bar is `FloatingNavBar` from kit. It leaves on scroll and covers the content, so each tab screen adds `LocalBarSpace` to its bottom padding. From 600 dp, a rail stays beside every page, and `LocalNavigationRail` removes the start inset. `AdaptiveNavigation` from kit cannot hide its bar on detail pages while TalkBack is on, so Kanap does not use it.
+- Use few containers: no filled cards behind rows, statuses, or seasons. The approved design is `docs/mockups/kit-0.5.0/index.html`, then `docs/mockups/consistent-ui/index.html`, then `docs/mockups/ux-improvements/index.html`. Where they differ, the first one applies.
 - Show messages in `LocalSnackbar`, which `KanapRoot` places above the navigation bar.
-- The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings rows, About and the license screens use kit components. The licenses come from the AboutLibraries plugin, and a license without a text opens its web page. `PageTopBar` draws the large page titles, and `CollapsingTopBar` the ones that shrink on scroll. `SectionHeader` draws every section title (`headlineSmallEmphasized`, because the emphasized title styles of kit are not bold). The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
+- The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings, server addresses, About and the license screens use kit components and `KitScreen`. Use the kit `ConfirmDialog`, `ActionSheet`, `Banner`, `RefreshBox` and `ChoiceMenu` instead of new copies. The licenses come from the AboutLibraries plugin, and a license without a text opens its web page. `PageTopBar` draws the large page titles, and `CollapsingTopBar` the ones that shrink on scroll. `SectionHeader` draws every section title (`headlineSmallEmphasized`, because the emphasized title styles of kit are not bold). The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
 - `ItemTitle` shows the logo of a movie or show, and the bold title if there is no logo or it does not load. The logo URL of a season has the tag of the poster, so a missing logo is only known from the failed request.
+- The Resume button builds its own split button, because `SplitButton` of kit 0.5.0 cannot fill the width.
+- A theme change must not recreate `MainActivity` (`configChanges="uiMode"`), so that `KitTheme` can fade. `MainState.themeMode` sets the theme.
 - The predictive back card comes from kit (`BackCard`). `withBackCard` in `KanapRoot.kt` adds it to both back stacks, and `NavigationState.depth` tells it that a pop happened.
 - `KanapSearchBar` is the search of My media and Explore. Its two scopes show only with a Seerr session. Each tab has its own `SearchBarState` in `KanapRoot`.
 - The player keeps `PlayerView` and `PlayerControlView` from media3, which own the visibility, the timeout and the gestures. The controls (`PlayerControls.kt`) and the sliders and options sheet (`PlayerOverlay.kt`) are Compose views in their layouts, always with the dark scheme.

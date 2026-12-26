@@ -9,7 +9,6 @@
     <string name="title_download">Unduhan</string>
     <string name="view_all">Lihat semua</string>
     <string name="error_loading_data">Kesalahan memuat data</string>
-    <string name="show_stacktrace">Tampilkan stacktrace</string>
     <string name="retry">Coba lagi</string>
     <string name="genres">Genre</string>
     <string name="director">Sutradara</string>
@@ -81,7 +80,6 @@
     <string name="title_favorite">Favorit</string>
     <string name="storage_unavailable">Lokasi penyimpanan tidak tersedia</string>
     <string name="internal">Internal</string>
-    <string name="storage_name">%1$s (%2$d MB tersedia)</string>
     <string name="preparing_download">Menyiapkan unduhan</string>
     <string name="cancel_download">Batalkan unduhan</string>
     <string name="cancel_download_message">Apakah Anda yakin ingin membatalkan unduhan?</string>

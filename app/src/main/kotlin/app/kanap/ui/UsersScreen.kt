@@ -12,14 +12,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +43,7 @@ import app.kanap.viewmodel.UsersEvent
 import app.kanap.viewmodel.UsersState
 import app.kanap.viewmodel.UsersViewModel
 import app.kit.theme.Space
+import app.kit.ui.ConfirmDialog
 import java.util.UUID
 
 @Composable
@@ -191,33 +190,16 @@ internal fun UsersScreenLayout(
         }
 
         if (openDeleteDialog && selectedUser != null) {
-            AlertDialog(
-                title = { Text(text = stringResource(CoreR.string.remove_user_dialog)) },
-                text = {
-                    Text(
-                        text =
-                            stringResource(
-                                CoreR.string.remove_user_dialog_text,
-                                selectedUser!!.name,
-                            ),
-                    )
+            ConfirmDialog(
+                title = stringResource(CoreR.string.remove_user_dialog),
+                text = stringResource(CoreR.string.remove_user_dialog_text, selectedUser!!.name),
+                confirmLabel = stringResource(CoreR.string.remove),
+                cancelLabel = stringResource(CoreR.string.cancel),
+                onConfirm = {
+                    openDeleteDialog = false
+                    onAction(UsersAction.OnDeleteUser(selectedUser!!.id))
                 },
-                onDismissRequest = { openDeleteDialog = false },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            openDeleteDialog = false
-                            onAction(UsersAction.OnDeleteUser(selectedUser!!.id))
-                        },
-                    ) {
-                        Text(text = stringResource(CoreR.string.confirm))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { openDeleteDialog = false }) {
-                        Text(text = stringResource(CoreR.string.cancel))
-                    }
-                },
+                onDismiss = { openDeleteDialog = false },
             )
         }
     }

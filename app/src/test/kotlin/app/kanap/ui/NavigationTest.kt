@@ -4,8 +4,10 @@ import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -75,5 +77,32 @@ class NavigationTest {
         tap(CoreR.string.title_media)
         tap(CoreR.string.title_media)
         tab(CoreR.string.title_home).assertDoesNotExist()
+    }
+
+    private fun openSettings() {
+        rule.onNodeWithContentDescription(app.getString(CoreR.string.title_settings)).performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithContentDescription(app.getString(CoreR.string.back)).assertExists()
+    }
+
+    @Test
+    fun phoneHidesTheBarOnADetailPage() {
+        open(offline = false)
+        openSettings()
+        tab(CoreR.string.title_home).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h600dp-xhdpi")
+    fun tabletKeepsTheRailAndItsTabReturnsToTheRoot() {
+        open(offline = false)
+        openSettings()
+        val home = rule.onNode(hasText(app.getString(CoreR.string.title_home)) and isSelectable())
+        home.assertIsSelected()
+        home.performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithContentDescription(app.getString(CoreR.string.back)).assertDoesNotExist()
     }
 }

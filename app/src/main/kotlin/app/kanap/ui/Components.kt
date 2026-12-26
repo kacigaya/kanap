@@ -2,7 +2,6 @@ package app.kanap.ui
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,17 +28,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,6 +63,7 @@ import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyMovie
 import app.kanap.viewmodel.CollectionAction
 import app.kit.theme.Space
+import app.kit.ui.Banner
 import app.kit.ui.StatusMessage
 import coil3.compose.AsyncImage
 
@@ -467,19 +462,17 @@ fun ErrorMessage(
     onDetailsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        StatusMessage(
-            title = stringResource(CoreR.string.load_error_title),
-            icon = painterResource(CoreR.drawable.ic_server_off),
-            body = stringResource(CoreR.string.load_error_text),
-            actionLabel = stringResource(CoreR.string.retry),
-            onAction = onRetryClick,
-            iconShape = MaterialShapes.Cookie9Sided.toShape(),
-        )
-        TextButton(onClick = onDetailsClick, shapes = ButtonDefaults.shapes()) {
-            Text(text = stringResource(CoreR.string.load_error_details))
-        }
-    }
+    StatusMessage(
+        title = stringResource(CoreR.string.load_error_title),
+        modifier = modifier,
+        icon = painterResource(CoreR.drawable.ic_server_off),
+        body = stringResource(CoreR.string.load_error_text),
+        actionLabel = stringResource(CoreR.string.retry),
+        onAction = onRetryClick,
+        iconShape = MaterialShapes.Cookie9Sided.toShape(),
+        secondaryLabel = stringResource(CoreR.string.load_error_details),
+        onSecondary = onDetailsClick,
+    )
 }
 
 @Composable
@@ -489,52 +482,22 @@ private fun ErrorMessagePreview() {
 }
 
 @Composable
-fun ErrorCard(
-    onShowStacktrace: () -> Unit,
-    onRetryClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedCard(
+fun ErrorBanner(text: String?, onRetryClick: () -> Unit, modifier: Modifier = Modifier) {
+    Banner(
+        text = text ?: stringResource(CoreR.string.load_error_text),
+        icon = painterResource(CoreR.drawable.ic_alert_circle),
         modifier = modifier,
-        colors =
-            CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            ),
-        border = BorderStroke(width = 1.dp, color = MaterialTheme.colorScheme.error),
-    ) {
-        Row {
-            Spacer(modifier = Modifier.width(Space.S8))
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_alert_circle),
-                contentDescription = null,
-                modifier = Modifier.align(Alignment.CenterVertically),
-            )
-            Spacer(modifier = Modifier.width(Space.S8))
-            Text(
-                text = stringResource(CoreR.string.error_loading_data),
-                modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
-            )
-            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onShowStacktrace) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_logs),
-                    contentDescription = stringResource(CoreR.string.show_stacktrace),
-                )
-            }
-            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onRetryClick) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_rotate_ccw),
-                    contentDescription = stringResource(CoreR.string.retry),
-                )
-            }
-        }
-    }
+        title = stringResource(CoreR.string.error_loading_data),
+        error = true,
+        actionLabel = stringResource(CoreR.string.retry),
+        onAction = onRetryClick,
+    )
 }
 
 @Preview
 @Composable
-private fun ErrorCardPreview() {
-    KanapTheme { ErrorCard(onShowStacktrace = {}, onRetryClick = {}) }
+private fun ErrorBannerPreview() {
+    KanapTheme { ErrorBanner(text = null, onRetryClick = {}) }
 }
 
 @Composable

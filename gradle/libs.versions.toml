@@ -18,7 +18,7 @@ androidx-work = "2.12.0"
 coil = "3.7.0"
 jellyfin = "1.9.4"
 junit = "4.13.2"
-kit = "0.4.0"
+kit = "0.5.0"
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
@@ -75,6 +75,7 @@ coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coil"
 jellyfin-core = { group = "org.jellyfin.sdk", name = "jellyfin-core", version.ref = "jellyfin" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kit-ui = { group = "io.github.kacigaya", name = "kit-ui", version.ref = "kit" }
+kit-update = { group = "io.github.kacigaya", name = "kit-update", version.ref = "kit" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 libmpv = { group = "dev.jdtech.mpv", name = "libmpv", version.ref = "libmpv" }

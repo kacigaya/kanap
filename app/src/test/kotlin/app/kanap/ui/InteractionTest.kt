@@ -14,12 +14,14 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import app.kanap.core.R as CoreR
@@ -32,11 +34,18 @@ import app.kanap.data.SeerrSession
 import app.kanap.data.SeerrStatus
 import app.kanap.data.SortBy
 import app.kanap.data.SortOrder
+import app.kanap.preview.dummyEpisode
+import app.kanap.preview.dummyMovie
+import app.kanap.preview.dummyShow
+import app.kanap.viewmodel.DownloadsAction
+import app.kanap.viewmodel.DownloadsState
 import app.kanap.viewmodel.ExploreAction
 import app.kanap.viewmodel.ExploreState
 import app.kanap.viewmodel.LibraryAction
 import app.kanap.viewmodel.LibraryState
+import app.kanap.viewmodel.PreferenceMultiSelect
 import app.kanap.viewmodel.PreferenceSelect
+import app.kanap.viewmodel.ReadyDownload
 import app.kanap.viewmodel.SearchAction
 import app.kanap.viewmodel.SearchState
 import kotlinx.coroutines.flow.flowOf
@@ -267,5 +276,89 @@ class InteractionTest {
         rule.onNodeWithText("Dark").assertIsSelected()
         rule.onNodeWithText("System").performClick()
         rule.runOnIdle { assertEquals(listOf<String?>("system"), values) }
+    }
+
+    @Test
+    fun selectedDownloadsAreDeletedTogether() {
+        val ready =
+            listOf(
+                ReadyDownload(dummyMovie.copy(name = "First"), listOf(dummyMovie)),
+                ReadyDownload(dummyShow.copy(name = "Second"), listOf(dummyEpisode)),
+            )
+        val actions = mutableListOf<DownloadsAction>()
+        val selecting = mutableListOf<Boolean>()
+        show {
+            DownloadsScreenLayout(
+                state = DownloadsState(isLoading = false, ready = ready),
+                onAction = actions::add,
+                onSelectingChange = selecting::add,
+            )
+        }
+
+        rule.onNodeWithText("First").performTouchInput { longClick() }
+        rule.onNodeWithText("1 selected").assertExists()
+        rule.onNodeWithContentDescription("Select all").performClick()
+        rule.onNodeWithText("2 selected").assertExists()
+        rule.onNodeWithContentDescription("Delete download").performClick()
+        rule.onNodeWithText("Delete 2 downloads?").assertExists()
+        rule.onNodeWithText("Remove").performClick()
+
+        rule.runOnIdle {
+            assertEquals(listOf<DownloadsAction>(DownloadsAction.OnDeleteClick(ready)), actions)
+            assertEquals(listOf(false, true, false), selecting)
+        }
+        rule.onNodeWithText("2 selected").assertDoesNotExist()
+    }
+
+    @Test
+    fun languageSearchFiltersTheOptions() {
+        val values = mutableListOf<String?>()
+        show {
+            SettingsSelectCard(
+                preference =
+                    PreferenceSelect(
+                        nameStringResource = CoreR.string.settings_preferred_audio_language,
+                        backendPreference = Preference("", null),
+                        options = CoreR.array.languages,
+                        optionValues = CoreR.array.languages_values,
+                        optionsIncludeNull = true,
+                        value = "abk",
+                    ),
+                onUpdate = values::add,
+            )
+        }
+
+        rule.onNodeWithText("Preferred audio language").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("ukrain")
+        rule.onNodeWithText("1 option").assertExists()
+        rule.onNodeWithText("Abkhazian").assertDoesNotExist()
+        rule.onNodeWithText("Ukrainian").performClick()
+
+        rule.runOnIdle { assertEquals(listOf<String?>("ukr"), values) }
+        rule.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun segmentTypesApplyAtOnce() {
+        val values = mutableListOf<Set<String>>()
+        show {
+            SettingsMultiSelectCard(
+                preference =
+                    PreferenceMultiSelect(
+                        nameStringResource =
+                            CoreR.string.pref_player_media_segments_skip_button_type,
+                        backendPreference = Preference("", emptySet()),
+                        options = CoreR.array.media_segments_type,
+                        optionValues = CoreR.array.media_segments_type_values,
+                    ),
+                onUpdate = values::add,
+            )
+        }
+
+        rule.onNodeWithText("Segment type to display the skip button").performClick()
+        rule.onNodeWithText("Intro").performClick()
+        rule.onNodeWithText("Outro").performClick()
+
+        rule.runOnIdle { assertEquals(listOf(setOf("INTRO"), setOf("INTRO", "OUTRO")), values) }
     }
 }

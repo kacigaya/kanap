@@ -40,8 +40,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalToggleButton
@@ -51,6 +52,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SplitButtonDefaults
@@ -111,7 +113,9 @@ import app.kanap.preview.dummyPerson
 import app.kanap.preview.dummyVideoMetadata
 import app.kanap.viewmodel.DownloaderState
 import app.kit.theme.Space
+import app.kit.ui.ActionSheet
 import app.kit.ui.Bone
+import app.kit.ui.SheetAction
 import app.kit.ui.Skeleton
 import coil3.compose.AsyncImage
 import java.io.File
@@ -559,27 +563,32 @@ fun ItemButtonsBar(
     }
 
     if (storageSelectionDialogOpen) {
-        val locations =
-            remember(storageLocations) {
-                storageLocations.map { dir ->
-                    val location =
-                        if (Environment.isExternalStorageRemovable(dir)) CoreR.string.external
-                        else CoreR.string.internal
-                    val availableMegaBytes = StatFs(dir.path).availableBytes.div(1000000)
-                    resources.getString(
-                        CoreR.string.storage_name,
-                        resources.getString(location),
-                        availableMegaBytes,
+        ActionSheet(
+            title = stringResource(CoreR.string.select_storage_location),
+            actions =
+                storageLocations.mapIndexed { index, dir ->
+                    val removable = remember(dir) { Environment.isExternalStorageRemovable(dir) }
+                    val free =
+                        remember(dir) {
+                            Formatter.formatShortFileSize(context, StatFs(dir.path).availableBytes)
+                        }
+                    SheetAction(
+                        label =
+                            stringResource(
+                                if (removable) CoreR.string.external else CoreR.string.internal,
+                            ),
+                        icon =
+                            painterResource(
+                                if (removable) CoreR.drawable.ic_hard_drive
+                                else CoreR.drawable.ic_smartphone,
+                            ),
+                        summary = stringResource(CoreR.string.storage_free, free),
+                        onClick = {
+                            selectedStorageIndex = index
+                            onDownloadClick(index)
+                        },
                     )
-                }
-            }
-        StorageSelectionDialog(
-            storageLocations = locations,
-            onSelect = { storageIndex ->
-                selectedStorageIndex = storageIndex
-                onDownloadClick(selectedStorageIndex)
-                storageSelectionDialogOpen = false
-            },
+                },
             onDismiss = { storageSelectionDialogOpen = false },
         )
     }
@@ -758,26 +767,25 @@ fun PlayButton(
                 leadingButton = {
                     SplitButtonDefaults.LeadingButton(
                         onClick = { onClick(false) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = height),
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = enabled,
-                        shapes = SplitButtonDefaults.leadingButtonShapesFor(height),
-                        contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(height),
                     ) {
-                        PlayLabel(stringResource(CoreR.string.resume))
+                        Icon(
+                            painter = painterResource(CoreR.drawable.ic_play),
+                            contentDescription = null,
+                            modifier =
+                                Modifier.padding(end = ButtonDefaults.IconSpacing)
+                                    .size(ButtonDefaults.IconSize),
+                        )
+                        Text(stringResource(CoreR.string.resume))
                     }
                 },
                 trailingButton = {
                     SplitButtonDefaults.TrailingButton(
                         checked = menuOpen,
                         onCheckedChange = { menuOpen = it },
-                        modifier =
-                            Modifier.heightIn(min = height).semantics {
-                                stateDescription = menuState
-                            },
+                        modifier = Modifier.semantics { stateDescription = menuState },
                         enabled = enabled,
-                        shapes = SplitButtonDefaults.trailingButtonShapesFor(height),
-                        contentPadding =
-                            SplitButtonDefaults.trailingButtonContentPaddingFor(height),
                     ) {
                         val rotation by
                             animateFloatAsState(if (menuOpen) 180f else 0f, label = "arrow")
@@ -785,26 +793,31 @@ fun PlayButton(
                             painter = painterResource(CoreR.drawable.ic_chevron_down),
                             contentDescription = stringResource(CoreR.string.more_play_options),
                             modifier =
-                                Modifier.size(SplitButtonDefaults.trailingButtonIconSizeFor(height))
-                                    .graphicsLayer { rotationZ = rotation },
+                                Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer {
+                                    rotationZ = rotation
+                                },
                         )
                     }
                 },
             )
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(CoreR.string.play_from_start)) },
-                    onClick = {
-                        menuOpen = false
-                        onClick(true)
-                    },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_rotate_ccw),
-                            contentDescription = null,
-                        )
-                    },
-                )
+            DropdownMenuPopup(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                    DropdownMenuItem(
+                        onClick = {
+                            menuOpen = false
+                            onClick(true)
+                        },
+                        text = { Text(stringResource(CoreR.string.play_from_start)) },
+                        shape = MenuDefaults.itemShape(index = 0, count = 1).shape,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_rotate_ccw),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                    )
+                }
             }
         }
     }

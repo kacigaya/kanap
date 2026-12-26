@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -51,7 +50,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass
 import app.kanap.core.R as CoreR
 import app.kit.theme.Space
 
@@ -95,6 +93,8 @@ class GridCellsAdaptiveWithMinColumns(private val minSize: Dp, private val minCo
 
 val LocalBarSpace = compositionLocalOf { 0.dp }
 
+val LocalNavigationRail = compositionLocalOf { false }
+
 val LocalSnackbar = staticCompositionLocalOf { SnackbarHostState() }
 
 val LocalOfflineMode = compositionLocalOf<Boolean> { error("Offline mode not defined") }
@@ -132,28 +132,13 @@ fun Modifier.parallaxLayoutModifier(lazyListState: LazyListState, rate: Int) =
 data class SafePadding(val start: Dp, val top: Dp, val end: Dp, val bottom: Dp)
 
 @Composable
-fun rememberSafePadding(handleStartInsets: Boolean = true): SafePadding {
+fun rememberSafePadding(): SafePadding {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
 
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-
     val safePaddingStart =
-        if (handleStartInsets) {
-            with(density) { WindowInsets.safeDrawing.getLeft(this, layoutDirection).toDp() }
-        } else {
-            // Navigation rail handles safe drawing inset in medium and expanded width
-            when {
-                windowSizeClass.isWidthAtLeastBreakpoint(
-                    WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
-                ) -> 0.dp
-                windowSizeClass.isWidthAtLeastBreakpoint(
-                    WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
-                ) -> 0.dp
-                else ->
-                    with(density) { WindowInsets.safeDrawing.getLeft(this, layoutDirection).toDp() }
-            }
-        }
+        if (LocalNavigationRail.current) 0.dp
+        else with(density) { WindowInsets.safeDrawing.getLeft(this, layoutDirection).toDp() }
 
     val safePaddingTop = with(density) { WindowInsets.safeDrawing.getTop(this).toDp() }
     val safePaddingEnd =
@@ -175,6 +160,7 @@ fun PageTopBar(
     modifier: Modifier = Modifier,
     details: String? = null,
     onBack: (() -> Unit)? = null,
+    onClose: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Column(
@@ -199,13 +185,21 @@ fun PageTopBar(
             modifier =
                 Modifier.fillMaxWidth()
                     .padding(
-                        start = Space.S24,
+                        start = if (onClose == null) Space.S24 else Space.S12,
                         top = if (onBack == null) 20.dp else Space.S8,
                         end = Space.S12,
                         bottom = Space.S16,
                     ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (onClose != null) {
+                IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        painter = painterResource(CoreR.drawable.ic_x),
+                        contentDescription = stringResource(CoreR.string.end_selection),
+                    )
+                }
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
