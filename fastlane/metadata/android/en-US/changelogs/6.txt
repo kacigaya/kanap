@@ -1,0 +1,6 @@
+- One Library page for your media, trending titles, and your requests.
+- One search for your library and Seerr.
+- Movie and show pages have layers, and a tapped picture grows into the page.
+- New player: a clear picture, larger controls, and options beside the video.
+- A card offers the next episode at the end credits.
+- Hold a poster for quick actions, and swipe a download to delete it.

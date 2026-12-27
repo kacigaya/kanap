@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - My media and Explore are now one Library page. It starts with your libraries and favorites, then shows trending titles, the progress of your requests, and popular titles from Seerr.
 - Search is a button beside the tabs. It searches your library and Seerr at the same time, puts the best match first with a Play or Request button, and remembers your last five titles.
@@ -18,6 +18,8 @@
 - Double tap a side of the player to jump, and tap again to jump further.
 - Icons and button texts are bolder.
 - The new texts are in English and French. Other languages show them in English.
+
+Requires Android 10 or later. Version 0.5.0 can install this one from Settings. Otherwise, install the APK for your device over the previous version. Use `SHA256SUMS.txt` to check the file.
 
 ## 0.5.0
 
