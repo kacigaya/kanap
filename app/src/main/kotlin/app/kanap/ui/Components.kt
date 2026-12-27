@@ -1,5 +1,6 @@
 package app.kanap.ui
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -365,6 +366,10 @@ enum class Direction {
     VERTICAL,
 }
 
+internal fun Context.localImage(uri: Uri?): Uri? =
+    if (uri == null || uri.scheme != null) uri
+    else Uri.Builder().appendEncodedPath("$filesDir").appendEncodedPath(uri.path).build()
+
 @Composable
 fun ItemPoster(
     item: KanapItem,
@@ -387,17 +392,8 @@ fun ItemPoster(
         }
     }
 
-    // Ugly workaround to append the files directory when loading local images
-    if (imageUri?.scheme == null) {
-        imageUri =
-            Uri.Builder()
-                .appendEncodedPath("${context.filesDir}")
-                .appendEncodedPath(imageUri?.path)
-                .build()
-    }
-
     AsyncImage(
-        model = imageUri,
+        model = context.localImage(imageUri),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         onSuccess = readColor,

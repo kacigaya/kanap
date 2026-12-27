@@ -597,9 +597,10 @@ internal fun SegmentedChoice(
     onSelect: (Int) -> Unit,
     description: String,
     modifier: Modifier = Modifier,
+    iconsOnly: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val largeText = LocalDensity.current.fontScale >= 1.5f
+    val largeText = LocalDensity.current.fontScale >= 1.5f && !iconsOnly
     Row(
         modifier =
             modifier
@@ -637,11 +638,13 @@ internal fun SegmentedChoice(
             ) {
                 Icon(
                     painter = painterResource(option.icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    contentDescription = option.label.takeIf { iconsOnly },
+                    modifier = Modifier.size(if (iconsOnly) 20.dp else 18.dp),
                 )
-                Spacer(Modifier.width(6.dp))
-                Text(text = option.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!iconsOnly) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(text = option.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }

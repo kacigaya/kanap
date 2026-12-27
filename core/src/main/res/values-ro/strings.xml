@@ -106,7 +106,6 @@
     <string name="download_paused">Pauzat</string>
     <string name="download_downloading">Se descarcă…</string>
     <string name="download_failed">Descărcarea a eșuat</string>
-    <string name="player_controls_rewind">Derulare înapoi</string>
     <string name="player_controls_skip_forward">Săriți înainte</string>
     <string name="select_audio_track">Selectați pista audio</string>
     <string name="select_subtitle_track">Selectați subtitrările</string>
@@ -116,8 +115,6 @@
     <string name="player_controls_skip_back">Săriți înapoi</string>
     <string name="player_controls_exit">Ieșiți din player</string>
     <string name="player_controls_skip_intro">Omite introducerea</string>
-    <string name="player_controls_fast_forward">Derulare rapidă înainte</string>
-    <string name="player_trickplay">Trickplay</string>
     <string name="player_controls_progress">Bară de progres</string>
     <string name="player_controls_next_episode">Următorul episod</string>
     <string name="player_controls_skip_recap">Omite recapitularea</string>

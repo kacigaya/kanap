@@ -11,6 +11,11 @@
 - When you scroll down, the navigation bar keeps only the current tab and Search.
 - Downloads shows the space that Kanap uses, a large card for the current download, and the episodes of each show. Swipe a download left to delete it, then tap Undo to keep it.
 - Request sheets show the picture and the logo of a title that is on your server.
+- The player keeps the middle of the picture clear. Play is larger, and the jump buttons show their seconds.
+- One bar in the player opens the chapters, audio, subtitles, and speed. On wide screens, they open beside the picture, so you see each change.
+- The seek bar has a gap at each chapter, and the preview shows the chapter name. "Chapter markers" in Settings now works.
+- At the end credits, a card shows the next episode. The skip button shows how long it stays.
+- Double tap a side of the player to jump, and tap again to jump further.
 - Icons and button texts are bolder.
 - The new texts are in English and French. Other languages show them in English.
 

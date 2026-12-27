@@ -113,11 +113,8 @@
     <string name="player_controls_picture_in_picture">Angi bile-i-bilde</string>
     <string name="player_controls_lock">Låser spilleren</string>
     <string name="player_controls_skip_back">Hopp bakover</string>
-    <string name="player_controls_rewind">Spol tilbake</string>
     <string name="player_controls_exit">Avslutt spiller</string>
-    <string name="player_controls_fast_forward">Spol fremover</string>
     <string name="player_controls_skip_forward">Hopp fremover</string>
-    <string name="player_trickplay">Førehandsvising</string>
     <string name="player_controls_progress">Fremdriftsstolpe</string>
     <string name="player_controls_skip_intro">Hopp over intro</string>
     <string name="player_controls_skip_outro">Hopp over outro</string>

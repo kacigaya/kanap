@@ -107,11 +107,8 @@
     <string name="player_controls_skip_back">Hop tilbage</string>
     <string name="player_controls_exit">Stop afspiller</string>
     <string name="player_controls_skip_intro">Spring over intro</string>
-    <string name="player_controls_fast_forward">Spol frem</string>
     <string name="player_controls_skip_forward">Spring frem</string>
-    <string name="player_trickplay">Spole afspille</string>
     <string name="player_controls_progress">Process indikator</string>
-    <string name="player_controls_rewind">Spol tilbage</string>
     <string name="add_server">Tilføj server</string>
     <string name="add_server_btn_connect">Forbind</string>
     <string name="add_server_error_empty_address">Tom server-adresse</string>

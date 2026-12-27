@@ -260,6 +260,9 @@ class PlaylistManager(private val repository: JellyfinRepository) {
             externalSubtitles = externalSubtitles,
             chapters = chapters.toPlayerChapters(),
             trickplayInfo = trickplayInfo,
+            seriesName = if (this is KanapEpisode) seriesName else null,
+            logo = if (this is KanapEpisode) images.showLogo else images.logo,
+            image = if (this is KanapEpisode) images.primary else images.backdrop,
         )
     }
 

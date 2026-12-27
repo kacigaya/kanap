@@ -101,8 +101,6 @@
     <string name="select_subtitle_track">Izberite podnapise</string>
     <string name="select_a_version">Izberite različico</string>
     <string name="player_controls_exit">Izhod iz predvajalnika</string>
-    <string name="player_controls_rewind">Previj nazaj</string>
-    <string name="player_controls_fast_forward">Navijaj naprej</string>
     <string name="player_controls_skip_intro">Preskoči uvod</string>
     <string name="player_controls_lock">Zaklene predvajalnik</string>
     <string name="player_controls_skip_back">Preskoči nazaj</string>

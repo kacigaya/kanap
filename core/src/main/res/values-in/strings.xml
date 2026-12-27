@@ -110,11 +110,8 @@
     <string name="select_subtitle_track">Pilih subtitle</string>
     <string name="select_a_version">Pilih versi</string>
     <string name="player_controls_skip_back">Lewati ke belakang</string>
-    <string name="player_controls_rewind">Mundur</string>
     <string name="player_controls_exit">Keluar dari pemutar</string>
-    <string name="player_controls_fast_forward">Maju cepat</string>
     <string name="player_controls_skip_forward">Lewati ke depan</string>
-    <string name="player_trickplay">Trickplay</string>
     <string name="player_controls_progress">Bilah kemajuan</string>
     <string name="player_controls_skip_intro">Lewati pembuka</string>
     <string name="player_controls_skip_outro">Lewati penutup</string>

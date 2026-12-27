@@ -152,25 +152,16 @@ fun ItemHeader(
 ) {
     val context = LocalContext.current
     val safePadding = rememberSafePadding()
-    var backdropUri =
+    val backdropUri =
         when (item) {
             is KanapEpisode -> item.images.primary
             is KanapSeason -> item.images.showBackdrop
             else -> item.images.backdrop
         }
 
-    // Ugly workaround to append the files directory when loading local images
-    if (backdropUri?.scheme == null) {
-        backdropUri =
-            Uri.Builder()
-                .appendEncodedPath("${context.filesDir}")
-                .appendEncodedPath(backdropUri?.path)
-                .build()
-    }
-
     Box(modifier = modifier.fillMaxWidth().height(HeaderHeight).clipToBounds()) {
         AsyncImage(
-            model = backdropUri,
+            model = context.localImage(backdropUri),
             contentDescription = null,
             onSuccess = rememberArtworkColorReader(onColor),
             modifier =

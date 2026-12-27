@@ -5,10 +5,4 @@
 
     <include layout="@layout/exo_main_controls"/>
 
-    <include
-        layout="@layout/exo_locked_controls"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_gravity="bottom|end" />
-
 </FrameLayout>

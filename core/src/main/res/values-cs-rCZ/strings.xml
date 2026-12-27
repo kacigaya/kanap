@@ -101,15 +101,12 @@
     <string name="select_a_version">Vybrat verzi</string>
     <string name="player_controls_lock">Uzamkne přehrávač</string>
     <string name="player_controls_skip_back">Přeskočit zpět</string>
-    <string name="player_controls_rewind">Přetočit</string>
     <string name="player_controls_skip_intro">Přeskočit úvod</string>
     <string name="player_controls_exit">Ukončit přehrávač</string>
-    <string name="player_controls_fast_forward">Rychlý posun vpřed</string>
     <string name="player_controls_skip_forward">Přeskočit vpřed</string>
     <string name="player_controls_picture_in_picture">Vstoupit do režimu obraz v obraze</string>
     <string name="player_controls_progress">Ukazatel průběhu</string>
     <string name="none">Žádné</string>
-    <string name="player_trickplay">Trickplay</string>
     <string name="add_server">Přidat server</string>
     <string name="add_server_btn_connect">Připojit</string>
     <string name="add_server_error_empty_address">Prázdná adresa serveru</string>

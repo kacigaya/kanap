@@ -110,14 +110,11 @@
     <string name="select_audio_track">Hangsáv kiválasztása</string>
     <string name="select_subtitle_track">Felirat kiválasztása</string>
     <string name="player_controls_exit">Kilépés a lejátszóból</string>
-    <string name="player_controls_rewind">Visszatekerés</string>
-    <string name="player_controls_fast_forward">Előrepörgetés</string>
     <string name="player_controls_skip_intro">Intro kihagyása</string>
     <string name="player_controls_lock">Zárolja a lejátszót</string>
     <string name="player_controls_skip_back">Ugrás vissza</string>
     <string name="player_controls_skip_forward">Ugrás előre</string>
     <string name="player_controls_progress">Idővonal</string>
-    <string name="player_trickplay">Trükkös játék</string>
     <string name="player_controls_picture_in_picture">Belépés kép a képben</string>
     <string name="add_server">Szerver hozzáadása</string>
     <string name="add_server_error_outdated">Elavult szerver verzió: %1$s. Kérlek frissítsd a szervert</string>

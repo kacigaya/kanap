@@ -111,15 +111,12 @@
     <string name="select_audio_track">Wähle eine Audiospur</string>
     <string name="select_subtitle_track">Wähle eine Untertitelspur</string>
     <string name="player_controls_exit">Player verlassen</string>
-    <string name="player_controls_rewind">Wiederholen</string>
-    <string name="player_controls_fast_forward">Vorspulen</string>
     <string name="player_controls_skip_intro">Intro überspringen</string>
     <string name="player_controls_lock">Player sperren</string>
     <string name="player_controls_skip_back">Zurück springen</string>
     <string name="player_controls_skip_forward">Vor springen</string>
     <string name="player_controls_progress">Fortschrittsbalken</string>
     <string name="player_controls_picture_in_picture">Bild-in-Bild öffnen</string>
-    <string name="player_trickplay">Pseudovideo</string>
     <string name="player_controls_skip_outro">Outro überspringen</string>
     <string name="player_controls_next_episode">Nächste Episode</string>
     <string name="player_controls_skip_recap">Zusammenfassung überspringen</string>
