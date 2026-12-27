@@ -310,11 +310,11 @@ private fun PlayerButtons(
                     Icon(
                         painter =
                             painterResource(
-                                if (state.showPlay) CoreR.drawable.ic_play
+                                if (state.showPlay) CoreR.drawable.ic_play_filled
                                 else CoreR.drawable.ic_pause,
                             ),
                         contentDescription = playLabel,
-                        modifier = Modifier.size(IconButtonDefaults.largeIconSize),
+                        modifier = Modifier.size(40.dp),
                     )
                 }
             },
