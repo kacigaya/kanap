@@ -606,6 +606,12 @@ data class KanapImages(
     val showLogo: Uri? = null,
 )
 
+fun JellyfinRepository.logoUri(itemId: UUID): Uri =
+    Uri.parse(getBaseUrl())
+        .buildUpon()
+        .appendEncodedPath("items/$itemId/Images/${ImageType.LOGO}")
+        .build()
+
 fun BaseItemDto.toKanapImages(jellyfinRepository: JellyfinRepository): KanapImages {
     val baseUrl = Uri.parse(jellyfinRepository.getBaseUrl())
     val primary =

@@ -2,8 +2,6 @@ package app.kanap.ui
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -14,9 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -26,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import app.kanap.core.R as CoreR
@@ -56,6 +53,7 @@ import app.kanap.viewmodel.PreferenceSelect
 import app.kanap.viewmodel.ReadyDownload
 import app.kanap.viewmodel.SearchAction
 import app.kanap.viewmodel.SearchState
+import java.util.UUID
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -150,36 +148,81 @@ class InteractionTest {
     }
 
     @Test
-    fun searchKeepsTheTextWhenTheScopeChanges() {
+    fun searchAsksTheLibraryAndSeerr() {
         val library = mutableListOf<SearchAction>()
         val requests = mutableListOf<ExploreAction>()
         show {
-            SearchBarForTest(
-                exploreState = ExploreState(session = SeerrSession("", "", 1)),
-                onSearchAction = library::add,
+            SearchScreenLayout(
+                state = SearchState(items = listOf(dummyMovie), searched = true),
+                exploreState =
+                    ExploreState(
+                        session = SeerrSession("", "", 1),
+                        results = listOf(seerrMovie(1, dummyMovie.id), seerrMovie(2, null)),
+                    ),
+                onAction = library::add,
                 onExploreAction = requests::add,
+                onBack = {},
             )
         }
 
-        rule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("dune")
-        rule.waitForIdle()
+        rule.onNode(hasSetTextAction()).performTextInput("dune")
         rule.mainClock.advanceTimeBy(1_000)
         rule.runOnIdle {
             assertTrue(SearchAction.Search("dune") in library)
-            assertTrue(ExploreAction.Search("dune") !in requests)
+            assertTrue(ExploreAction.Search("dune") in requests)
         }
+        rule.onNodeWithText("Library 1").assertExists()
+        rule.onNodeWithText("Seerr 1").assertExists()
+        rule.onNodeWithText("Request 1").assertDoesNotExist()
+        rule.onNodeWithText("Request 2").assertExists()
 
-        rule.onNodeWithText("To request").performClick()
-        rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(1_000)
-        rule.runOnIdle { assertTrue(ExploreAction.Search("dune") in requests) }
+        rule.onNodeWithText("Library 1").performClick()
+        rule.onNodeWithText("Request 2").assertDoesNotExist()
+    }
+
+    private fun seerrMovie(id: Int, jellyfinId: UUID?) =
+        SeerrMedia(
+            id = id,
+            type = SeerrMediaType.MOVIE,
+            title = "Request $id",
+            year = "2026",
+            overview = null,
+            posterUrl = null,
+            status = SeerrStatus.NONE,
+            jellyfinId = jellyfinId,
+        )
+
+    @Test
+    fun searchHidesTheFilterWithoutSeerr() {
+        show {
+            SearchScreenLayout(
+                state = SearchState(items = listOf(dummyMovie), searched = true),
+                exploreState = ExploreState(),
+                onAction = {},
+                onExploreAction = {},
+                onBack = {},
+                initialQuery = "alita",
+            )
+        }
+        rule.onNodeWithText(dummyMovie.name).assertExists()
+        rule.onNodeWithText("Library 1").assertDoesNotExist()
     }
 
     @Test
-    fun searchHidesTheScopesWithoutSeerr() {
-        show { SearchBarForTest(ExploreState(), {}, {}) }
-        rule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).assertExists()
-        rule.onNodeWithText("To request").assertDoesNotExist()
+    fun matchPrefersTheStartOfAWord() {
+        assertEquals(6, matchStart("Hydra Dragon", "dr"))
+        assertEquals(0, matchStart("Dracula", "dr"))
+        assertEquals(2, matchStart("Hydra", "dr"))
+        assertEquals(-1, matchStart("Sahara", "dr"))
+    }
+
+    @Test
+    fun artworkColorTakesTheMostColorfulHue() {
+        val blue = 0xFF2060C0.toInt()
+        val orange = 0xFFC08040.toInt()
+        val gray = 0xFF808080.toInt()
+        assertEquals(blue, artworkColor(IntArray(256) { if (it % 4 == 0) orange else blue }))
+        assertEquals(null, artworkColor(IntArray(256) { gray }))
     }
 
     @Test
@@ -249,21 +292,6 @@ class InteractionTest {
         rule.onNodeWithText("4K · Seasons: 1, 2, 3, 4, 5, 6, 7, 8").assertExists()
     }
 
-    @Composable
-    private fun SearchBarForTest(
-        exploreState: ExploreState,
-        onSearchAction: (SearchAction) -> Unit,
-        onExploreAction: (ExploreAction) -> Unit,
-    ) =
-        KanapSearchBar(
-            searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded),
-            startScope = SearchScope.LIBRARY,
-            searchState = SearchState(),
-            onSearchAction = onSearchAction,
-            exploreState = exploreState,
-            onExploreAction = onExploreAction,
-        )
-
     @Test
     fun themePickerSavesTheStoredValue() {
         val values = mutableListOf<String?>()
@@ -316,6 +344,49 @@ class InteractionTest {
             assertEquals(listOf(false, true, false), selecting)
         }
         rule.onNodeWithText("2 selected").assertDoesNotExist()
+    }
+
+    @Test
+    fun aShowOpensToItsEpisodesAndASwipeDeletesOne() {
+        val episodes =
+            (1..2).map {
+                dummyEpisode.copy(id = UUID.randomUUID(), indexNumber = it, name = "E$it")
+            }
+        val actions = mutableListOf<DownloadsAction>()
+        show {
+            DownloadsScreenLayout(
+                state =
+                    DownloadsState(
+                        isLoading = false,
+                        ready = listOf(ReadyDownload(dummyShow, episodes)),
+                    ),
+                onAction = actions::add,
+            )
+        }
+
+        rule.onNodeWithText("E1", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("Episodes of ${dummyShow.name}").performClick()
+        rule.onNodeWithText("E1", substring = true).performTouchInput { swipeLeft() }
+        rule.runOnIdle {
+            assertEquals(
+                listOf<DownloadsAction>(
+                    DownloadsAction.OnSwipe(ReadyDownload(episodes[0], listOf(episodes[0]))),
+                ),
+                actions,
+            )
+        }
+    }
+
+    @Test
+    fun holdingACardLiftsIt() {
+        val lift = LiftState()
+        show {
+            CompositionLocalProvider(LocalLift provides lift) {
+                ItemCard(item = dummyMovie, direction = Direction.VERTICAL, onClick = {})
+            }
+        }
+        rule.onNodeWithText(dummyMovie.name).performTouchInput { longClick() }
+        rule.runOnIdle { assertEquals(dummyMovie, lift.lifted?.item) }
     }
 
     @Test

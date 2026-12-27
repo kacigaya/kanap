@@ -6,31 +6,31 @@
   <path
       android:pathData="M9,2h6v6h-6z"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M16,16h6v6h-6z"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M2,16h6v6h-6z"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M5,16v-4h14v4"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M12,12V8"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
 </vector>

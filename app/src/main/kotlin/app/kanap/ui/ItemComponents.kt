@@ -1,16 +1,22 @@
 package app.kanap.ui
 
+import android.app.Activity
 import android.app.DownloadManager
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
-import android.os.Environment
-import android.os.StatFs
 import android.text.format.Formatter
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,11 +39,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -60,6 +68,7 @@ import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +81,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -79,9 +91,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -90,10 +104,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.kanap.core.R as CoreR
 import app.kanap.data.AudioCodec
 import app.kanap.data.DisplayProfile
@@ -113,61 +130,28 @@ import app.kanap.preview.dummyPerson
 import app.kanap.preview.dummyVideoMetadata
 import app.kanap.viewmodel.DownloaderState
 import app.kit.theme.Space
-import app.kit.ui.ActionSheet
 import app.kit.ui.Bone
-import app.kit.ui.SheetAction
 import app.kit.ui.Skeleton
 import coil3.compose.AsyncImage
-import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.launch
 
-@Composable
-fun ItemHeader(
-    item: KanapItem,
-    scrollState: ScrollState,
-    content: @Composable (BoxScope.() -> Unit) = {},
-) {
-    val context = LocalContext.current
-    var backdropUri =
-        when (item) {
-            is KanapEpisode -> item.images.primary
-            else -> item.images.backdrop
-        }
-
-    // Ugly workaround to append the files directory when loading local images
-    if (backdropUri?.scheme == null) {
-        backdropUri =
-            Uri.Builder()
-                .appendEncodedPath("${context.filesDir}")
-                .appendEncodedPath(backdropUri?.path)
-                .build()
-    }
-
-    ItemHeaderBase(
-        item = item,
-        backdropImage = {
-            AsyncImage(
-                model = backdropUri,
-                contentDescription = null,
-                modifier =
-                    Modifier.fillMaxSize()
-                        .parallaxLayoutModifier(scrollState = scrollState, rate = 2),
-                placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
-                contentScale = ContentScale.Crop,
-            )
-        },
-        content = content,
-    )
-}
+private val HeaderHeight = 320.dp
+private val HeaderSheetCorner = 28.dp
+private val HeaderPosterWidth = 112.dp
+private val HeaderPosterRise = 96.dp
+private val HeaderPosterSink = 74.dp
 
 @Composable
 fun ItemHeader(
     item: KanapItem,
-    lazyListState: LazyListState,
-    content: @Composable (BoxScope.() -> Unit) = {},
+    scroll: () -> Int,
+    onColor: (Color) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
 ) {
     val context = LocalContext.current
+    val safePadding = rememberSafePadding()
     var backdropUri =
         when (item) {
             is KanapEpisode -> item.images.primary
@@ -184,66 +168,128 @@ fun ItemHeader(
                 .build()
     }
 
-    ItemHeaderBase(
-        item = item,
-        backdropImage = {
-            AsyncImage(
-                model = backdropUri,
-                contentDescription = null,
-                modifier =
-                    Modifier.fillMaxSize()
-                        .parallaxLayoutModifier(lazyListState = lazyListState, rate = 2),
-                placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
-                contentScale = ContentScale.Crop,
-            )
-        },
-        content = content,
-    )
-}
-
-@Composable
-private fun ItemHeaderBase(
-    item: KanapItem,
-    backdropImage: @Composable (() -> Unit),
-    content: @Composable (BoxScope.() -> Unit) = {},
-) {
-    val background = MaterialTheme.colorScheme.background
-    val isLight = background.luminance() > 0.5f
-
-    Box(
-        modifier =
-            Modifier.height(288.dp)
-                .then(
-                    if (isLight) {
-                        Modifier.clip(
-                            RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-                        )
-                    } else {
-                        Modifier.clipToBounds()
-                    },
-                ),
-    ) {
-        backdropImage()
+    Box(modifier = modifier.fillMaxWidth().height(HeaderHeight).clipToBounds()) {
+        AsyncImage(
+            model = backdropUri,
+            contentDescription = null,
+            onSuccess = rememberArtworkColorReader(onColor),
+            modifier =
+                Modifier.artworkTarget(item.id, Direction.HORIZONTAL, RectangleShape)
+                    .fillMaxSize()
+                    .parallaxLayoutModifier(scroll = scroll, rate = 2),
+            placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
+            contentScale = ContentScale.Crop,
+        )
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(Color.Black.copy(alpha = 0.1f))
+            val status = safePadding.top.toPx()
+            val end = status + 56.dp.toPx()
             drawRect(
                 brush =
                     Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.3f to Color.Transparent,
-                        1f to if (isLight) Color.Black.copy(alpha = 0.68f) else background,
+                        0f to Color.Black.copy(alpha = 0.6f),
+                        status / end to Color.Black.copy(alpha = 0.6f),
+                        1f to Color.Transparent,
+                        endY = end,
+                    ),
+                size = Size(size.width, end),
+            )
+            drawRect(
+                brush =
+                    Brush.verticalGradient(
+                        0.36f to Color.Transparent,
+                        0.64f to Color.Black.copy(alpha = 0.62f),
+                        1f to Color.Black.copy(alpha = 0.68f),
                     ),
             )
+            drawRect(
+                Color.Black.copy(alpha = (scroll() / size.height * 0.6f).coerceIn(0f, 0.5f)),
+            )
         }
-        CompositionLocalProvider(
-            LocalContentColor provides if (isLight) Color.White else LocalContentColor.current,
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(bottom = HeaderSheetCorner + Space.S16),
+            ) {
+                Box(
+                    modifier =
+                        Modifier.align(Alignment.BottomStart)
+                            .padding(
+                                start = safePadding.start + Space.S24 + HeaderPosterWidth + 20.dp,
+                                end = safePadding.end + Space.S24,
+                            ),
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ItemSheet(
+    item: KanapItem,
+    color: Color?,
+    details: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val safePadding = rememberSafePadding()
+    val surface = MaterialTheme.colorScheme.surface
+    val tint by
+        animateColorAsState(
+            targetValue = color?.copy(alpha = washAlpha()) ?: Color.Transparent,
+            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+            label = "tint",
+        )
+    val tintEnd = with(LocalDensity.current) { 144.dp.toPx() }
+    val shape = RoundedCornerShape(topStart = HeaderSheetCorner, topEnd = HeaderSheetCorner)
+    val posterShape = MaterialTheme.shapes.small
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .layout { measurable, constraints ->
+                    val overlap = HeaderSheetCorner.roundToPx()
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height - overlap) {
+                        placeable.place(0, -overlap)
+                    }
+                }
+                .background(surface, shape)
+                .background(
+                    Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0f)), endY = tintEnd),
+                    shape,
+                )
+                .padding(top = Space.S16),
+    ) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(
+                        start = safePadding.start + Space.S24,
+                        end = safePadding.end + Space.S24,
+                        bottom = Space.S16,
+                    ),
         ) {
             Box(
                 modifier =
-                    Modifier.fillMaxSize().padding(bottom = if (isLight) Space.S16 else Space.S4),
-                content = content,
+                    Modifier.width(HeaderPosterWidth)
+                        .height(HeaderPosterSink - Space.S16)
+                        .wrapContentHeight(Alignment.Bottom, unbounded = true),
+            ) {
+                ItemPoster(
+                    item = item,
+                    direction = Direction.VERTICAL,
+                    modifier =
+                        Modifier.artworkTarget(item.id, Direction.VERTICAL, posterShape)
+                            .shadow(6.dp, posterShape)
+                            .clip(posterShape),
+                )
+            }
+            Column(
+                modifier =
+                    Modifier.padding(start = HeaderPosterWidth + 20.dp)
+                        .heightIn(min = HeaderPosterSink - Space.S16),
+                content = details,
             )
         }
+        content()
     }
 }
 
@@ -255,6 +301,7 @@ fun ItemTitle(
     maxWidth: Dp = 280.dp,
     maxHeight: Dp = 96.dp,
     style: TextStyle = MaterialTheme.typography.headlineMediumEmphasized,
+    maxLines: Int = 3,
     onLogoMissing: () -> Unit = {},
 ) {
     var showLogo by remember(logo) { mutableStateOf(logo != null) }
@@ -275,11 +322,21 @@ fun ItemTitle(
             text = title,
             modifier = modifier.semantics { heading() },
             overflow = TextOverflow.Ellipsis,
-            maxLines = 3,
+            maxLines = maxLines,
             style = style,
         )
     }
 }
+
+@Composable
+fun HeaderTitle(title: String, logo: Uri?) =
+    ItemTitle(
+        title = title,
+        logo = logo,
+        maxWidth = 220.dp,
+        maxHeight = 72.dp,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
+    )
 
 @Composable
 fun DetailsRow(details: List<String>, rating: Float?, modifier: Modifier = Modifier) {
@@ -314,7 +371,7 @@ fun DetailsSkeleton(modifier: Modifier = Modifier) {
     val safePadding = rememberSafePadding()
     Skeleton(label = stringResource(CoreR.string.loading), modifier = modifier) {
         Column {
-            Bone(modifier = Modifier.fillMaxWidth().height(288.dp), shape = RectangleShape)
+            Bone(modifier = Modifier.fillMaxWidth().height(HeaderHeight), shape = RectangleShape)
             Column(
                 modifier =
                     Modifier.padding(
@@ -341,65 +398,139 @@ fun DetailsSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 fun ItemTopBar(
-    hasBackButton: Boolean,
-    hasHomeButton: Boolean,
-    onBackClick: () -> Unit = {},
-    onHomeClick: () -> Unit = {},
-    content: @Composable (RowScope.() -> Unit) = {},
+    onBackClick: () -> Unit,
+    onHomeClick: () -> Unit,
+    title: String? = null,
+    scroll: (() -> Int)? = null,
+    content: @Composable RowScope.(colors: ButtonColors) -> Unit = {},
 ) {
     val safePadding = rememberSafePadding()
+    val density = LocalDensity.current
+    val barHeight = safePadding.top + 64.dp
+    val collapseStart =
+        with(density) {
+                (HeaderHeight - HeaderSheetCorner - HeaderPosterRise - barHeight).toPx()
+            }
+            .coerceAtLeast(0f)
+    val collapseRange = with(density) { 40.dp.toPx() }
+    val titleStart =
+        with(density) { (HeaderHeight - HeaderSheetCorner - Space.S16 - barHeight).toPx() }
+    val progress = {
+        scroll?.let { ((it() - collapseStart) / collapseRange).coerceIn(0f, 1f) } ?: 0f
+    }
+    val currentScroll by rememberUpdatedState(scroll)
+    val covered by
+        remember(collapseStart, collapseRange) {
+            derivedStateOf {
+                (currentScroll?.invoke() ?: 0) > collapseStart + collapseRange / 2
+            }
+        }
+    val titled by
+        remember(titleStart) {
+            derivedStateOf { (currentScroll?.invoke() ?: 0) > titleStart }
+        }
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val container by
+        animateColorAsState(
+            if (covered) Color.Black.copy(alpha = 0f) else Color.Black.copy(alpha = 0.6f),
+            effects,
+            label = "button container",
+        )
+    val contentColor by
+        animateColorAsState(
+            if (covered) MaterialTheme.colorScheme.onSurface else Color.White,
+            effects,
+            label = "button content",
+        )
+    val bar = MaterialTheme.colorScheme.surfaceContainer
+    if (scroll != null) HeaderStatusBarIcons(light = !covered)
 
     Row(
         modifier =
             Modifier.fillMaxWidth()
+                .graphicsLayer { shadowElevation = 3.dp.toPx() * progress() }
+                .drawBehind { drawRect(bar, alpha = progress()) }
                 .padding(
                     start = safePadding.start + Space.S8,
                     top = safePadding.top + Space.S8,
                     end = safePadding.end + Space.S8,
+                    bottom = Space.S8,
                 ),
+        horizontalArrangement = Arrangement.spacedBy(Space.S4),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (hasBackButton) {
-            IconButton(
-                shapes = IconButtonDefaults.shapes(),
-                onClick = onBackClick,
-                modifier = Modifier.alpha(0.7f),
-                colors =
-                    IconButtonDefaults.iconButtonColors(
-                        containerColor = Color.Black,
-                        contentColor = Color.White,
-                    ),
+        val colors =
+            IconButtonDefaults.iconButtonColors(
+                containerColor = container,
+                contentColor = contentColor,
+            )
+        IconButton(
+            shapes = IconButtonDefaults.shapes(),
+            onClick = onBackClick,
+            colors = colors,
+        ) {
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_arrow_left),
+                contentDescription = stringResource(CoreR.string.back),
+            )
+        }
+        IconButton(
+            shapes = IconButtonDefaults.shapes(),
+            onClick = onHomeClick,
+            colors = colors,
+        ) {
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_home),
+                contentDescription = stringResource(CoreR.string.title_home),
+            )
+        }
+        content(
+            ButtonDefaults.buttonColors(containerColor = container, contentColor = contentColor),
+        )
+        title?.let {
+            AnimatedVisibility(
+                visible = titled,
+                modifier = Modifier.weight(1f),
+                enter = fadeIn() + slideInVertically { height -> height / 2 },
+                exit = fadeOut() + slideOutVertically { height -> height / 2 },
             ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_arrow_left),
-                    contentDescription = stringResource(CoreR.string.back),
+                Text(
+                    text = it,
+                    modifier = Modifier.padding(start = Space.S8).clearAndSetSemantics {},
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    fontWeight = FontWeight.Bold,
                 )
             }
         }
-        if (hasHomeButton) {
-            IconButton(
-                shapes = IconButtonDefaults.shapes(),
-                onClick = onHomeClick,
-                modifier = Modifier.alpha(0.7f),
-                colors =
-                    IconButtonDefaults.iconButtonColors(
-                        containerColor = Color.Black,
-                        contentColor = Color.White,
-                    ),
-            ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_home),
-                    contentDescription = stringResource(CoreR.string.title_home),
-                )
-            }
-        }
-        content()
     }
 }
 
 @Composable
+private fun HeaderStatusBarIcons(light: Boolean) {
+    val view = LocalView.current
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    LifecycleResumeEffect(light, dark) {
+        val window = view.context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = !light && !dark
+        onPauseOrDispose { controller?.isAppearanceLightStatusBars = !dark }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+
+@Composable
 @Preview(showBackground = true)
 private fun ItemTopBarPreview() {
-    KanapTheme { ItemTopBar(hasBackButton = true, hasHomeButton = true) }
+    KanapTheme { ItemTopBar(onBackClick = {}, onHomeClick = {}) }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -428,11 +559,9 @@ fun ItemButtonsBar(
     var cancelDownloadDialogOpen by remember { mutableStateOf(false) }
     var deleteDownloadDialogOpen by remember { mutableStateOf(false) }
     var selectedStorageIndex by remember { mutableIntStateOf(0) }
-    var storageLocations by remember { mutableStateOf(emptyList<File>()) }
 
     val startDownload = {
-        storageLocations = context.getExternalFilesDirs(null).filterNotNull()
-        if (storageLocations.size > 1) {
+        if (context.storageLocations().size > 1) {
             storageSelectionDialogOpen = true
         } else {
             selectedStorageIndex = 0
@@ -563,32 +692,11 @@ fun ItemButtonsBar(
     }
 
     if (storageSelectionDialogOpen) {
-        ActionSheet(
-            title = stringResource(CoreR.string.select_storage_location),
-            actions =
-                storageLocations.mapIndexed { index, dir ->
-                    val removable = remember(dir) { Environment.isExternalStorageRemovable(dir) }
-                    val free =
-                        remember(dir) {
-                            Formatter.formatShortFileSize(context, StatFs(dir.path).availableBytes)
-                        }
-                    SheetAction(
-                        label =
-                            stringResource(
-                                if (removable) CoreR.string.external else CoreR.string.internal,
-                            ),
-                        icon =
-                            painterResource(
-                                if (removable) CoreR.drawable.ic_hard_drive
-                                else CoreR.drawable.ic_smartphone,
-                            ),
-                        summary = stringResource(CoreR.string.storage_free, free),
-                        onClick = {
-                            selectedStorageIndex = index
-                            onDownloadClick(index)
-                        },
-                    )
-                },
+        StorageSheet(
+            onPick = { index ->
+                selectedStorageIndex = index
+                onDownloadClick(index)
+            },
             onDismiss = { storageSelectionDialogOpen = false },
         )
     }
@@ -832,7 +940,11 @@ private fun PlayLabel(text: String) {
         modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
     )
     Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(height)))
-    Text(text = text, style = ButtonDefaults.textStyleFor(height))
+    Text(
+        text = text,
+        fontWeight = FontWeight.Bold,
+        style = ButtonDefaults.textStyleFor(height),
+    )
 }
 
 private const val TICKS_PER_MINUTE = 600_000_000L
@@ -1144,20 +1256,27 @@ private fun PersonItemPreview() {
 @Composable
 fun EpisodeCard(episode: KanapEpisode, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val backgroundColor = MaterialTheme.colorScheme.background
+    val token = rememberArtworkToken()
+    val transitions = LocalArtworkTransitions.current
 
     Row(
         modifier =
-            modifier
-                .height(84.dp)
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .clickable(onClick = onClick),
+            modifier.height(84.dp).fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable {
+                transitions?.open(episode, token, Direction.HORIZONTAL)
+                onClick()
+            },
     ) {
         Box {
             ItemPoster(
                 item = episode,
                 direction = Direction.HORIZONTAL,
-                modifier = Modifier.clip(MaterialTheme.shapes.small),
+                modifier =
+                    Modifier.artworkSource(
+                            token,
+                            Direction.HORIZONTAL,
+                            MaterialTheme.shapes.small,
+                        )
+                        .clip(MaterialTheme.shapes.small),
             )
             Row(
                 modifier = Modifier.align(Alignment.TopEnd).padding(Space.S8),

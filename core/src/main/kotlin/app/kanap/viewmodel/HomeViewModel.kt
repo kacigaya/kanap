@@ -31,8 +31,6 @@ sealed interface HomeAction {
 
     data object OnRetryClick : HomeAction
 
-    data object OnSearchClick : HomeAction
-
     data object OnSettingsClick : HomeAction
 
     data object OnManageServers : HomeAction

@@ -6,63 +6,63 @@
   <path
       android:pathData="M13,12h8"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:fillColor="#00000000"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M13,18h8"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:fillColor="#00000000"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M13,6h8"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:fillColor="#00000000"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M3,12h1"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:fillColor="#00000000"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M3,18h1"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:fillColor="#00000000"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M3,6h1"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:fillColor="#00000000"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M8,12h1"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:fillColor="#00000000"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M8,18h1"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:fillColor="#00000000"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M8,6h1"
       android:strokeLineJoin="round"
-      android:strokeWidth="2"
+      android:strokeWidth="2.75"
       android:fillColor="#00000000"
       android:strokeColor="@android:color/white"
       android:strokeLineCap="round"/>

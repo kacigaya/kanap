@@ -38,6 +38,24 @@ class DownloadsStateTest {
     }
 
     @Test
+    fun swipedFilesLeaveTheListAndAnEmptyShowGoesWithThem() {
+        val movie = dummyMovie.copy(id = UUID.randomUUID())
+        val episodes = List(2) { dummyEpisode.copy(id = UUID.randomUUID()) }
+        val state =
+            DownloadsState(
+                ready =
+                    listOf(ReadyDownload(movie, listOf(movie)), ReadyDownload(dummyShow, episodes)),
+            )
+
+        assertEquals(listOf(dummyShow.id), state.without(listOf(movie)).ready.map { it.item.id })
+        assertEquals(
+            listOf(episodes[1]),
+            state.without(listOf(episodes[0])).ready.last().files,
+        )
+        assertEquals(listOf(movie.id), state.without(episodes).ready.map { it.item.id })
+    }
+
+    @Test
     fun progressHandlesUnknownSizesAndFinishedDownloads() {
         assertEquals(0f, DownloadProgress(DownloadManager.STATUS_PENDING, 0, -1).fraction)
         assertEquals(0.25f, DownloadProgress(DownloadManager.STATUS_RUNNING, 1, 4).fraction)

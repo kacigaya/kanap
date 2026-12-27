@@ -5,13 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,19 +19,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.PlayerActivity
 import app.kanap.data.KanapItem
+import app.kanap.data.KanapSeason
 import app.kanap.preview.dummySeason
 import app.kanap.viewmodel.SeasonAction
 import app.kanap.viewmodel.SeasonState
@@ -59,7 +51,7 @@ fun SeasonScreen(
     LaunchedEffect(true) { viewModel.loadSeason(seasonId = seasonId) }
 
     SeasonScreenLayout(
-        state = state,
+        state = state.copy(season = state.season ?: openedItem<KanapSeason>(seasonId)),
         onAction = { action ->
             when (action) {
                 is SeasonAction.Play -> {
@@ -89,6 +81,11 @@ internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> 
     val paddingBottom = safePadding.bottom + Space.S24
 
     val lazyListState = rememberLazyListState()
+    val scroll = {
+        if (lazyListState.firstVisibleItemIndex > 0) Int.MAX_VALUE
+        else lazyListState.firstVisibleItemScrollOffset
+    }
+    val color = rememberArtworkColor(state.season?.id)
 
     Box(modifier = Modifier.fillMaxSize()) {
         state.season?.let { season ->
@@ -101,61 +98,52 @@ internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> 
                 item {
                     ItemHeader(
                         item = season,
-                        lazyListState = lazyListState,
+                        scroll = scroll,
+                        onColor = { color.value = it },
                         content = {
-                            Row(
-                                modifier =
-                                    Modifier.align(Alignment.BottomStart)
-                                        .padding(start = paddingStart, end = paddingEnd),
-                                verticalAlignment = Alignment.Bottom,
-                            ) {
-                                ItemPoster(
-                                    item = season,
-                                    direction = Direction.VERTICAL,
-                                    modifier =
-                                        Modifier.width(120.dp).clip(MaterialTheme.shapes.small),
+                            Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
+                                HeaderTitle(
+                                    title = season.seriesName,
+                                    logo = season.images.showLogo,
                                 )
-                                Spacer(Modifier.width(Space.S16))
-                                Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
-                                    ItemTitle(
-                                        title = season.seriesName,
-                                        logo = season.images.showLogo,
-                                        maxWidth = 184.dp,
-                                        maxHeight = 64.dp,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                    Text(
-                                        text = season.name,
-                                        overflow = TextOverflow.Ellipsis,
-                                        maxLines = 3,
-                                        style = MaterialTheme.typography.headlineMediumEmphasized,
-                                    )
-                                }
                             }
                         },
                     )
-                    Spacer(Modifier.height(Space.S24.div(2)))
-                    ItemButtonsBar(
+                    ItemSheet(
                         item = season,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(SeasonAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onPlayedChange = { played ->
-                            onAction(
-                                if (played) SeasonAction.MarkAsPlayed
-                                else SeasonAction.UnmarkAsPlayed,
+                        color = color.value,
+                        details = {
+                            Text(
+                                text = season.name,
+                                overflow = TextOverflow.Ellipsis,
+                                maxLines = 2,
+                                style = MaterialTheme.typography.headlineSmallEmphasized,
                             )
                         },
-                        onFavoriteChange = { favorite ->
-                            onAction(
-                                if (favorite) SeasonAction.MarkAsFavorite
-                                else SeasonAction.UnmarkAsFavorite,
-                            )
-                        },
-                        modifier =
-                            Modifier.padding(start = paddingStart, end = paddingEnd).fillMaxWidth(),
-                        canPlay = state.episodes.isNotEmpty(),
-                    )
+                    ) {
+                        ItemButtonsBar(
+                            item = season,
+                            onPlayClick = { startFromBeginning ->
+                                onAction(SeasonAction.Play(startFromBeginning = startFromBeginning))
+                            },
+                            onPlayedChange = { played ->
+                                onAction(
+                                    if (played) SeasonAction.MarkAsPlayed
+                                    else SeasonAction.UnmarkAsPlayed,
+                                )
+                            },
+                            onFavoriteChange = { favorite ->
+                                onAction(
+                                    if (favorite) SeasonAction.MarkAsFavorite
+                                    else SeasonAction.UnmarkAsFavorite,
+                                )
+                            },
+                            modifier =
+                                Modifier.padding(start = paddingStart, end = paddingEnd)
+                                    .fillMaxWidth(),
+                            canPlay = state.episodes.isNotEmpty(),
+                        )
+                    }
                 }
                 items(items = state.episodes, key = { episode -> episode.id }) { episode ->
                     EpisodeCard(
@@ -168,22 +156,15 @@ internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> 
         } ?: DetailsSkeleton()
 
         ItemTopBar(
-            hasBackButton = true,
-            hasHomeButton = true,
+            scroll = scroll,
             onBackClick = { onAction(SeasonAction.OnBackClick) },
             onHomeClick = { onAction(SeasonAction.OnHomeClick) },
-        ) {
-            Spacer(modifier = Modifier.width(4.dp))
+        ) { colors ->
             state.season?.let { season ->
                 Button(
                     shapes = ButtonDefaults.shapes(),
                     onClick = { onAction(SeasonAction.NavigateToSeries(season.seriesId)) },
-                    modifier = Modifier.alpha(0.7f),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = Color.Black,
-                            contentColor = Color.White,
-                        ),
+                    colors = colors,
                 ) {
                     Text(text = season.seriesName, overflow = TextOverflow.Ellipsis, maxLines = 1)
                 }

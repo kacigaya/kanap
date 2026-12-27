@@ -110,6 +110,9 @@ class AppPreferences(val sharedPreferences: SharedPreferences) {
     // Seerr
     fun seerrSession(userId: UUID) = Preference<String?>("pref_seerr_session_$userId", null)
 
+    // Search
+    fun recentSearches(userId: UUID) = Preference<String?>("pref_recent_searches_$userId", null)
+
     // Migrations
     val mpvMigrated = Preference("mpv_migrated", false)
 

@@ -3,7 +3,7 @@ package app.kanap.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -34,31 +34,38 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import app.kanap.core.R as CoreR
 import app.kanap.data.CollectionSection
+import app.kanap.data.KanapBoxSet
 import app.kanap.data.KanapEpisode
 import app.kanap.data.KanapItem
 import app.kanap.data.KanapMovie
 import app.kanap.data.KanapSeason
+import app.kanap.data.KanapShow
 import app.kanap.data.isDownloaded
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyMovie
@@ -226,29 +233,61 @@ fun ItemCard(
     modifier: Modifier = Modifier,
     showSeriesName: Boolean = false,
     details: String? = null,
+    width: Dp = if (direction == Direction.HORIZONTAL) 260.dp else 150.dp,
 ) {
-    val width =
-        when (direction) {
-            Direction.HORIZONTAL -> 260
-            Direction.VERTICAL -> 150
+    val token = rememberArtworkToken()
+    val transitions = LocalArtworkTransitions.current
+    val lift = LocalLift.current?.takeIf { item.canLift }
+    val change = LocalItemChanges.current[item.id]
+    val shape = MaterialTheme.shapes.small
+    val poster = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val grouped = direction == Direction.VERTICAL && (item is KanapShow || item is KanapBoxSet)
+    val artwork = rememberArtworkColor(item.id)
+    val surface = MaterialTheme.colorScheme.surface
+    val onLift: () -> Unit = {
+        val coordinates = poster[0]
+        if (coordinates != null && coordinates.isAttached) {
+            lift?.lifted = Lifted(item, direction, token, coordinates.boundsInWindow())
         }
+    }
     Column(
         modifier =
             modifier
-                .width(width.dp)
-                .clip(MaterialTheme.shapes.small)
-                .clickable(onClick = { onClick(item) }),
+                .width(width)
+                .then(
+                    if (grouped) Modifier.posterStack(artwork.value, surface) else Modifier,
+                )
+                .clip(shape)
+                .combinedClickable(
+                    onLongClickLabel = stringResource(CoreR.string.item_actions),
+                    onLongClick = if (lift == null) null else onLift,
+                    onClick = {
+                        transitions?.open(item, token, direction)
+                        onClick(item)
+                    },
+                ),
     ) {
-        Surface(shape = MaterialTheme.shapes.small) {
+        Box(
+            modifier =
+                Modifier.onGloballyPositioned { poster[0] = it }
+                    .graphicsLayer { alpha = if (lift?.lifted?.token == token) 0f else 1f },
+        ) {
             Box {
-                ItemPoster(item = item, direction = direction)
+                ItemPoster(
+                    item = item,
+                    direction = direction,
+                    modifier = Modifier.artworkSource(token, direction, shape).clip(shape),
+                    onColor = if (grouped) ({ artwork.value = it }) else null,
+                )
                 Row(
                     modifier = Modifier.align(Alignment.TopEnd).padding(Space.S8),
                     horizontalArrangement = Arrangement.spacedBy(Space.S8),
                 ) {
                     if (item.isDownloaded()) DownloadedBadge()
-                    if (item.played) PlayedBadge()
-                    item.unplayedItemCount?.takeIf { it > 0 }?.let { ItemCountBadge(it) }
+                    if (change?.played ?: item.played) PlayedBadge()
+                    item.unplayedItemCount
+                        ?.takeIf { it > 0 && change?.played == null }
+                        ?.let { ItemCountBadge(it) }
                 }
                 if (direction == Direction.HORIZONTAL) {
                     ProgressBar(
@@ -327,7 +366,13 @@ enum class Direction {
 }
 
 @Composable
-fun ItemPoster(item: KanapItem, direction: Direction, modifier: Modifier = Modifier) {
+fun ItemPoster(
+    item: KanapItem,
+    direction: Direction,
+    modifier: Modifier = Modifier,
+    onColor: ((Color) -> Unit)? = null,
+) {
+    val readColor = onColor?.let { rememberArtworkColorReader(it) }
     val context = LocalContext.current
     var imageUri = item.images.primary
 
@@ -355,6 +400,7 @@ fun ItemPoster(item: KanapItem, direction: Direction, modifier: Modifier = Modif
         model = imageUri,
         contentDescription = null,
         contentScale = ContentScale.Crop,
+        onSuccess = readColor,
         modifier =
             modifier
                 .aspectRatio(if (direction == Direction.HORIZONTAL) 1.77f else 0.66f)

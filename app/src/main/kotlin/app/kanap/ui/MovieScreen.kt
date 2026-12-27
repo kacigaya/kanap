@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -27,6 +26,7 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.PlayerActivity
+import app.kanap.data.KanapMovie
 import app.kanap.preview.dummyMovie
 import app.kanap.preview.dummyVideoMetadata
 import app.kanap.util.ObserveAsEvents
@@ -78,7 +78,7 @@ fun MovieScreen(
     }
 
     MovieScreenLayout(
-        state = state,
+        state = state.copy(movie = state.movie ?: openedItem<KanapMovie>(movieId)),
         downloaderState = downloaderState,
         onAction = { action ->
             when (action) {
@@ -122,20 +122,18 @@ internal fun MovieScreenLayout(
     val paddingBottom = safePadding.bottom + Space.S24
 
     val scrollState = rememberScrollState()
+    val color = rememberArtworkColor(state.movie?.id)
 
     Box(modifier = Modifier.fillMaxSize()) {
         state.movie?.let { movie ->
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
                 ItemHeader(
                     item = movie,
-                    scrollState = scrollState,
+                    scroll = { scrollState.value },
+                    onColor = { color.value = it },
                     content = {
-                        Column(
-                            modifier =
-                                Modifier.align(Alignment.BottomStart)
-                                    .padding(start = paddingStart, end = paddingEnd),
-                        ) {
-                            ItemTitle(title = movie.name, logo = movie.images.logo)
+                        Column {
+                            HeaderTitle(title = movie.name, logo = movie.images.logo)
                             movie.originalTitle?.let { originalTitle ->
                                 if (originalTitle != movie.name) {
                                     Text(
@@ -149,82 +147,87 @@ internal fun MovieScreenLayout(
                         }
                     },
                 )
-                Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                    Spacer(Modifier.height(Space.S8))
-                    DetailsRow(
-                        details =
-                            listOfNotNull(
-                                movie.premiereDate?.year?.toString(),
-                                runtimeText(movie.runtimeTicks),
-                                movie.officialRating,
-                            ),
-                        rating = movie.communityRating,
-                    )
-                    Spacer(Modifier.height(Space.S12))
-                    state.videoMetadata?.let { videoMetadata ->
-                        VideoMetadataBar(videoMetadata)
+                ItemSheet(
+                    item = movie,
+                    color = color.value,
+                    details = {
+                        DetailsRow(
+                            details =
+                                listOfNotNull(
+                                    movie.premiereDate?.year?.toString(),
+                                    runtimeText(movie.runtimeTicks),
+                                    movie.officialRating,
+                                ),
+                            rating = movie.communityRating,
+                        )
+                    },
+                ) {
+                    Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
+                        state.videoMetadata?.let { videoMetadata ->
+                            VideoMetadataBar(videoMetadata)
+                            Spacer(Modifier.height(Space.S16))
+                        }
+                        ItemButtonsBar(
+                            item = movie,
+                            downloaderState = downloaderState,
+                            onPlayClick = { startFromBeginning ->
+                                onAction(MovieAction.Play(startFromBeginning = startFromBeginning))
+                            },
+                            onPlayedChange = { played ->
+                                onAction(
+                                    if (played) MovieAction.MarkAsPlayed
+                                    else MovieAction.UnmarkAsPlayed,
+                                )
+                            },
+                            onFavoriteChange = { favorite ->
+                                onAction(
+                                    if (favorite) MovieAction.MarkAsFavorite
+                                    else MovieAction.UnmarkAsFavorite,
+                                )
+                            },
+                            onTrailerClick = { uri -> onAction(MovieAction.PlayTrailer(uri)) },
+                            onDownloadClick = { storageIndex ->
+                                onDownloaderAction(DownloaderAction.Download(movie, storageIndex))
+                            },
+                            onDownloadCancelClick = {
+                                onDownloaderAction(DownloaderAction.CancelDownload(movie))
+                            },
+                            onDownloadDeleteClick = {
+                                onDownloaderAction(DownloaderAction.DeleteDownload(movie))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(Space.S8))
+                        if (state.displayExtraInfo && state.videoMetadata != null) {
+                            ExtraInfoText(videoMetadata = state.videoMetadata!!)
+                            Spacer(Modifier.height(Space.S16))
+                        }
+                        OverviewText(text = movie.overview, maxCollapsedLines = 3)
+                        Spacer(Modifier.height(Space.S16))
+                        InfoText(
+                            genres = movie.genres,
+                            director = state.director,
+                            writers = state.writers,
+                        )
                         Spacer(Modifier.height(Space.S16))
                     }
-                    ItemButtonsBar(
-                        item = movie,
-                        downloaderState = downloaderState,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(MovieAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onPlayedChange = { played ->
-                            onAction(
-                                if (played) MovieAction.MarkAsPlayed
-                                else MovieAction.UnmarkAsPlayed,
-                            )
-                        },
-                        onFavoriteChange = { favorite ->
-                            onAction(
-                                if (favorite) MovieAction.MarkAsFavorite
-                                else MovieAction.UnmarkAsFavorite,
-                            )
-                        },
-                        onTrailerClick = { uri -> onAction(MovieAction.PlayTrailer(uri)) },
-                        onDownloadClick = { storageIndex ->
-                            onDownloaderAction(DownloaderAction.Download(movie, storageIndex))
-                        },
-                        onDownloadCancelClick = {
-                            onDownloaderAction(DownloaderAction.CancelDownload(movie))
-                        },
-                        onDownloadDeleteClick = {
-                            onDownloaderAction(DownloaderAction.DeleteDownload(movie))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(Space.S8))
-                    if (state.displayExtraInfo && state.videoMetadata != null) {
-                        ExtraInfoText(videoMetadata = state.videoMetadata!!)
-                        Spacer(Modifier.height(Space.S16))
+                    if (state.actors.isNotEmpty()) {
+                        ActorsRow(
+                            actors = state.actors,
+                            onActorClick = { personId ->
+                                onAction(MovieAction.NavigateToPerson(personId))
+                            },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        )
                     }
-                    OverviewText(text = movie.overview, maxCollapsedLines = 3)
-                    Spacer(Modifier.height(Space.S16))
-                    InfoText(
-                        genres = movie.genres,
-                        director = state.director,
-                        writers = state.writers,
-                    )
-                    Spacer(Modifier.height(Space.S16))
+                    Spacer(Modifier.height(paddingBottom))
                 }
-                if (state.actors.isNotEmpty()) {
-                    ActorsRow(
-                        actors = state.actors,
-                        onActorClick = { personId ->
-                            onAction(MovieAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                Spacer(Modifier.height(paddingBottom))
             }
         } ?: DetailsSkeleton()
 
         ItemTopBar(
-            hasBackButton = true,
-            hasHomeButton = true,
+            title = state.movie?.name,
+            scroll = { scrollState.value },
             onBackClick = { onAction(MovieAction.OnBackClick) },
             onHomeClick = { onAction(MovieAction.OnHomeClick) },
         )

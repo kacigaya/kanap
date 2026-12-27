@@ -1,7 +1,8 @@
 package app.kanap.ui
 
-import androidx.compose.foundation.ScrollState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,9 +35,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -113,20 +118,10 @@ operator fun PaddingValues.plus(other: PaddingValues): PaddingValues {
     )
 }
 
-fun Modifier.parallaxLayoutModifier(scrollState: ScrollState, rate: Int) =
+fun Modifier.parallaxLayoutModifier(scroll: () -> Int, rate: Int) =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
-        val height = if (rate > 0) scrollState.value / rate else scrollState.value
-        layout(placeable.width, placeable.height) { placeable.place(0, height) }
-    }
-
-fun Modifier.parallaxLayoutModifier(lazyListState: LazyListState, rate: Int) =
-    layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        val height =
-            if (rate > 0) lazyListState.firstVisibleItemScrollOffset / rate
-            else lazyListState.firstVisibleItemScrollOffset
-        layout(placeable.width, placeable.height) { placeable.place(0, height) }
+        layout(placeable.width, placeable.height) { placeable.place(0, scroll() / rate) }
     }
 
 data class SafePadding(val start: Dp, val top: Dp, val end: Dp, val bottom: Dp)
@@ -255,6 +250,27 @@ fun CollapsingTopBar(
                 .union(WindowInsets.displayCutout)
                 .add(WindowInsets(left = Space.S8, right = Space.S8)),
         scrollBehavior = scrollBehavior,
+    )
+}
+
+@Composable
+internal fun TopFade(scrolled: () -> Boolean) {
+    val visible by remember { derivedStateOf(scrolled) }
+    val amount by
+        animateFloatAsState(
+            targetValue = if (visible) 1f else 0f,
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "top fade",
+        )
+    val surface = MaterialTheme.colorScheme.surface
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(rememberSafePadding().top + Space.S16)
+                .graphicsLayer { alpha = amount }
+                .background(
+                    Brush.verticalGradient(0.55f to surface, 1f to surface.copy(alpha = 0f)),
+                ),
     )
 }
 

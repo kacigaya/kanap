@@ -213,7 +213,7 @@ class SeerrClientTest {
         val client = client {
             Reply(
                 """{"page":1,"totalPages":3,"results":[
-                {"id":1,"mediaType":"movie","title":"M*A*S*H","releaseDate":"1970-01-25","posterPath":"/a.jpg","overview":"","mediaInfo":{"status":5}},
+                {"id":1,"mediaType":"movie","title":"M*A*S*H","releaseDate":"1970-01-25","posterPath":"/a.jpg","backdropPath":"/b.jpg","overview":"","mediaInfo":{"status":5,"jellyfinMediaId":"0123456789abcdef0123456789abcdef"}},
                 {"id":2,"mediaType":"tv","name":"M*A*S*H","firstAirDate":"","posterPath":null,"mediaInfo":null},
                 {"id":3,"mediaType":"person","name":"Someone"},
                 {"id":4,"mediaType":"collection","title":"Films"}]}""",
@@ -231,6 +231,10 @@ class SeerrClientTest {
         assertEquals("1970", movie.year)
         assertNull(movie.overview)
         assertEquals("$ADDRESS/imageproxy/tmdb/t/p/w342/a.jpg", movie.posterUrl)
+        assertEquals("$ADDRESS/imageproxy/tmdb/t/p/w780/b.jpg", movie.backdropUrl)
+        assertEquals("01234567-89ab-cdef-0123-456789abcdef", movie.jellyfinId.toString())
+        assertNull(show.backdropUrl)
+        assertNull(show.jellyfinId)
         assertEquals(SeerrStatus.AVAILABLE, movie.status)
         assertEquals(SeerrMediaType.TV, show.type)
         assertNull(show.year)

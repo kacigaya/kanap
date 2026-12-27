@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -37,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.PlayerActivity
 import app.kanap.core.R as CoreR
 import app.kanap.data.KanapItem
+import app.kanap.data.KanapShow
 import app.kanap.preview.dummyShow
 import app.kanap.util.getShowDateString
 import app.kanap.viewmodel.ShowAction
@@ -63,7 +63,7 @@ fun ShowScreen(
     LaunchedEffect(true) { viewModel.loadShow(showId = showId) }
 
     ShowScreenLayout(
-        state = state,
+        state = state.copy(show = state.show ?: openedItem<KanapShow>(showId)),
         onAction = { action ->
             when (action) {
                 is ShowAction.Play -> {
@@ -100,20 +100,18 @@ internal fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) 
     val paddingBottom = safePadding.bottom + Space.S24
 
     val scrollState = rememberScrollState()
+    val color = rememberArtworkColor(state.show?.id)
 
     Box(modifier = Modifier.fillMaxSize()) {
         state.show?.let { show ->
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
                 ItemHeader(
                     item = show,
-                    scrollState = scrollState,
+                    scroll = { scrollState.value },
+                    onColor = { color.value = it },
                     content = {
-                        Column(
-                            modifier =
-                                Modifier.align(Alignment.BottomStart)
-                                    .padding(start = paddingStart, end = paddingEnd),
-                        ) {
-                            ItemTitle(title = show.name, logo = show.images.logo)
+                        Column {
+                            HeaderTitle(title = show.name, logo = show.images.logo)
                             show.originalTitle?.let { originalTitle ->
                                 if (originalTitle != show.name) {
                                     Text(
@@ -127,98 +125,104 @@ internal fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) 
                         }
                     },
                 )
-                Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                    Spacer(Modifier.height(Space.S8))
-                    DetailsRow(
-                        details =
-                            listOfNotNull(
-                                getShowDateString(show),
-                                runtimeText(show.runtimeTicks),
-                                state.seasons.size
-                                    .takeIf { it > 0 }
-                                    ?.let {
-                                        pluralStringResource(CoreR.plurals.season_count, it, it)
-                                    },
-                                show.officialRating,
-                            ),
-                        rating = show.communityRating,
-                    )
-                    Spacer(Modifier.height(Space.S8))
-                    state.nextUp?.let { nextUp ->
-                        NextUpRow(
-                            episode = nextUp,
-                            onClick = { onAction(ShowAction.NavigateToItem(nextUp)) },
-                            modifier = Modifier.widthIn(max = 480.dp),
+                ItemSheet(
+                    item = show,
+                    color = color.value,
+                    details = {
+                        DetailsRow(
+                            details =
+                                listOfNotNull(
+                                    getShowDateString(show),
+                                    runtimeText(show.runtimeTicks),
+                                    state.seasons.size
+                                        .takeIf { it > 0 }
+                                        ?.let {
+                                            pluralStringResource(CoreR.plurals.season_count, it, it)
+                                        },
+                                    show.officialRating,
+                                ),
+                            rating = show.communityRating,
                         )
-                    }
-                    ItemButtonsBar(
-                        item = show,
-                        nextUp = state.nextUp,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(ShowAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onPlayedChange = { played ->
-                            onAction(
-                                if (played) ShowAction.MarkAsPlayed else ShowAction.UnmarkAsPlayed,
-                            )
-                        },
-                        onFavoriteChange = { favorite ->
-                            onAction(
-                                if (favorite) ShowAction.MarkAsFavorite
-                                else ShowAction.UnmarkAsFavorite,
-                            )
-                        },
-                        onTrailerClick = { uri -> onAction(ShowAction.PlayTrailer(uri)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        canPlay = state.seasons.isNotEmpty(),
-                    )
-                    Spacer(Modifier.height(Space.S8))
-                    OverviewText(text = show.overview, maxCollapsedLines = 3)
-                    Spacer(Modifier.height(Space.S16))
-                    InfoText(
-                        genres = show.genres,
-                        director = state.director,
-                        writers = state.writers,
-                    )
-                    Spacer(Modifier.height(Space.S16))
-                }
-
-                if (state.seasons.isNotEmpty()) {
-                    SectionHeader(
-                        title = stringResource(CoreR.string.seasons),
-                        modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
-                    )
-                    LazyRow(
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                        horizontalArrangement = Arrangement.spacedBy(Space.S24),
-                    ) {
-                        items(items = state.seasons, key = { item -> item.id }) { season ->
-                            ItemCard(
-                                item = season,
-                                direction = Direction.VERTICAL,
-                                onClick = { onAction(ShowAction.NavigateToItem(season)) },
+                    },
+                ) {
+                    Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
+                        state.nextUp?.let { nextUp ->
+                            NextUpRow(
+                                episode = nextUp,
+                                onClick = { onAction(ShowAction.NavigateToItem(nextUp)) },
+                                modifier = Modifier.widthIn(max = 480.dp),
                             )
                         }
+                        ItemButtonsBar(
+                            item = show,
+                            nextUp = state.nextUp,
+                            onPlayClick = { startFromBeginning ->
+                                onAction(ShowAction.Play(startFromBeginning = startFromBeginning))
+                            },
+                            onPlayedChange = { played ->
+                                onAction(
+                                    if (played) ShowAction.MarkAsPlayed
+                                    else ShowAction.UnmarkAsPlayed,
+                                )
+                            },
+                            onFavoriteChange = { favorite ->
+                                onAction(
+                                    if (favorite) ShowAction.MarkAsFavorite
+                                    else ShowAction.UnmarkAsFavorite,
+                                )
+                            },
+                            onTrailerClick = { uri -> onAction(ShowAction.PlayTrailer(uri)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            canPlay = state.seasons.isNotEmpty(),
+                        )
+                        Spacer(Modifier.height(Space.S8))
+                        OverviewText(text = show.overview, maxCollapsedLines = 3)
+                        Spacer(Modifier.height(Space.S16))
+                        InfoText(
+                            genres = show.genres,
+                            director = state.director,
+                            writers = state.writers,
+                        )
+                        Spacer(Modifier.height(Space.S16))
                     }
-                    Spacer(Modifier.height(Space.S16))
-                }
 
-                if (state.actors.isNotEmpty()) {
-                    ActorsRow(
-                        actors = state.actors,
-                        onActorClick = { personId ->
-                            onAction(ShowAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
+                    if (state.seasons.isNotEmpty()) {
+                        SectionHeader(
+                            title = stringResource(CoreR.string.seasons),
+                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                            horizontalArrangement = Arrangement.spacedBy(Space.S24),
+                        ) {
+                            items(items = state.seasons, key = { item -> item.id }) { season ->
+                                ItemCard(
+                                    item = season,
+                                    direction = Direction.VERTICAL,
+                                    onClick = { onAction(ShowAction.NavigateToItem(season)) },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(Space.S16))
+                    }
+
+                    if (state.actors.isNotEmpty()) {
+                        ActorsRow(
+                            actors = state.actors,
+                            onActorClick = { personId ->
+                                onAction(ShowAction.NavigateToPerson(personId))
+                            },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        )
+                    }
+                    Spacer(Modifier.height(paddingBottom))
                 }
-                Spacer(Modifier.height(paddingBottom))
             }
         } ?: DetailsSkeleton()
 
         ItemTopBar(
-            hasBackButton = true,
-            hasHomeButton = true,
+            title = state.show?.name,
+            scroll = { scrollState.value },
             onBackClick = { onAction(ShowAction.OnBackClick) },
             onHomeClick = { onAction(ShowAction.OnHomeClick) },
         )

@@ -26,8 +26,10 @@ Kanap is a third-party Android app for [Jellyfin](https://jellyfin.org). It play
 
 - Browse movies, shows, seasons, episodes, collections, and favorites. Home shows Continue Watching, Next Up, suggestions, and the latest media.
 - Connect to Seerr with your Jellyfin account. You enter only the Seerr address.
-- Explore trending and popular titles from Seerr, search for movies and shows, and request a movie or chosen seasons. The status of your 20 most recent requests shows in Explore.
-- Download movies and episodes, and play them in offline mode. Watch state syncs back to the server.
+- The Library page starts with your libraries and favorites. With Seerr, it also shows trending and popular titles to request, and the progress of your 20 most recent requests.
+- One search covers your library and Seerr. You can play or request the best match at once, and your last five titles stay in the search.
+- Hold a poster to play it, mark it as a favorite or watched, or download it.
+- Download movies and episodes, and play them in offline mode. A bar shows the space that Kanap uses and the free space. Watch state syncs back to the server.
 - Direct play only. Kanap does not ask the server to transcode.
 - ExoPlayer
   - Video codecs: H.263, H.264, H.265, VP8, VP9, AV1. Support depends on the device.
@@ -61,7 +63,7 @@ To verify a download, run `apksigner verify --print-certs` and compare the certi
 <h2 id="seerr"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dark/h-seerr.svg"><img src="assets/readme/light/h-seerr.svg" alt="Connect Seerr"></picture></h2>
 
 1. In Jellyfin, check that Quick Connect is on.
-2. In Kanap, open **Explore** and enter the address of your Seerr server.
+2. In Kanap, open **Library**, tap **Connect to Seerr**, and enter the address of your Seerr server.
 3. Tap **Connect**. Kanap signs you in with the Jellyfin account that you use in the app.
 
 - This gives the Seerr server an access token for your Jellyfin account, so only connect to a server that you trust.
