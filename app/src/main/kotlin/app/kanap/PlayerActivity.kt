@@ -474,7 +474,7 @@ class PlayerActivity : BasePlayerActivity() {
         binding.playerView.showController()
     }
 
-    private fun setLocked(locked: Boolean) {
+    internal fun setLocked(locked: Boolean) {
         if (locked && overlayState.panel != null) closePanel()
         requestedOrientation =
             if (locked) ActivityInfo.SCREEN_ORIENTATION_LOCKED

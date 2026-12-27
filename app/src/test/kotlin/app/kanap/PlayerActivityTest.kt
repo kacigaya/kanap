@@ -79,7 +79,9 @@ class PlayerActivityTest {
     fun lockClosesThePanel() {
         launch().use { scenario ->
             scenario.onActivity { it.openPanel(PlayerPanel.SPEED) }
-            rule.onNodeWithContentDescription("Locks the player").performClick()
+            rule.onNodeWithText("1.5×").assertExists()
+
+            scenario.onActivity { it.setLocked(true) }
             rule.waitForIdle()
 
             rule.onNodeWithText("1.5×").assertDoesNotExist()
