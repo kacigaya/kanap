@@ -1096,6 +1096,7 @@ private val SheetPosterWidth = 104.dp
 private val SheetPosterRise = 84.dp
 private val SheetPosterSink = 73.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RequestSheetHeader(media: SeerrMedia, logo: Uri?) {
     val textStart = Space.S24 + SheetPosterWidth + Space.S16

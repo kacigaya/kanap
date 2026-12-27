@@ -261,6 +261,8 @@ private fun MainNavigation(
     val itemActions: ItemActionsViewModel = viewModel()
     val itemChanges by itemActions.changes.collectAsStateWithLifecycle()
     var storageItem by remember { mutableStateOf<KanapItem?>(null) }
+    val currentRoute = navigationState.currentBackStack().last()
+    LaunchedEffect(currentRoute) { currentRoute.itemId?.let(itemActions::forget) }
     val messageScope = rememberCoroutineScope()
     ObserveAsEvents(itemActions.messages) { message ->
         messageScope.launch { snackbar.showSnackbar(message.asString(context.resources)) }
@@ -766,6 +768,17 @@ private fun EntryProviderScope<NavKey>.mainEntries(
         LicenseTextPage(route = key, onBack = dropUnlessResumed { navigator.goBack() })
     }
 }
+
+private val NavKey.itemId: UUID?
+    get() =
+        when (this) {
+            is MovieRoute -> movieId
+            is ShowRoute -> showId
+            is SeasonRoute -> seasonId
+            is EpisodeRoute -> episodeId
+            is CollectionRoute -> collectionId
+            else -> null
+        }?.let(UUID::fromString)
 
 private fun navigateToItem(navigator: Navigator, item: KanapItem) {
     when (item) {
