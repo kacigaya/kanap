@@ -25,7 +25,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -50,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.core.view.isVisible
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -104,12 +108,12 @@ import app.kit.theme.Space
 import app.kit.ui.RefreshBox
 import coil3.compose.AsyncImage
 import java.util.UUID
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
     onLibraryClick: (library: KanapCollection) -> Unit,
-    onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onManageServers: () -> Unit,
     onItemClick: (item: KanapItem) -> Unit,
@@ -130,7 +134,6 @@ fun HomeScreen(
                 is HomeAction.OnItemClick -> onItemClick(action.item)
                 is HomeAction.OnPlayClick -> context.startPlayer(action.item)
                 is HomeAction.OnLibraryClick -> onLibraryClick(action.library)
-                is HomeAction.OnSearchClick -> onSearchClick()
                 is HomeAction.OnSettingsClick -> onSettingsClick()
                 is HomeAction.OnManageServers -> onManageServers()
                 else -> Unit
@@ -210,7 +213,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                             items = section.items,
                             itemsPadding = itemsPadding,
                             onAction = onAction,
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier.zIndex(-1f).animateItem(),
                         )
                     }
                 }
@@ -234,12 +237,14 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                 }
             }
         }
+        TopFade {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+        }
     }
 
     HomeHeader(
         isLoading = state.isLoading && !pulled,
         onServerClick = { showServerSelectionBottomSheet = true },
-        onSearchClick = { onAction(HomeAction.OnSearchClick) },
         onUserClick = { onAction(HomeAction.OnSettingsClick) },
         modifier = Modifier.padding(start = paddingStart, top = paddingTop, end = paddingEnd),
     )
@@ -290,12 +295,9 @@ private fun HomeScreenLayoutPreview() {
 fun HomeHeader(
     isLoading: Boolean,
     onServerClick: () -> Unit,
-    onSearchClick: () -> Unit,
     onUserClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isOfflineMode = LocalOfflineMode.current
-
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         HeaderButton(
             onClick = onServerClick,
@@ -311,14 +313,6 @@ fun HomeHeader(
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S12)) {
             AnimatedVisibility(visible = isLoading, enter = fadeIn(), exit = fadeOut()) {
                 LoadingIndicator(modifier = Modifier.padding(Space.S12).size(32.dp))
-            }
-            if (!isOfflineMode) {
-                HeaderButton(
-                    onClick = onSearchClick,
-                    description = stringResource(CoreR.string.search),
-                ) {
-                    Icon(painterResource(CoreR.drawable.ic_search), contentDescription = null)
-                }
             }
             HeaderButton(
                 onClick = onUserClick,
@@ -362,13 +356,11 @@ private fun HomeHeaderLoadingPreview() {
         HomeHeader(
             isLoading = true,
             onServerClick = {},
-            onSearchClick = {},
             onUserClick = {},
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeCarousel(
     items: List<KanapItem>,
@@ -376,24 +368,72 @@ fun HomeCarousel(
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val carouselState = rememberCarouselState { items.size }
+    BoxWithConstraints(modifier = modifier) {
+        if (maxWidth < DeckMaxWidth) SuggestedDeck(items, itemsPadding, onAction)
+        else SuggestedCarousel(items, itemsPadding, onAction)
+    }
+}
 
-    Column(modifier = modifier) {
-        SectionHeader(
-            title = stringResource(CoreR.string.home_suggested),
-            modifier = Modifier.padding(itemsPadding),
-        ) {
-            Text(
-                text =
-                    stringResource(
-                        CoreR.string.position_of,
-                        carouselState.currentItem + 1,
-                        items.size,
-                    ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
+@Composable
+private fun SuggestedHeader(position: Int, count: Int, itemsPadding: PaddingValues) {
+    SectionHeader(
+        title = stringResource(CoreR.string.home_suggested),
+        modifier = Modifier.padding(itemsPadding),
+    ) {
+        Text(
+            text = stringResource(CoreR.string.position_of, position + 1, count),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun SuggestedDeck(
+    items: List<KanapItem>,
+    itemsPadding: PaddingValues,
+    onAction: (HomeAction) -> Unit,
+) {
+    val pagerState = rememberPagerState { items.size }
+    val colors = remember { mutableStateMapOf<UUID, Color>() }
+    Column(
+        modifier =
+            Modifier.artworkWash(washAlpha()) {
+                pagerState.blend(items.size) { colors[items[it].id] }
+            },
+    ) {
+        SuggestedHeader(pagerState.currentPage, items.size, itemsPadding)
+        HeroDeck(items = items, state = pagerState, itemsPadding = itemsPadding) {
+            item,
+            front,
+            offset ->
+            HomeCarouselItem(
+                item = item,
+                onAction = onAction,
+                modifier = Modifier.fillMaxSize(),
+                enabled = front,
+                textAlpha = { (1f - abs(offset()) * 1.6f).coerceIn(0f, 1f) },
+                parallax = {
+                    if (ValueAnimator.areAnimatorsEnabled()) -offset().coerceIn(-1f, 1f) / 2f
+                    else 0f
+                },
+                onColor = { colors[item.id] = it },
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SuggestedCarousel(
+    items: List<KanapItem>,
+    itemsPadding: PaddingValues,
+    onAction: (HomeAction) -> Unit,
+) {
+    val carouselState = rememberCarouselState { items.size }
+
+    Column {
+        SuggestedHeader(carouselState.currentItem, items.size, itemsPadding)
         BoxWithConstraints {
             HorizontalMultiBrowseCarousel(
                 state = carouselState,
@@ -451,7 +491,11 @@ fun HomeCarouselItem(
     modifier: Modifier = Modifier,
     textAlpha: () -> Float = { 1f },
     parallax: () -> Float = { 0f },
+    enabled: Boolean = true,
+    onColor: (Color) -> Unit = {},
 ) {
+    val token = rememberArtworkToken()
+    val transitions = LocalArtworkTransitions.current
     var hasLogo by remember(item.images.logo) { mutableStateOf(item.images.logo != null) }
     val colorStops =
         if (hasLogo) {
@@ -464,18 +508,37 @@ fun HomeCarouselItem(
             )
         }
 
-    Box(modifier = modifier.clickable { onAction(HomeAction.OnItemClick(item)) }) {
+    Box(
+        modifier =
+            modifier.clickable(enabled = enabled) {
+                transitions?.open(item, token, Direction.HORIZONTAL)
+                onAction(HomeAction.OnItemClick(item))
+            },
+    ) {
         AsyncImage(
             model = item.images.backdrop,
+            onSuccess = rememberArtworkColorReader(onColor),
             placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier =
-                Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = PARALLAX_ZOOM
-                    scaleY = PARALLAX_ZOOM
-                    translationX = size.width * PARALLAX_SHIFT * parallax()
-                },
+                Modifier.then(
+                        if (enabled) {
+                            Modifier.artworkSource(
+                                token,
+                                Direction.HORIZONTAL,
+                                RoundedCornerShape(DeckCorner),
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = PARALLAX_ZOOM
+                        scaleY = PARALLAX_ZOOM
+                        translationX = size.width * PARALLAX_SHIFT * parallax()
+                    },
         )
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(brush = Brush.verticalGradient(colorStops = colorStops))

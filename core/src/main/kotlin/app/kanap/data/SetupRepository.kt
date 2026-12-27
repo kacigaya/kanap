@@ -78,6 +78,7 @@ class SetupRepositoryImpl(
     override suspend fun deleteServer(serverId: String) {
         database.getUsers(serverId).forEach { user ->
             appPreferences.setValue(appPreferences.seerrSession(user.id), null)
+            appPreferences.setValue(appPreferences.recentSearches(user.id), null)
         }
         database.deleteServer(serverId)
     }
@@ -309,6 +310,7 @@ class SetupRepositoryImpl(
             return
         }*/
         appPreferences.setValue(appPreferences.seerrSession(userId), null)
+        appPreferences.setValue(appPreferences.recentSearches(userId), null)
         database.deleteUser(userId)
     }
 

@@ -2,8 +2,7 @@ package app.kanap.viewmodel
 
 import android.app.Application
 import android.app.DownloadManager
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.getValue
+import android.os.StatFs
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.kanap.data.KanapEpisode
@@ -34,7 +33,17 @@ sealed interface DownloadsAction {
     data class OnCancelClick(val item: KanapItem) : DownloadsAction
 
     data class OnDeleteClick(val downloads: List<ReadyDownload>) : DownloadsAction
+
+    data class OnPlayClick(val item: KanapItem) : DownloadsAction
+
+    data class OnSwipe(val download: ReadyDownload) : DownloadsAction
+
+    data class OnSwipeUndo(val download: ReadyDownload) : DownloadsAction
+
+    data class OnSwipeCommit(val download: ReadyDownload) : DownloadsAction
 }
+
+data class StorageSpace(val free: Long, val total: Long)
 
 data class ActiveDownload(val item: KanapItem, val progress: DownloadProgress? = null)
 
@@ -47,10 +56,23 @@ data class DownloadsState(
     val isLoading: Boolean = true,
     val active: List<ActiveDownload> = emptyList(),
     val ready: List<ReadyDownload> = emptyList(),
+    val storage: StorageSpace? = null,
     val error: Exception? = null,
 ) {
     val readyBytes: Long
         get() = ready.sumOf { it.bytes }
+
+    fun without(files: List<KanapItem>): DownloadsState {
+        val ids = files.map { it.id }.toSet()
+        return copy(
+            ready =
+                ready
+                    .map { download ->
+                        download.copy(files = download.files.filter { it.id !in ids })
+                    }
+                    .filter { it.files.isNotEmpty() },
+        )
+    }
 }
 
 class DownloadsViewModel(application: Application) : AndroidViewModel(application) {
@@ -59,16 +81,23 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
     private val preferences = application.kanap.preferences
     private val downloader = application.kanap.downloader
     private var job: Job? = null
+    private var swiped: ReadyDownload? = null
+    private var visible = false
 
     private val _state = MutableStateFlow(DownloadsState())
     val state = _state.asStateFlow()
 
     fun start() {
+        visible = true
+        poll()
+    }
+
+    private fun poll() {
         job?.cancel()
         job = viewModelScope.launch {
             try {
                 do {
-                    val state = load()
+                    val state = load().without(swiped?.files.orEmpty())
                     _state.value = state
                     while (_state.value.active.isNotEmpty()) {
                         val active =
@@ -96,6 +125,7 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun stop() {
+        visible = false
         job?.cancel()
     }
 
@@ -108,12 +138,49 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
                     ?.let { database.getEpisodesByServerId(it) }
                     .orEmpty()
                     .map { it.toKanapEpisode(database, userId) }
-            downloadsState(repository.getDownloads(), episodes)
+            downloadsState(repository.getDownloads(), episodes).copy(storage = storageSpace())
         }
+
+    private fun storageSpace(): StorageSpace? =
+        getApplication<Application>()
+            .getExternalFilesDirs(null)
+            .filterNotNull()
+            .mapNotNull { directory ->
+                try {
+                    StatFs(directory.path)
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            }
+            .takeIf { it.isNotEmpty() }
+            ?.let { stats ->
+                StorageSpace(
+                    free = stats.sumOf { it.availableBytes },
+                    total = stats.sumOf { it.totalBytes },
+                )
+            }
+
+    private fun swipe(download: ReadyDownload) {
+        swiped?.let(::commitSwipe)
+        swiped = download
+        _state.update { it.without(download.files) }
+    }
+
+    private fun commitSwipe(download: ReadyDownload) {
+        if (swiped != download) return
+        swiped = null
+        delete(download.files)
+    }
+
+    private fun undoSwipe(download: ReadyDownload) {
+        if (swiped != download) return
+        swiped = null
+        poll()
+    }
 
     private fun delete(files: List<KanapItem>) {
         viewModelScope.launch {
-            stop()
+            job?.cancel()
             files.forEach { item ->
                 val source = item.localSource ?: return@forEach
                 val downloadId = source.downloadId
@@ -123,15 +190,19 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
                     downloader.deleteItem(item, source)
                 }
             }
-            start()
+            if (visible) poll()
         }
     }
 
     fun onAction(action: DownloadsAction) {
         when (action) {
-            is DownloadsAction.OnItemClick -> Unit
+            is DownloadsAction.OnItemClick,
+            is DownloadsAction.OnPlayClick -> Unit
             is DownloadsAction.OnCancelClick -> delete(listOf(action.item))
             is DownloadsAction.OnDeleteClick -> delete(action.downloads.flatMap { it.files })
+            is DownloadsAction.OnSwipe -> swipe(action.download)
+            is DownloadsAction.OnSwipeUndo -> undoSwipe(action.download)
+            is DownloadsAction.OnSwipeCommit -> commitSwipe(action.download)
         }
     }
 }

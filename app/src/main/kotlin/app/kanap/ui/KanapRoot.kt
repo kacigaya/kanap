@@ -1,31 +1,25 @@
 package app.kanap.ui
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
+import android.animation.ValueAnimator
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.FloatingToolbarExitDirection
-import androidx.compose.material3.FloatingToolbarScrollBehavior
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarState
-import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -33,7 +27,6 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -44,11 +37,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -62,6 +58,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.window.core.layout.WindowSizeClass
 import app.kanap.core.R as CoreR
 import app.kanap.data.CollectionType
@@ -73,27 +71,29 @@ import app.kanap.data.KanapItem
 import app.kanap.data.KanapMovie
 import app.kanap.data.KanapSeason
 import app.kanap.data.KanapShow
+import app.kanap.startPlayer
+import app.kanap.util.ObserveAsEvents
 import app.kanap.util.navigateOrReuse
 import app.kanap.util.resumedAction
+import app.kanap.viewmodel.ItemActionsViewModel
 import app.kanap.viewmodel.PermissionAction
 import app.kanap.viewmodel.PermissionViewModel
 import app.kit.ui.BackCardPage
 import app.kit.ui.BackCardTransform
-import app.kit.ui.FloatingNavBar
 import app.kit.ui.rememberBackCard
 import java.util.UUID
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.add
 
-private val TOP_LEVEL_ROUTES = setOf(HomeRoute, MediaRoute, ExploreRoute, DownloadsRoute)
-private val GLOBAL_TRANSITION_SPEC = fadeIn(tween(300)) togetherWith fadeOut(tween(300))
-
-data class TabBarItem(
-    @param:StringRes val title: Int,
-    @param:DrawableRes val icon: Int,
-    val route: NavKey,
-    val enabled: Boolean = true,
-)
+private val TOP_LEVEL_ROUTES = setOf(HomeRoute, MediaRoute, DownloadsRoute)
+private const val STEP_BACK_SCALE = 0.97f
+private const val BACK_SETTLE_MILLIS = 500L
+private val FADE = fadeIn(tween(300)) togetherWith fadeOut(tween(300))
+private val PUSH =
+    fadeIn(tween(300)) togetherWith fadeOut(tween(300)) + scaleOut(targetScale = STEP_BACK_SCALE)
+private val POP =
+    fadeIn(tween(300)) + scaleIn(initialScale = STEP_BACK_SCALE) togetherWith fadeOut(tween(300))
 
 val homeTab =
     TabBarItem(title = CoreR.string.title_home, icon = CoreR.drawable.ic_home, route = HomeRoute)
@@ -103,13 +103,6 @@ val mediaTab =
         title = CoreR.string.title_media,
         icon = CoreR.drawable.ic_library,
         route = MediaRoute,
-    )
-
-val exploreTab =
-    TabBarItem(
-        title = CoreR.string.title_explore,
-        icon = CoreR.drawable.ic_compass,
-        route = ExploreRoute,
     )
 
 val downloadsTab =
@@ -152,9 +145,6 @@ fun KanapRoot(
             listOf(saveableStateHolderDecorator, viewModelStoreDecorator)
         }
 
-    val searchBarState = rememberSearchBarState()
-    val exploreSearchBarState = rememberSearchBarState()
-
     // Live setup condition: keep the back stacks in a consistent state across mode switches. The
     // stacks are reconciled during composition (rather than in a LaunchedEffect, which only runs
     // after the first frame has been composed) so the first frame of the new mode already shows
@@ -191,8 +181,6 @@ fun KanapRoot(
                 navigator = navigator,
                 entryDecorators = entryDecorators,
                 isOfflineMode = LocalOfflineMode.current,
-                searchBarState = searchBarState,
-                exploreSearchBarState = exploreSearchBarState,
                 permissionViewModel = permissionViewModel,
                 permissionApplicable = permissionState.currentRequest != null,
             )
@@ -219,16 +207,12 @@ private fun MainNavigation(
     navigator: Navigator,
     entryDecorators: List<NavEntryDecorator<NavKey>>,
     isOfflineMode: Boolean,
-    searchBarState: SearchBarState,
-    exploreSearchBarState: SearchBarState,
     permissionViewModel: PermissionViewModel,
     permissionApplicable: Boolean,
 ) {
-    val scope = rememberCoroutineScope()
-
     val navigationItems =
         when (isOfflineMode) {
-            false -> listOf(homeTab, mediaTab, exploreTab, downloadsTab)
+            false -> listOf(homeTab, mediaTab, downloadsTab)
             true -> listOf(homeTab, downloadsTab)
         }
     val tabRoutes = navigationItems.map { it.route }
@@ -236,27 +220,7 @@ private fun MainNavigation(
     val topLevelRoute = navigationState.topLevelRoute
     val atTabRoot = navigationState.currentBackStack().last() == topLevelRoute
     var selectingDownloads by remember { mutableStateOf(false) }
-    val showBottomBar =
-        atTabRoot &&
-            !selectingDownloads &&
-            topLevelRoute in tabRoutes &&
-            searchBarState.targetValue != SearchBarValue.Expanded &&
-            exploreSearchBarState.targetValue != SearchBarValue.Expanded
-
-    // Each search bar belongs to its tab: collapse it when the active top level route changes away
-    // from the tab (e.g. via the home button on a detail screen) so that the bottom bar is shown
-    // again.
-    LaunchedEffect(topLevelRoute) {
-        if (topLevelRoute != MediaRoute && searchBarState.targetValue == SearchBarValue.Expanded) {
-            scope.launch { searchBarState.animateToCollapsed() }
-        }
-        if (
-            topLevelRoute != ExploreRoute &&
-                exploreSearchBarState.targetValue == SearchBarValue.Expanded
-        ) {
-            scope.launch { exploreSearchBarState.animateToCollapsed() }
-        }
-    }
+    val showBottomBar = atTabRoot && !selectingDownloads && topLevelRoute in tabRoutes
 
     val snackbar = remember { SnackbarHostState() }
 
@@ -266,28 +230,45 @@ private fun MainNavigation(
             .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val showRail = wide && navigationState.currentBackStack().last() !is SettingsFileEditRoute
     val barSpace = if (wide) 0.dp else floatingNavBarSpace()
-    val barScroll =
-        FloatingToolbarDefaults.exitAlwaysScrollBehavior(FloatingToolbarExitDirection.Bottom)
-    val expandBar = { barScroll.state.offset = 0f }
+    var scrolledDown by remember { mutableStateOf(false) }
+    val barScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                scrolledDown = compactAfterScroll(scrolledDown, consumed.y, available.y)
+                return Offset.Zero
+            }
+        }
+    }
+    val compactBar = scrolledDown && !rememberTouchExploration()
+    val expandBar = { scrolledDown = false }
 
     LaunchedEffect(topLevelRoute, showBottomBar) { expandBar() }
 
-    val onTabClick: (TabBarItem) -> Unit = { item ->
-        if (atTabRoot && item.route == MediaRoute && topLevelRoute == MediaRoute) {
-            scope.launch { searchBarState.animateToExpanded() }
+    val onTabClick: (TabBarItem) -> Unit = { item -> navigator.navigate(item.route) }
+    val openSearch = {
+        if (navigationState.currentBackStack().last() != SearchRoute) {
+            navigator.navigate(SearchRoute)
         }
-        navigator.navigate(item.route)
+    }
+
+    val context = LocalContext.current
+    val lift = remember { LiftState() }
+    val recede = remember { Recede() }
+    val itemActions: ItemActionsViewModel = viewModel()
+    val itemChanges by itemActions.changes.collectAsStateWithLifecycle()
+    var storageItem by remember { mutableStateOf<KanapItem?>(null) }
+    val messageScope = rememberCoroutineScope()
+    ObserveAsEvents(itemActions.messages) { message ->
+        messageScope.launch { snackbar.showSnackbar(message.asString(context.resources)) }
     }
 
     val entryProvider = entryProvider {
         mainEntries(
             navigator = navigator,
-            onSearchClick = {
-                scope.launch { searchBarState.animateToExpanded() }
-                navigator.navigateToRoot(MediaRoute)
-            },
-            searchBarState = searchBarState,
-            exploreSearchBarState = exploreSearchBarState,
             permissionViewModel = permissionViewModel,
             permissionApplicable = permissionApplicable,
             onDownloadsSelectingChange = { selectingDownloads = it },
@@ -316,33 +297,56 @@ private fun MainNavigation(
         navigationSuiteType =
             if (showRail) NavigationSuiteType.WideNavigationRailCollapsed
             else NavigationSuiteType.None,
+        primaryActionContent = {
+            if (showRail && !isOfflineMode) {
+                FloatingActionButton(
+                    onClick = openSearch,
+                    elevation = FloatingActionButtonDefaults.loweredElevation(),
+                ) {
+                    Icon(
+                        painter = painterResource(CoreR.drawable.ic_search),
+                        contentDescription = stringResource(CoreR.string.search),
+                    )
+                }
+            }
+        },
     ) {
         Box(modifier = Modifier.fillMaxSize().nestedScroll(barScroll)) {
             CompositionLocalProvider(
                 LocalBarSpace provides barSpace,
                 LocalNavigationRail provides showRail,
                 LocalSnackbar provides snackbar,
+                LocalLift provides lift,
+                LocalRecede provides recede,
+                LocalItemChanges provides itemChanges,
             ) {
-                NavDisplay(
-                    entries =
-                        navigationState.toDecoratedEntries(
-                            withBackCard(entryDecorators) { navigationState.depth },
-                            entryProvider,
-                        ),
-                    onBack = { navigator.goBack() },
-                    transitionSpec = { GLOBAL_TRANSITION_SPEC },
-                    popTransitionSpec = { GLOBAL_TRANSITION_SPEC },
-                    predictivePopTransitionSpec = { _ -> BackCardTransform },
-                )
+                SharedTransitionLayout(modifier = Modifier.stepBack(recede)) {
+                    val transitions = remember(this) { ArtworkTransitions(this) }
+                    TrackBackGesture(transitions)
+                    CompositionLocalProvider(LocalArtworkTransitions provides transitions) {
+                        NavDisplay(
+                            entries =
+                                navigationState.toDecoratedEntries(
+                                    withBackCard(entryDecorators) { navigationState.depth },
+                                    entryProvider,
+                                ),
+                            onBack = { navigator.goBack() },
+                            transitionSpec = { PUSH },
+                            popTransitionSpec = { POP },
+                            predictivePopTransitionSpec = { _ -> BackCardTransform },
+                        )
+                    }
+                }
             }
             if (!wide) {
                 KanapNavBar(
                     items = navigationItems,
                     selectedRoute = topLevelRoute,
                     visible = showBottomBar,
-                    onSelect = onTabClick,
-                    scrollBehavior = barScroll,
+                    onSelect = { item -> if (compactBar) expandBar() else onTabClick(item) },
                     modifier = Modifier.align(Alignment.BottomCenter),
+                    compact = compactBar,
+                    onSearch = openSearch.takeUnless { isOfflineMode },
                 )
             }
             SnackbarHost(
@@ -362,6 +366,67 @@ private fun MainNavigation(
             )
         }
     }
+
+    lift.lifted?.let { lifted ->
+        CompositionLocalProvider(
+            LocalRecede provides recede,
+            LocalItemChanges provides itemChanges,
+        ) {
+            LiftMenu(
+                lifted = lifted,
+                onPlay = {
+                    itemActions.forget(lifted.item.id)
+                    context.startPlayer(lifted.item)
+                },
+                onFavorite = { itemActions.setFavorite(lifted.item, it) },
+                onPlayed = { itemActions.setPlayed(lifted.item, it) },
+                onDownload = {
+                    if (context.storageLocations().size > 1) storageItem = lifted.item
+                    else itemActions.download(lifted.item, 0)
+                },
+                onDismiss = { lift.lifted = null },
+            )
+        }
+    }
+    storageItem?.let { item ->
+        StorageSheet(
+            onPick = { itemActions.download(item, it) },
+            onDismiss = { storageItem = null },
+        )
+    }
+}
+
+@Composable
+private fun Modifier.stepBack(recede: Recede): Modifier {
+    val amount by
+        animateFloatAsState(
+            targetValue = if (recede.modals > 0 && ValueAnimator.areAnimatorsEnabled()) 1f else 0f,
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+            label = "step back",
+        )
+    return graphicsLayer {
+        val step = amount.coerceIn(0f, 1f)
+        scaleX = 1f - (1f - STEP_BACK_SCALE) * step
+        scaleY = scaleX
+        shape = RoundedCornerShape(28.dp * step)
+        clip = step > 0f
+    }
+}
+
+@Composable
+private fun TrackBackGesture(transitions: ArtworkTransitions) {
+    val dispatcher =
+        checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
+    LaunchedEffect(dispatcher, transitions) {
+        dispatcher.transitionState.collectLatest { state ->
+            if (state is NavigationEventTransitionState.InProgress) {
+                transitions.backGesture = true
+            } else if (transitions.backGesture) {
+                delay(BACK_SETTLE_MILLIS)
+                transitions.backGesture = false
+            }
+        }
+    }
 }
 
 @Composable
@@ -372,48 +437,6 @@ private fun withBackCard(
     val backCard = rememberBackCard(depth)
     return remember(entryDecorators, backCard) {
         entryDecorators + NavEntryDecorator { entry -> BackCardPage(backCard) { entry.Content() } }
-    }
-}
-
-@Composable
-internal fun floatingNavBarSpace(): Dp =
-    FloatingToolbarDefaults.ContainerSize +
-        FloatingToolbarDefaults.ScreenOffset +
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
-@Composable
-internal fun KanapNavBar(
-    items: List<TabBarItem>,
-    selectedRoute: NavKey,
-    visible: Boolean,
-    onSelect: (TabBarItem) -> Unit,
-    modifier: Modifier = Modifier,
-    scrollBehavior: FloatingToolbarScrollBehavior? = null,
-) {
-    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = slideInVertically(spatial) { it } + fadeIn(effects),
-        exit = slideOutVertically(spatial) { it } + fadeOut(effects),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(floatingNavBarSpace()),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            FloatingNavBar(
-                tabs =
-                    items.map { item ->
-                        Triple(item, stringResource(item.title)) {
-                            Icon(painterResource(item.icon), contentDescription = null)
-                        }
-                    },
-                selected = items.firstOrNull { it.route == selectedRoute },
-                onSelect = onSelect,
-                scrollBehavior = scrollBehavior,
-            )
-        }
     }
 }
 
@@ -445,8 +468,8 @@ private fun SetupNavigation(
         onBack = goBack,
         entryDecorators = withBackCard(entryDecorators) { backStack.size },
         entryProvider = entryProvider,
-        transitionSpec = { GLOBAL_TRANSITION_SPEC },
-        popTransitionSpec = { GLOBAL_TRANSITION_SPEC },
+        transitionSpec = { FADE },
+        popTransitionSpec = { FADE },
         predictivePopTransitionSpec = { _ -> BackCardTransform },
     )
 }
@@ -532,9 +555,6 @@ private fun EntryProviderScope<NavKey>.setupEntries(
 
 private fun EntryProviderScope<NavKey>.mainEntries(
     navigator: Navigator,
-    onSearchClick: () -> Unit,
-    searchBarState: SearchBarState,
-    exploreSearchBarState: SearchBarState,
     permissionViewModel: PermissionViewModel,
     permissionApplicable: Boolean,
     onDownloadsSelectingChange: (Boolean) -> Unit,
@@ -561,7 +581,6 @@ private fun EntryProviderScope<NavKey>.mainEntries(
                         ),
                     )
                 },
-            onSearchClick = dropUnlessResumed { onSearchClick() },
             onSettingsClick =
                 dropUnlessResumed {
                     navigator.navigate(SettingsRoute(indexes = listOf(CoreR.string.title_settings)))
@@ -574,15 +593,22 @@ private fun EntryProviderScope<NavKey>.mainEntries(
         MediaScreen(
             onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
             onFavoritesClick = dropUnlessResumed { navigator.navigate(FavoritesRoute) },
-            searchBarState = searchBarState,
+            navigateToList = resumedAction { list -> navigator.navigate(ExploreListRoute(list)) },
+            navigateToConnect =
+                resumedAction { address -> navigator.navigate(SeerrConnectRoute(address)) },
+            onContentChange = onContentChange,
         )
     }
-    entry<ExploreRoute> {
-        ExploreScreen(
-            navigateToList = resumedAction { list -> navigator.navigate(ExploreListRoute(list)) },
+    entry<SearchRoute> {
+        SearchScreen(
             onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
-            searchBarState = exploreSearchBarState,
-            onSessionChange = onContentChange,
+            navigateBack = dropUnlessResumed { navigator.goBack() },
+        )
+    }
+    entry<SeerrConnectRoute> { route ->
+        SeerrConnectScreen(
+            address = route.address,
+            navigateBack = dropUnlessResumed { navigator.goBack() },
         )
     }
     entry<ExploreListRoute> { route ->

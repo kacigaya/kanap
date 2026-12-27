@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -68,6 +68,7 @@ import app.kanap.viewmodel.SeasonState
 import app.kanap.viewmodel.ServerAddressesState
 import app.kanap.viewmodel.SettingsState
 import app.kanap.viewmodel.ShowState
+import app.kanap.viewmodel.StorageSpace
 import app.kanap.viewmodel.UsersState
 import app.kit.theme.Space
 import app.kit.update.AppUpdate
@@ -132,6 +133,25 @@ class ScreenshotTest {
     @Test
     @Config(qualifiers = "+night")
     fun navbarDark() = capture("navbar-dark") { HomeWithNavBar() }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun navbarCompactDark() = capture("navbar-compact-dark") { HomeWithNavBar(compact = true) }
+
+    @Test
+    fun liftLight() =
+        capture("lift-light") {
+            Home()
+            LiftMenu(
+                lifted =
+                    Lifted(startedMovie, Direction.VERTICAL, "", Rect(72f, 1500f, 522f, 2182f)),
+                onPlay = {},
+                onFavorite = {},
+                onPlayed = {},
+                onDownload = {},
+                onDismiss = {},
+            )
+        }
 
     @Test fun movieLight() = capture("movie-light") { Movie() }
 
@@ -407,9 +427,10 @@ class ScreenshotTest {
     @Config(qualifiers = "+night")
     fun exploreConnectDark() =
         capture("explore-connect-dark") {
-            ExploreScreenLayout(
+            SeerrConnectLayout(
                 state = ExploreState(address = "https://seerr.example.com"),
                 onAction = {},
+                onBack = {},
             )
         }
 
@@ -434,15 +455,39 @@ class ScreenshotTest {
         )
 
     @Composable
-    private fun Media(state: MediaState) =
+    private fun Media(state: MediaState, exploreState: ExploreState = ExploreState()) =
         MediaScreenLayout(
             state = state,
-            searchState = SearchState(),
-            exploreState = ExploreState(),
-            searchBarState = rememberSearchBarState(),
+            exploreState = exploreState,
             onAction = {},
-            onSearchAction = {},
             onExploreAction = {},
+            onConnectClick = {},
+        )
+
+    @Test fun searchLight() = capture("search-light") { Search("al") }
+
+    @Test @Config(qualifiers = "+night") fun searchDark() = capture("search-dark") { Search("al") }
+
+    @Test @Config(fontScale = 2f) fun searchFont200() = capture("search-font200") { Search("al") }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun searchRecentDark() = capture("search-recent-dark") { Search("") }
+
+    @Composable
+    private fun Search(query: String) =
+        SearchScreenLayout(
+            state =
+                SearchState(
+                    items = listOf(startedMovie, dummyShow),
+                    searched = true,
+                    recent = listOf("Alita: Battle Angel", "Oshi no Ko"),
+                ),
+            exploreState = ExploreState(session = SeerrSession("", "", 1), results = media),
+            onAction = {},
+            onExploreAction = {},
+            onBack = {},
+            initialQuery = query,
         )
 
     @Composable
@@ -471,15 +516,17 @@ class ScreenshotTest {
         )
 
     @Composable
-    private fun HomeWithNavBar() {
+    private fun HomeWithNavBar(compact: Boolean = false) {
         Box {
             Home()
             KanapNavBar(
-                items = listOf(homeTab, mediaTab, exploreTab, downloadsTab),
+                items = listOf(homeTab, mediaTab, downloadsTab),
                 selectedRoute = HomeRoute,
                 visible = true,
                 onSelect = {},
                 modifier = Modifier.align(Alignment.BottomCenter),
+                compact = compact,
+                onSearch = {},
             )
         }
     }
@@ -513,8 +560,9 @@ class ScreenshotTest {
 
     @Composable
     private fun Explore() =
-        ExploreScreenLayout(
-            state =
+        Media(
+            state = MediaState(libraries = dummyCollections),
+            exploreState =
                 ExploreState(
                     session = SeerrSession("", "", 1),
                     lists = SeerrDiscovery.entries.associateWith { media },
@@ -531,7 +579,6 @@ class ScreenshotTest {
                             ),
                         ),
                 ),
-            onAction = {},
         )
 
     @Composable
@@ -597,6 +644,7 @@ class ScreenshotTest {
                             ReadyDownload(startedMovie, listOf(downloadedMovie)),
                             ReadyDownload(dummyShow, listOf(downloadedMovie, downloadedMovie)),
                         ),
+                    storage = StorageSpace(free = 48_000_000_000, total = 128_000_000_000),
                 ),
             onAction = {},
             initialSelection = selection,

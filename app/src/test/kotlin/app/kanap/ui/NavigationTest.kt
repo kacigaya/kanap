@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -61,8 +62,8 @@ class NavigationTest {
     fun tabOpensItsScreen() {
         open(offline = false)
         tab(CoreR.string.title_home).assertIsSelected()
-        tap(CoreR.string.title_explore)
-        tab(CoreR.string.title_explore).assertIsSelected()
+        tap(CoreR.string.title_media)
+        tab(CoreR.string.title_media).assertIsSelected()
         rule.onNodeWithText(app.getString(CoreR.string.seerr_connect_title)).assertExists()
     }
 
@@ -72,14 +73,16 @@ class NavigationTest {
         tab(CoreR.string.title_home).assertExists()
         tab(CoreR.string.title_download).assertExists()
         tab(CoreR.string.title_media).assertDoesNotExist()
-        tab(CoreR.string.title_explore).assertDoesNotExist()
+        rule.onNodeWithContentDescription(app.getString(CoreR.string.search)).assertDoesNotExist()
     }
 
     @Test
     fun searchHidesTheBar() {
         open(offline = false)
-        tap(CoreR.string.title_media)
-        tap(CoreR.string.title_media)
+        rule.onNodeWithContentDescription(app.getString(CoreR.string.search)).performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNode(hasSetTextAction()).assertExists()
         tab(CoreR.string.title_home).assertDoesNotExist()
     }
 
@@ -108,6 +111,14 @@ class NavigationTest {
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_000)
         rule.onNodeWithContentDescription(app.getString(CoreR.string.back)).assertDoesNotExist()
+    }
+
+    @Test
+    fun scrollingDownMakesTheBarCompactAndScrollingUpRestoresIt() {
+        assertEquals(true, compactAfterScroll(compact = false, consumed = -20f, available = 0f))
+        assertEquals(true, compactAfterScroll(compact = true, consumed = 2f, available = 0f))
+        assertEquals(false, compactAfterScroll(compact = true, consumed = 20f, available = 0f))
+        assertEquals(false, compactAfterScroll(compact = true, consumed = 0f, available = 20f))
     }
 
     @Test

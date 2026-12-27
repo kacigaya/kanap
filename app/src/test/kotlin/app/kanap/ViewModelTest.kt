@@ -14,6 +14,7 @@ import app.kanap.viewmodel.EpisodeViewModel
 import app.kanap.viewmodel.ExploreViewModel
 import app.kanap.viewmodel.FavoritesViewModel
 import app.kanap.viewmodel.HomeViewModel
+import app.kanap.viewmodel.ItemActionsViewModel
 import app.kanap.viewmodel.LibraryViewModel
 import app.kanap.viewmodel.LoginViewModel
 import app.kanap.viewmodel.MainViewModel
@@ -59,6 +60,7 @@ class ViewModelTest {
                 EpisodeViewModel::class.java,
                 FavoritesViewModel::class.java,
                 HomeViewModel::class.java,
+                ItemActionsViewModel::class.java,
                 LibraryViewModel::class.java,
                 LoginViewModel::class.java,
                 MainViewModel::class.java,

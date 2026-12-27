@@ -261,7 +261,6 @@
     <string name="media_segments_type_outro">Générique de fin</string>
     <string name="media_segments_type_intro">Intro</string>
     <string name="discard">Abandonner</string>
-    <string name="title_explore">Explorer</string>
     <string name="seerr_connect_title">Se connecter à Seerr</string>
     <string name="seerr_connect_text">Recherchez des films et des séries qui ne sont pas encore sur votre serveur, et demandez-les.</string>
     <string name="seerr_connect_notice">Kanap vous connecte avec votre compte Jellyfin grâce à Quick Connect. Le serveur Seerr obtient ainsi l’accès à votre compte Jellyfin : ne vous connectez qu’à un serveur de confiance.</string>
@@ -358,9 +357,6 @@
     <string name="seerr_disconnect_title">Se déconnecter de Seerr ?</string>
     <string name="seerr_disconnect_text">Pour faire une nouvelle demande, vous devrez vous reconnecter avec Quick Connect.</string>
     <string name="seerr_disconnect_confirm">Se déconnecter</string>
-    <string name="search_scope">Où rechercher</string>
-    <string name="search_scope_library">Ma bibliothèque</string>
-    <string name="search_scope_requests">À demander</string>
     <string name="load_error_title">Impossible de charger la page</string>
     <string name="load_error_text">Vérifiez votre connexion, puis réessayez.</string>
     <string name="load_error_details">Détails</string>
@@ -412,4 +408,29 @@
         <item quantity="many">%1$d de composants open source</item>
         <item quantity="other">%1$d composants open source</item>
     </plurals>
+    <string name="nav_show_tabs">%1$s. Afficher tous les onglets</string>
+    <string name="explore_popular">Populaire</string>
+    <string name="search_results">Résultats à afficher</string>
+    <string name="search_all">Tout</string>
+    <string name="search_library">Médias %1$s</string>
+    <string name="search_seerr">Seerr %1$s</string>
+    <string name="search_more_on_server">Aussi sur votre serveur</string>
+    <string name="search_request">Demander avec Seerr</string>
+    <string name="search_more_on_seerr">Aussi sur Seerr</string>
+    <string name="search_seerr_empty">Seerr n’a rien trouvé d’autre.</string>
+    <string name="search_seerr_loading">Recherche sur Seerr</string>
+    <string name="collection_label">Collection</string>
+    <string name="search_recent">Recherches récentes</string>
+    <string name="search_recent_remove">Retirer %1$s</string>
+    <string name="item_actions">Afficher les actions</string>
+    <string name="mark_as_watched">Marquer comme vu</string>
+    <string name="mark_as_not_watched">Marquer comme non vu</string>
+    <string name="added_to_favorites">Ajouté aux favoris</string>
+    <string name="removed_from_favorites">Retiré des favoris</string>
+    <string name="download_started">Téléchargement lancé</string>
+    <string name="already_downloaded">Déjà dans les téléchargements</string>
+    <string name="download_deleted">Téléchargement supprimé</string>
+    <string name="download_episodes">Épisodes de %1$s</string>
+    <string name="storage_kanap">Kanap %1$s</string>
+    <string name="storage_other">Autres %1$s</string>
 </resources>

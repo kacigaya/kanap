@@ -1,6 +1,7 @@
 package app.kanap.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,6 +16,7 @@ import app.kanap.data.SeerrSeason
 import app.kanap.data.SeerrSession
 import app.kanap.data.SeerrStatus
 import app.kanap.data.UiText
+import app.kanap.data.logoUri
 import app.kanap.kanap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -76,6 +78,7 @@ data class ExploreState(
 
 data class RequestSheetState(
     val media: SeerrMedia,
+    val logo: Uri? = null,
     val seasons: List<SeerrSeason>? = null,
     val isLoading: Boolean = false,
     val error: UiText? = null,
@@ -83,6 +86,7 @@ data class RequestSheetState(
 
 class ExploreViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = application.kanap.seerr
+    private val jellyfin = application.kanap.repository
     private var session = repository.getSession()
     private var query = ""
     private var list: SeerrDiscovery? = null
@@ -201,15 +205,16 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
     private fun openSheet(media: SeerrMedia) {
         val session = session ?: return
         sheetJob?.cancel()
-        _state.update { it.copy(sheet = RequestSheetState(media)) }
+        val sheet = RequestSheetState(media, media.jellyfinId?.let(jellyfin::logoUri))
+        _state.update { it.copy(sheet = sheet) }
         if (media.type != SeerrMediaType.TV) return
         sheetJob =
             launchCatching(
-                onError = { error -> copy(sheet = RequestSheetState(media, error = error)) },
+                onError = { error -> copy(sheet = sheet.copy(error = error)) },
             ) {
-                _state.update { it.copy(sheet = RequestSheetState(media, isLoading = true)) }
+                _state.update { it.copy(sheet = sheet.copy(isLoading = true)) }
                 val seasons = repository.getSeasons(session, media.id)
-                _state.update { it.copy(sheet = RequestSheetState(media, seasons)) }
+                _state.update { it.copy(sheet = sheet.copy(seasons = seasons)) }
             }
     }
 

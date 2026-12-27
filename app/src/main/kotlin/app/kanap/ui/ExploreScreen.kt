@@ -1,11 +1,17 @@
 package app.kanap.ui
 
+import android.net.Uri
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,74 +30,93 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
-import app.kanap.data.KanapItem
+import app.kanap.data.SeerrDiscovery
 import app.kanap.data.SeerrMedia
 import app.kanap.data.SeerrMediaType
 import app.kanap.data.SeerrRequest
 import app.kanap.data.SeerrSeason
-import app.kanap.data.SeerrSession
 import app.kanap.data.SeerrStatus
 import app.kanap.data.UiText
 import app.kanap.util.ObserveAsEvents
@@ -101,46 +126,12 @@ import app.kanap.viewmodel.ExploreList
 import app.kanap.viewmodel.ExploreState
 import app.kanap.viewmodel.ExploreViewModel
 import app.kanap.viewmodel.RequestSheetState
-import app.kanap.viewmodel.SearchAction
-import app.kanap.viewmodel.SearchState
-import app.kanap.viewmodel.SearchViewModel
 import app.kit.theme.Space
 import app.kit.ui.ConfirmDialog
 import app.kit.ui.RefreshBox
-import app.kit.ui.RefreshButton
 import coil3.compose.AsyncImage
+import kotlin.math.abs
 import kotlinx.coroutines.launch
-
-@Composable
-fun ExploreScreen(
-    navigateToList: (ExploreList) -> Unit,
-    onItemClick: (KanapItem) -> Unit,
-    searchBarState: SearchBarState,
-    onSessionChange: () -> Unit,
-    viewModel: ExploreViewModel = viewModel(),
-    searchViewModel: SearchViewModel = viewModel(),
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val searchState by searchViewModel.state.collectAsStateWithLifecycle()
-
-    LaunchedEffect(true) { viewModel.load() }
-    LaunchedEffect(state.session == null) { onSessionChange() }
-    RequestedSnackbar(viewModel)
-
-    ExploreScreenLayout(
-        state = state,
-        onAction = { action ->
-            if (action is ExploreAction.OnListClick) navigateToList(action.list)
-            viewModel.onAction(action)
-        },
-        searchBarState = searchBarState,
-        searchState = searchState,
-        onSearchAction = { action ->
-            if (action is SearchAction.OnItemClick) onItemClick(action.item)
-            searchViewModel.onAction(action)
-        },
-    )
-}
 
 @Composable
 internal fun RequestedSnackbar(viewModel: ExploreViewModel) {
@@ -159,87 +150,77 @@ internal fun RequestedSnackbar(viewModel: ExploreViewModel) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ExploreScreenLayout(
+fun SeerrConnectScreen(
+    address: String,
+    navigateBack: () -> Unit,
+    viewModel: ExploreViewModel = viewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.session) { if (state.session != null) navigateBack() }
+
+    SeerrConnectLayout(
+        state = state.copy(address = state.address.ifEmpty { address }),
+        onAction = viewModel::onAction,
+        onBack = navigateBack,
+    )
+}
+
+@Composable
+internal fun SeerrConnectLayout(
     state: ExploreState,
     onAction: (ExploreAction) -> Unit,
-    searchBarState: SearchBarState = rememberSearchBarState(),
-    searchState: SearchState = SearchState(),
-    onSearchAction: (SearchAction) -> Unit = {},
+    onBack: () -> Unit,
 ) {
-    var showDisconnectDialog by rememberSaveable { mutableStateOf(false) }
-
     Scaffold(
         modifier = Modifier.fillMaxSize().recalculateWindowInsets(),
         topBar = {
-            PageTopBar(title = stringResource(CoreR.string.title_explore)) {
-                if (state.session != null) {
-                    RefreshButton(
-                        refreshing = state.isLoading,
-                        onRefresh = { onAction(ExploreAction.OnRefresh) },
-                        icon = painterResource(CoreR.drawable.ic_rotate_ccw),
-                        label = stringResource(CoreR.string.refresh),
-                    )
-                    IconButton(
-                        onClick = { showDisconnectDialog = true },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_log_out),
-                            contentDescription = stringResource(CoreR.string.seerr_disconnect),
-                        )
-                    }
-                }
-            }
+            PageTopBar(title = stringResource(CoreR.string.seerr_connect_title), onBack = onBack)
         },
         contentWindowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
     ) { innerPadding ->
-        if (state.session == null) {
-            ConnectForm(
-                state = state,
-                onAction = onAction,
-                modifier = Modifier.padding(innerPadding),
-            )
-        } else {
-            Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-                KanapSearchBar(
-                    searchBarState = searchBarState,
-                    startScope = SearchScope.REQUESTS,
-                    searchState = searchState,
-                    onSearchAction = onSearchAction,
-                    exploreState = state,
-                    onExploreAction = onAction,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = Space.S8),
-                    paddingStart = Space.S24,
-                    paddingEnd = Space.S24,
-                )
-                RefreshBox(
-                    refreshing = state.isLoading,
-                    onRefresh = { onAction(ExploreAction.OnRefresh) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    ExploreRows(state = state, onAction = onAction)
-                }
-            }
-        }
-    }
-
-    ExploreSheet(state = state, onAction = onAction)
-    if (showDisconnectDialog && state.session != null) {
-        DisconnectDialog(
-            onDisconnect = {
-                showDisconnectDialog = false
-                onAction(ExploreAction.OnDisconnectClick)
-            },
-            onDismiss = { showDisconnectDialog = false },
+        ConnectForm(
+            state = state,
+            onAction = onAction,
+            modifier = Modifier.padding(innerPadding),
         )
+    }
+}
+
+@Composable
+internal fun SeerrConnectRow(error: UiText?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = Space.S24, vertical = Space.S16),
+        horizontalArrangement = Arrangement.spacedBy(Space.S12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painter = painterResource(CoreR.drawable.ic_compass), contentDescription = null)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(CoreR.string.seerr_connect_title),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = error?.asString() ?: stringResource(CoreR.string.seerr_connect_text),
+                color =
+                    if (error == null) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Icon(painter = painterResource(CoreR.drawable.ic_arrow_right), contentDescription = null)
     }
 }
 
 @Composable
 internal fun ExploreSheet(state: ExploreState, onAction: (ExploreAction) -> Unit) {
     state.sheet?.let { sheet ->
+        RecedePage()
         RequestSheet(
             state = sheet,
             onRequest = { seasons ->
@@ -281,10 +262,6 @@ private fun ConnectForm(
                     .padding(bottom = LocalBarSpace.current),
             verticalArrangement = Arrangement.spacedBy(Space.S16),
         ) {
-            Text(
-                text = stringResource(CoreR.string.seerr_connect_title),
-                style = MaterialTheme.typography.headlineMediumEmphasized,
-            )
             Text(
                 text = stringResource(CoreR.string.seerr_connect_text),
                 style = MaterialTheme.typography.bodyLarge,
@@ -329,77 +306,443 @@ private fun ConnectForm(
     }
 }
 
-@Composable
-private fun ExploreRows(state: ExploreState, onAction: (ExploreAction) -> Unit) {
-    val listState = rememberLazyListState()
-    RevealErrorBanner(
-        hasError = state.error != null,
-        firstVisibleItem = { listState.firstVisibleItemIndex },
-        scrollToTop = { listState.requestScrollToItem(0) },
-    )
+private const val SHOWN_REQUESTS = 3
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        state = listState,
-        contentPadding = PaddingValues(top = Space.S8, bottom = Space.S24 + LocalBarSpace.current),
-        verticalArrangement = Arrangement.spacedBy(Space.S16),
-    ) {
-        state.error?.let { error ->
-            item(key = "error") {
-                ErrorBanner(
-                    text = error.asString(),
-                    onRetryClick = { onAction(ExploreAction.OnRefresh) },
-                    modifier = Modifier.padding(horizontal = Space.S24),
-                )
+internal fun LazyListScope.exploreSections(
+    state: ExploreState,
+    popular: ExploreList,
+    onPopularChange: (ExploreList) -> Unit,
+    onAction: (ExploreAction) -> Unit,
+) {
+    val trending = state.lists[SeerrDiscovery.TRENDING].orEmpty()
+    if (trending.isNotEmpty()) {
+        item(key = "trending") {
+            TrendingSection(
+                items = trending,
+                onAction = onAction,
+                modifier = Modifier.zIndex(-1f),
+            )
+        }
+    }
+    val requests = state.requests.orEmpty()
+    if (requests.isNotEmpty()) {
+        item(key = "requests") {
+            Column {
+                ExploreHeader(ExploreList.REQUESTS, onAction)
+                requests.take(SHOWN_REQUESTS).forEach { request ->
+                    RequestRow(
+                        request = request,
+                        onClick = { onAction(ExploreAction.OnMediaClick(it)) },
+                    )
+                }
             }
         }
-        items(ExploreList.entries, key = { it.name }) { list ->
-            val media = list.discovery?.let { state.lists[it] }
-            val requests = state.requests.takeIf { list == ExploreList.REQUESTS }
-            if (!media.isNullOrEmpty() || !requests.isNullOrEmpty()) {
-                ExploreRow(
-                    list = list,
-                    onShowAll = { onAction(ExploreAction.OnListClick(list)) },
-                ) {
-                    items(media.orEmpty(), key = { "${it.type}-${it.id}" }) {
-                        RequestCard(
-                            media = it,
-                            onClick = { onAction(ExploreAction.OnMediaClick(it)) },
-                            modifier = Modifier.width(136.dp),
-                        )
-                    }
-                    items(requests.orEmpty(), key = { it.id }) { request ->
-                        RequestCard(
-                            request = request,
-                            onClick = { onAction(ExploreAction.OnMediaClick(it)) },
-                            modifier = Modifier.width(136.dp),
-                        )
-                    }
+    }
+    val popularLists =
+        listOf(ExploreList.MOVIES, ExploreList.SHOWS).filter {
+            !state.lists[it.discovery].isNullOrEmpty()
+        }
+    if (popularLists.isNotEmpty()) {
+        item(key = "popular") {
+            PopularSection(
+                lists = popularLists,
+                selected = popular.takeIf { it in popularLists } ?: popularLists.first(),
+                state = state,
+                onSelect = onPopularChange,
+                onAction = onAction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExploreHeader(
+    list: ExploreList,
+    onAction: (ExploreAction) -> Unit,
+    title: String = stringResource(list.title),
+    position: String? = null,
+) {
+    SectionHeader(title = title, modifier = Modifier.padding(horizontal = Space.S24)) {
+        position?.let {
+            Text(
+                text = it,
+                modifier = Modifier.padding(end = Space.S8),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        ShowAllButton(
+            title = stringResource(list.title),
+            onClick = { onAction(ExploreAction.OnListClick(list)) },
+        )
+    }
+}
+
+@Composable
+private fun TrendingSection(
+    items: List<SeerrMedia>,
+    onAction: (ExploreAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        if (maxWidth < DeckMaxWidth) {
+            val pagerState = rememberPagerState { items.size }
+            val colors = remember { mutableStateMapOf<Int, Color>() }
+            Column(
+                modifier =
+                    Modifier.artworkWash(washAlpha()) {
+                        pagerState.blend(items.size) { colors[items[it].id] }
+                    },
+            ) {
+                ExploreHeader(
+                    list = ExploreList.TRENDING,
+                    onAction = onAction,
+                    position =
+                        stringResource(
+                            CoreR.string.position_of,
+                            pagerState.currentPage + 1,
+                            items.size,
+                        ),
+                )
+                HeroDeck(
+                    items = items,
+                    state = pagerState,
+                    itemsPadding = PaddingValues(horizontal = Space.S24),
+                ) { media, front, offset ->
+                    TrendingCard(
+                        media = media,
+                        enabled = front,
+                        textAlpha = { (1f - abs(offset()) * 1.6f).coerceIn(0f, 1f) },
+                        onClick = { onAction(ExploreAction.OnMediaClick(media)) },
+                        onColor = { colors[media.id] = it },
+                    )
                 }
+            }
+        } else {
+            Column {
+                ExploreHeader(ExploreList.TRENDING, onAction)
+                MediaRow(items, onAction)
             }
         }
     }
 }
 
 @Composable
-private fun ExploreRow(
-    list: ExploreList,
-    onShowAll: () -> Unit,
-    content: LazyListScope.() -> Unit,
+private fun TrendingCard(
+    media: SeerrMedia,
+    enabled: Boolean,
+    textAlpha: () -> Float,
+    onClick: () -> Unit,
+    onColor: (Color) -> Unit,
 ) {
-    val title = stringResource(list.title)
-    Column {
-        SectionHeader(
-            title = title,
-            modifier = Modifier.padding(horizontal = Space.S24),
-        ) {
-            ShowAllButton(title = title, onClick = onShowAll)
-        }
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = Space.S24),
-            horizontalArrangement = Arrangement.spacedBy(Space.S16),
-            content = content,
+    val requestable = media.status.canRequest || media.status == SeerrStatus.PARTIALLY_AVAILABLE
+    Box(modifier = Modifier.fillMaxSize().clickable(enabled = enabled, onClick = onClick)) {
+        AsyncImage(
+            model = media.backdropUrl ?: media.posterUrl,
+            onSuccess = rememberArtworkColorReader(onColor),
+            placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
+            error = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
         )
+        HeroScrim()
+        Row(
+            modifier =
+                Modifier.align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .graphicsLayer { alpha = textAlpha() }
+                    .padding(horizontal = Space.S16, vertical = Space.S12),
+            horizontalArrangement = Arrangement.spacedBy(Space.S12),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = media.title,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                )
+                Text(
+                    text = mediaDetails(media),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            StatusPill(media.status, requestable)
+        }
+    }
+}
+
+@Composable
+internal fun HeroScrim() {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        drawRect(
+            brush =
+                Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.2f),
+                    0.45f to Color.Black.copy(alpha = 0.55f),
+                    1f to Color.Black.copy(alpha = 0.75f),
+                ),
+        )
+    }
+}
+
+@Composable
+private fun StatusPill(status: SeerrStatus, requestable: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = if (requestable) scheme.primary else scheme.secondaryContainer,
+        contentColor = if (requestable) scheme.onPrimary else scheme.onSecondaryContainer,
+    ) {
+        Row(
+            modifier =
+                Modifier.heightIn(min = 40.dp)
+                    .widthIn(max = 160.dp)
+                    .padding(horizontal = Space.S16),
+            horizontalArrangement = Arrangement.spacedBy(Space.S8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter =
+                    painterResource(if (requestable) CoreR.drawable.ic_plus else status.iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text =
+                    stringResource(
+                        if (requestable) CoreR.string.seerr_request
+                        else status.labelRes ?: CoreR.string.seerr_request,
+                    ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PopularSection(
+    lists: List<ExploreList>,
+    selected: ExploreList,
+    state: ExploreState,
+    onSelect: (ExploreList) -> Unit,
+    onAction: (ExploreAction) -> Unit,
+) {
+    Column {
+        ExploreHeader(
+            list = selected,
+            onAction = onAction,
+            title = stringResource(CoreR.string.explore_popular),
+        )
+        if (lists.size > 1) {
+            SegmentedChoice(
+                options =
+                    lists.map {
+                        if (it == ExploreList.MOVIES) {
+                            Segment(
+                                stringResource(CoreR.string.movies_label),
+                                CoreR.drawable.ic_film,
+                            )
+                        } else {
+                            Segment(stringResource(CoreR.string.shows_label), CoreR.drawable.ic_tv)
+                        }
+                    },
+                selected = lists.indexOf(selected),
+                onSelect = { onSelect(lists[it]) },
+                description = stringResource(CoreR.string.explore_popular),
+                modifier =
+                    Modifier.widthIn(max = 480.dp)
+                        .padding(start = Space.S24, end = Space.S24, bottom = Space.S8),
+            )
+        }
+        MediaRow(state.lists[selected.discovery].orEmpty(), onAction)
+    }
+}
+
+@Composable
+private fun MediaRow(items: List<SeerrMedia>, onAction: (ExploreAction) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = Space.S24),
+        horizontalArrangement = Arrangement.spacedBy(Space.S16),
+    ) {
+        items(items, key = { "${it.type}-${it.id}" }) { media ->
+            RequestCard(
+                media = media,
+                onClick = { onAction(ExploreAction.OnMediaClick(media)) },
+                modifier = Modifier.width(136.dp),
+            )
+        }
+    }
+}
+
+internal class Segment(val label: String, @param:DrawableRes val icon: Int)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SegmentedChoice(
+    options: List<Segment>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(
+                    if (largeText) Modifier.horizontalScroll(rememberScrollState()) else Modifier,
+                )
+                .selectableGroup()
+                .semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        options.forEachIndexed { index, option ->
+            ToggleButton(
+                checked = index == selected,
+                onCheckedChange = { onSelect(index) },
+                modifier =
+                    (if (largeText) Modifier else Modifier.weight(1f)).semantics {
+                        role = Role.RadioButton
+                        this.selected = index == selected
+                    },
+                shapes =
+                    when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                colors =
+                    ToggleButtonDefaults.colors(
+                        containerColor = scheme.surfaceContainerHigh,
+                        contentColor = scheme.onSurfaceVariant,
+                        checkedContainerColor = scheme.primaryContainer,
+                        checkedContentColor = scheme.onPrimaryContainer,
+                    ),
+                contentPadding = PaddingValues(horizontal = if (largeText) Space.S16 else Space.S4),
+            ) {
+                Icon(
+                    painter = painterResource(option.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(text = option.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+private const val REQUEST_STEPS = 4
+
+internal val SeerrStatus.step: Int
+    get() =
+        when (this) {
+            SeerrStatus.PENDING -> 1
+            SeerrStatus.APPROVED -> 2
+            SeerrStatus.PROCESSING -> 3
+            SeerrStatus.PARTIALLY_AVAILABLE,
+            SeerrStatus.AVAILABLE -> REQUEST_STEPS
+            else -> 0
+        }
+
+@Composable
+internal fun RequestRow(
+    request: SeerrRequest,
+    onClick: (SeerrMedia) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PosterRow(
+        title = AnnotatedString(request.title ?: stringResource(CoreR.string.seerr_no_title)),
+        details = requestDetails(request) ?: request.media?.let { mediaDetails(it) },
+        onClick = request.media?.let { { onClick(it) } },
+        modifier = modifier,
+        poster = {
+            AsyncImage(
+                model = request.posterUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        },
+    ) {
+        val step = request.status.step
+        if (step > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = Space.S8),
+                horizontalArrangement = Arrangement.spacedBy(Space.S4),
+            ) {
+                repeat(REQUEST_STEPS) { index ->
+                    Box(
+                        modifier =
+                            Modifier.weight(1f)
+                                .height(Space.S4)
+                                .background(
+                                    if (index < step) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.secondaryContainer,
+                                    CircleShape,
+                                ),
+                    )
+                }
+            }
+        }
+        StatusLabel(request.status, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun PosterRow(
+    title: AnnotatedString,
+    details: String?,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    poster: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+                .padding(horizontal = Space.S24, vertical = Space.S8),
+        horizontalArrangement = Arrangement.spacedBy(Space.S16),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier.size(width = 56.dp, height = 84.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainer),
+        ) {
+            poster()
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            details?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            content()
+        }
     }
 }
 
@@ -521,43 +864,12 @@ internal fun ExploreListScreenLayout(
 
 @PreviewScreenSizes
 @Composable
-private fun ExploreScreenLayoutPreview() {
-    KanapTheme {
-        ExploreScreenLayout(
-            state =
-                ExploreState(
-                    session = SeerrSession("https://seerr.example.com", "", 1),
-                    requests =
-                        listOf(
-                            SeerrRequest(
-                                id = 1,
-                                type = SeerrMediaType.TV,
-                                title = "Severance",
-                                posterUrl = null,
-                                seasons = listOf(1, 2),
-                                is4k = false,
-                                status = SeerrStatus.PROCESSING,
-                            ),
-                        ),
-                ),
-            onAction = {},
-        )
-    }
-}
-
-@PreviewScreenSizes
-@Composable
-private fun ExploreScreenLayoutConnectPreview() {
-    KanapTheme {
-        ExploreScreenLayout(
-            state = ExploreState(),
-            onAction = {},
-        )
-    }
+private fun SeerrConnectLayoutPreview() {
+    KanapTheme { SeerrConnectLayout(state = ExploreState(), onAction = {}, onBack = {}) }
 }
 
 @Composable
-private fun mediaDetails(media: SeerrMedia): String {
+internal fun mediaDetails(media: SeerrMedia): String {
     val type =
         if (media.type == SeerrMediaType.TV) CoreR.string.seerr_type_show
         else CoreR.string.seerr_type_movie
@@ -581,16 +893,9 @@ fun RequestCard(
     onClick: (SeerrMedia) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val details =
-        listOfNotNull(
-            if (request.is4k) stringResource(CoreR.string.seerr_4k) else null,
-            request.seasons
-                .takeIf { it.isNotEmpty() }
-                ?.let { "${stringResource(CoreR.string.seasons)}: ${it.joinToString()}" },
-        )
     RequestCard(
         title = request.title ?: stringResource(CoreR.string.seerr_no_title),
-        details = details.joinToString(" · ").ifEmpty { null },
+        details = requestDetails(request),
         posterUrl = request.posterUrl,
         status = request.status,
         modifier =
@@ -601,6 +906,17 @@ fun RequestCard(
 }
 
 @Composable
+private fun requestDetails(request: SeerrRequest): String? =
+    listOfNotNull(
+            if (request.is4k) stringResource(CoreR.string.seerr_4k) else null,
+            request.seasons
+                .takeIf { it.isNotEmpty() }
+                ?.let { "${stringResource(CoreR.string.seasons)}: ${it.joinToString()}" },
+        )
+        .joinToString(" · ")
+        .ifEmpty { null }
+
+@Composable
 private fun RequestCard(
     title: String,
     details: String?,
@@ -608,17 +924,20 @@ private fun RequestCard(
     status: SeerrStatus,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
-        AsyncImage(
-            model = posterUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .aspectRatio(0.66f)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
-        )
+    Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
+        Box {
+            AsyncImage(
+                model = posterUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .aspectRatio(0.66f)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
+            )
+            StatusBadge(status, Modifier.align(Alignment.TopEnd).padding(Space.S8))
+        }
         Spacer(modifier = Modifier.height(Space.S4))
         Text(
             text = title,
@@ -626,58 +945,73 @@ private fun RequestCard(
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMediumEmphasized,
         )
-        if (details != null) {
-            Text(
-                text = details,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
-            )
+        Text(
+            text = details.orEmpty(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun StatusBadge(status: SeerrStatus, modifier: Modifier = Modifier) {
+    val label = status.labelRes ?: return
+    val scheme = MaterialTheme.colorScheme
+    val (container, content) =
+        when {
+            status.isAvailable -> scheme.primary to scheme.onPrimary
+            status.isRefused -> scheme.errorContainer to scheme.onErrorContainer
+            else -> scheme.secondaryContainer to scheme.onSecondaryContainer
         }
-        StatusLabel(status, maxLines = 1)
-        if (details == null) {
-            Text(
-                text = "",
-                modifier = Modifier.clearAndSetSemantics {},
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        if (status.labelRes == null) {
-            Text(
-                text = "",
-                modifier = Modifier.heightIn(min = 16.dp).clearAndSetSemantics {},
-                style = MaterialTheme.typography.labelMedium,
+    Surface(
+        modifier = modifier.size(32.dp),
+        shape = CircleShape,
+        color = container,
+        contentColor = content,
+        shadowElevation = 3.dp,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(status.iconRes),
+                contentDescription = stringResource(label),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
 }
 
+private val SeerrStatus.isAvailable
+    get() = this == SeerrStatus.AVAILABLE || this == SeerrStatus.PARTIALLY_AVAILABLE
+
+private val SeerrStatus.isRefused
+    get() =
+        this == SeerrStatus.DECLINED ||
+            this == SeerrStatus.FAILED ||
+            this == SeerrStatus.BLOCKLISTED
+
+private val SeerrStatus.iconRes: Int
+    get() =
+        when {
+            isAvailable -> CoreR.drawable.ic_check
+            isRefused -> CoreR.drawable.ic_x
+            this == SeerrStatus.DELETED -> CoreR.drawable.ic_trash
+            else -> CoreR.drawable.ic_clock
+        }
+
 @Composable
-private fun StatusLabel(
+internal fun StatusLabel(
     status: SeerrStatus,
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
 ) {
     val label = status.labelRes ?: return
     val color =
-        when (status) {
-            SeerrStatus.AVAILABLE,
-            SeerrStatus.PARTIALLY_AVAILABLE -> MaterialTheme.colorScheme.primary
-            SeerrStatus.DECLINED,
-            SeerrStatus.FAILED,
-            SeerrStatus.BLOCKLISTED -> MaterialTheme.colorScheme.error
+        when {
+            status.isAvailable -> MaterialTheme.colorScheme.primary
+            status.isRefused -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.onSurfaceVariant
-        }
-    val icon =
-        when (status) {
-            SeerrStatus.AVAILABLE,
-            SeerrStatus.PARTIALLY_AVAILABLE -> CoreR.drawable.ic_check
-            SeerrStatus.DECLINED,
-            SeerrStatus.FAILED,
-            SeerrStatus.BLOCKLISTED -> CoreR.drawable.ic_x
-            SeerrStatus.DELETED -> CoreR.drawable.ic_trash
-            else -> CoreR.drawable.ic_clock
         }
     Row(
         modifier = modifier,
@@ -685,7 +1019,7 @@ private fun StatusLabel(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painter = painterResource(icon),
+            painter = painterResource(status.iconRes),
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = color,
@@ -750,8 +1084,117 @@ fun RequestSheet(
                 initialValue = SheetValue.Hidden,
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
             ),
+        dragHandle = null,
     ) {
         RequestSheetContent(state = state, onRequest = onRequest)
+    }
+}
+
+private val SheetBackdropHeight = 192.dp
+private val SheetCorner = 28.dp
+private val SheetPosterWidth = 104.dp
+private val SheetPosterRise = 84.dp
+private val SheetPosterSink = 73.dp
+
+@Composable
+private fun RequestSheetHeader(media: SeerrMedia, logo: Uri?) {
+    val textStart = Space.S24 + SheetPosterWidth + Space.S16
+    Box(modifier = Modifier.fillMaxWidth().height(SheetBackdropHeight)) {
+        AsyncImage(
+            model = media.backdropUrl ?: media.posterUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRect(
+                Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.45f),
+                    0.4f to Color.Transparent,
+                ),
+            )
+            drawRect(
+                Brush.verticalGradient(
+                    0.25f to Color.Transparent,
+                    0.56f to Color.Black.copy(alpha = 0.62f),
+                    1f to Color.Black.copy(alpha = 0.7f),
+                ),
+            )
+        }
+        Box(
+            modifier =
+                Modifier.align(Alignment.TopCenter)
+                    .padding(top = 22.dp)
+                    .size(width = 32.dp, height = Space.S4)
+                    .background(Color.White, CircleShape),
+        )
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            ItemTitle(
+                title = media.title,
+                logo = logo,
+                modifier =
+                    Modifier.align(Alignment.BottomStart)
+                        .padding(
+                            start = textStart,
+                            end = Space.S24,
+                            bottom = SheetCorner + Space.S12,
+                        ),
+                maxWidth = 200.dp,
+                maxHeight = 64.dp,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                maxLines = 2,
+            )
+        }
+    }
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .layout { measurable, constraints ->
+                    val overlap = SheetCorner.roundToPx()
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height - overlap) {
+                        placeable.place(0, -overlap)
+                    }
+                }
+                .background(
+                    BottomSheetDefaults.ContainerColor,
+                    RoundedCornerShape(topStart = SheetCorner, topEnd = SheetCorner),
+                )
+                .padding(start = Space.S24, top = Space.S12, end = Space.S24, bottom = Space.S16),
+    ) {
+        Box(
+            modifier =
+                Modifier.width(SheetPosterWidth)
+                    .height(SheetPosterSink - Space.S12)
+                    .wrapContentHeight(Alignment.Bottom, unbounded = true),
+        ) {
+            AsyncImage(
+                model = media.posterUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .height(SheetPosterRise + SheetPosterSink)
+                        .shadow(6.dp, MaterialTheme.shapes.small)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            )
+        }
+        Column(
+            modifier =
+                Modifier.padding(start = SheetPosterWidth + Space.S16)
+                    .heightIn(min = SheetPosterSink - Space.S12),
+            verticalArrangement = Arrangement.spacedBy(Space.S4),
+        ) {
+            Text(
+                text = mediaDetails(media),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            StatusLabel(media.status)
+        }
     }
 }
 
@@ -773,34 +1216,7 @@ internal fun RequestSheetContent(
         Column(
             modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
         ) {
-            Row(
-                modifier = Modifier.padding(start = Space.S24, end = Space.S24, bottom = Space.S16),
-                horizontalArrangement = Arrangement.spacedBy(Space.S16),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AsyncImage(
-                    model = media.posterUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier.size(width = 72.dp, height = 108.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(Space.S4)) {
-                    Text(
-                        text = media.title,
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                    )
-                    Text(
-                        text = mediaDetails(media),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    StatusLabel(media.status)
-                }
-            }
+            RequestSheetHeader(media = media, logo = state.logo)
             media.overview?.let { overview ->
                 Text(
                     text = overview,
@@ -885,6 +1301,7 @@ internal fun RequestSheetContent(
                                     selectedSeasons.size,
                                 )
                         },
+                    fontWeight = FontWeight.Bold,
                     style = ButtonDefaults.textStyleFor(height),
                 )
             }

@@ -41,6 +41,8 @@ import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import app.kanap.data.KanapEpisode
 import app.kanap.data.KanapItem
+import app.kanap.data.KanapSeason
+import app.kanap.data.KanapShow
 import app.kanap.databinding.ActivityPlayerBinding
 import app.kanap.ui.KanapTheme
 import app.kanap.ui.PlayerControls
@@ -64,7 +66,13 @@ import timber.log.Timber
 var isControlsLocked: Boolean = false
 
 fun Context.startPlayer(item: KanapItem) {
-    val kind = if (item is KanapEpisode) BaseItemKind.EPISODE else BaseItemKind.MOVIE
+    val kind =
+        when (item) {
+            is KanapEpisode -> BaseItemKind.EPISODE
+            is KanapSeason -> BaseItemKind.SEASON
+            is KanapShow -> BaseItemKind.SERIES
+            else -> BaseItemKind.MOVIE
+        }
     startActivity(
         Intent(this, PlayerActivity::class.java)
             .putExtra("itemId", item.id.toString())

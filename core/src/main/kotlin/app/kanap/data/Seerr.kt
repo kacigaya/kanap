@@ -32,6 +32,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.jellyfin.sdk.api.client.exception.ApiClientException
+import org.jellyfin.sdk.model.serializer.toUUIDOrNull
 import timber.log.Timber
 
 class SeerrRepository(
@@ -368,6 +369,8 @@ data class SeerrMedia(
     val overview: String?,
     val posterUrl: String?,
     val status: SeerrStatus,
+    val backdropUrl: String? = null,
+    val jellyfinId: UUID? = null,
 )
 
 data class SeerrSearchPage(val items: List<SeerrMedia>, val hasMore: Boolean)
@@ -427,6 +430,7 @@ internal data class MediaDto(
     val name: String? = null,
     val overview: String? = null,
     val posterPath: String? = null,
+    val backdropPath: String? = null,
     val releaseDate: String? = null,
     val firstAirDate: String? = null,
     val seasons: List<SeasonDto> = emptyList(),
@@ -440,6 +444,7 @@ internal data class MediaInfoDto(
     val tmdbId: Int = 0,
     val status: Int = 1,
     val status4k: Int = 1,
+    val jellyfinMediaId: String? = null,
     val seasons: List<SeasonInfoDto> = emptyList(),
     val requests: List<RequestDto> = emptyList(),
 )
@@ -488,8 +493,10 @@ internal fun MediaDto.toMedia(address: String, defaultType: SeerrMediaType? = nu
         title = title ?: name ?: return null,
         year = (releaseDate ?: firstAirDate)?.take(4)?.ifEmpty { null },
         overview = overview?.ifBlank { null },
-        posterUrl = posterUrl(address),
+        posterUrl = imageUrl(address, posterPath, POSTER_WIDTH),
         status = mediaStatus(mediaInfo?.status),
+        backdropUrl = imageUrl(address, backdropPath, BACKDROP_WIDTH),
+        jellyfinId = mediaInfo?.jellyfinMediaId?.toUUIDOrNull(),
     )
 }
 
@@ -517,7 +524,7 @@ internal fun RequestDto.toRequest(address: String, details: MediaDto?): SeerrReq
         id = id,
         type = mediaType,
         title = details?.title ?: details?.name,
-        posterUrl = details?.posterUrl(address),
+        posterUrl = imageUrl(address, details?.posterPath, POSTER_WIDTH),
         seasons = seasons.map { it.seasonNumber }.sorted(),
         is4k = is4k,
         status = displayStatus(details?.mediaInfo ?: media),
@@ -552,5 +559,8 @@ private fun RequestDto.displayStatus(info: MediaInfoDto?): SeerrStatus {
     }
 }
 
-private fun MediaDto.posterUrl(address: String): String? =
-    posterPath?.takeIf { it.startsWith("/") }?.let { "$address/imageproxy/tmdb/t/p/w342$it" }
+private const val POSTER_WIDTH = 342
+private const val BACKDROP_WIDTH = 780
+
+private fun imageUrl(address: String, path: String?, width: Int): String? =
+    path?.takeIf { it.startsWith("/") }?.let { "$address/imageproxy/tmdb/t/p/w$width$it" }

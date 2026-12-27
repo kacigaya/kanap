@@ -39,7 +39,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object MediaRoute : NavKey
 
-@Serializable data object ExploreRoute : NavKey
+@Serializable data object SearchRoute : NavKey
+
+@Serializable data class SeerrConnectRoute(val address: String = "") : NavKey
 
 @Serializable data class ExploreListRoute(val list: ExploreList) : NavKey
 

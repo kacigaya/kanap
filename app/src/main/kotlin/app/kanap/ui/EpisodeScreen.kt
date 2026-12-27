@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -20,19 +19,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.PlayerActivity
 import app.kanap.core.R as CoreR
+import app.kanap.data.KanapEpisode
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyVideoMetadata
 import app.kanap.util.ObserveAsEvents
@@ -86,7 +82,7 @@ fun EpisodeScreen(
     }
 
     EpisodeScreenLayout(
-        state = state,
+        state = state.copy(episode = state.episode ?: openedItem<KanapEpisode>(episodeId)),
         downloaderState = downloaderState,
         onAction = { action ->
             when (action) {
@@ -124,19 +120,17 @@ private fun EpisodeScreenLayout(
     val paddingBottom = safePadding.bottom + Space.S24
 
     val scrollState = rememberScrollState()
+    val color = rememberArtworkColor(state.episode?.id)
 
     Box(modifier = Modifier.fillMaxSize()) {
         state.episode?.let { episode ->
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
                 ItemHeader(
                     item = episode,
-                    scrollState = scrollState,
+                    scroll = { scrollState.value },
+                    onColor = { color.value = it },
                     content = {
-                        Column(
-                            modifier =
-                                Modifier.align(Alignment.BottomStart)
-                                    .padding(start = paddingStart, end = paddingEnd),
-                        ) {
+                        Column {
                             val seasonName =
                                 episode.seasonName
                                     ?: run {
@@ -159,93 +153,93 @@ private fun EpisodeScreenLayout(
                                 text = episode.name,
                                 overflow = TextOverflow.Ellipsis,
                                 maxLines = 3,
-                                style = MaterialTheme.typography.headlineMediumEmphasized,
+                                style = MaterialTheme.typography.headlineSmallEmphasized,
                             )
                         }
                     },
                 )
-                Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                    Spacer(Modifier.height(Space.S8))
-                    DetailsRow(
-                        details =
-                            listOfNotNull(
-                                episode.premiereDate?.format(),
-                                runtimeText(episode.runtimeTicks),
-                            ),
-                        rating = episode.communityRating,
-                    )
-                    Spacer(Modifier.height(Space.S12))
-                    state.videoMetadata?.let { videoMetadata ->
-                        VideoMetadataBar(videoMetadata)
+                ItemSheet(
+                    item = episode,
+                    color = color.value,
+                    details = {
+                        DetailsRow(
+                            details =
+                                listOfNotNull(
+                                    episode.premiereDate?.format(),
+                                    runtimeText(episode.runtimeTicks),
+                                ),
+                            rating = episode.communityRating,
+                        )
+                    },
+                ) {
+                    Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
+                        state.videoMetadata?.let { videoMetadata ->
+                            VideoMetadataBar(videoMetadata)
+                            Spacer(Modifier.height(Space.S16))
+                        }
+                        ItemButtonsBar(
+                            item = episode,
+                            downloaderState = downloaderState,
+                            onPlayClick = { startFromBeginning ->
+                                onAction(
+                                    EpisodeAction.Play(startFromBeginning = startFromBeginning),
+                                )
+                            },
+                            onPlayedChange = { played ->
+                                onAction(
+                                    if (played) EpisodeAction.MarkAsPlayed
+                                    else EpisodeAction.UnmarkAsPlayed,
+                                )
+                            },
+                            onFavoriteChange = { favorite ->
+                                onAction(
+                                    if (favorite) EpisodeAction.MarkAsFavorite
+                                    else EpisodeAction.UnmarkAsFavorite,
+                                )
+                            },
+                            onDownloadClick = { storageIndex ->
+                                onDownloaderAction(DownloaderAction.Download(episode, storageIndex))
+                            },
+                            onDownloadCancelClick = {
+                                onDownloaderAction(DownloaderAction.CancelDownload(episode))
+                            },
+                            onDownloadDeleteClick = {
+                                onDownloaderAction(DownloaderAction.DeleteDownload(episode))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(Space.S8))
+                        if (state.displayExtraInfo && state.videoMetadata != null) {
+                            ExtraInfoText(videoMetadata = state.videoMetadata!!)
+                            Spacer(Modifier.height(Space.S16))
+                        }
+                        OverviewText(text = episode.overview)
                         Spacer(Modifier.height(Space.S16))
                     }
-                    ItemButtonsBar(
-                        item = episode,
-                        downloaderState = downloaderState,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(EpisodeAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onPlayedChange = { played ->
-                            onAction(
-                                if (played) EpisodeAction.MarkAsPlayed
-                                else EpisodeAction.UnmarkAsPlayed,
-                            )
-                        },
-                        onFavoriteChange = { favorite ->
-                            onAction(
-                                if (favorite) EpisodeAction.MarkAsFavorite
-                                else EpisodeAction.UnmarkAsFavorite,
-                            )
-                        },
-                        onDownloadClick = { storageIndex ->
-                            onDownloaderAction(DownloaderAction.Download(episode, storageIndex))
-                        },
-                        onDownloadCancelClick = {
-                            onDownloaderAction(DownloaderAction.CancelDownload(episode))
-                        },
-                        onDownloadDeleteClick = {
-                            onDownloaderAction(DownloaderAction.DeleteDownload(episode))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(Space.S8))
-                    if (state.displayExtraInfo && state.videoMetadata != null) {
-                        ExtraInfoText(videoMetadata = state.videoMetadata!!)
-                        Spacer(Modifier.height(Space.S16))
+                    if (state.actors.isNotEmpty()) {
+                        ActorsRow(
+                            actors = state.actors,
+                            onActorClick = { personId ->
+                                onAction(EpisodeAction.NavigateToPerson(personId))
+                            },
+                            contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
+                        )
                     }
-                    OverviewText(text = episode.overview)
-                    Spacer(Modifier.height(Space.S16))
+                    Spacer(Modifier.height(paddingBottom))
                 }
-                if (state.actors.isNotEmpty()) {
-                    ActorsRow(
-                        actors = state.actors,
-                        onActorClick = { personId ->
-                            onAction(EpisodeAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                Spacer(Modifier.height(paddingBottom))
             }
         } ?: DetailsSkeleton()
 
         ItemTopBar(
-            hasBackButton = true,
-            hasHomeButton = true,
+            scroll = { scrollState.value },
             onBackClick = { onAction(EpisodeAction.OnBackClick) },
             onHomeClick = { onAction(EpisodeAction.OnHomeClick) },
-        ) {
-            Spacer(modifier = Modifier.width(4.dp))
+        ) { colors ->
             state.episode?.let { episode ->
                 Button(
                     shapes = ButtonDefaults.shapes(),
                     onClick = { onAction(EpisodeAction.NavigateToSeason(episode.seasonId)) },
-                    modifier = Modifier.alpha(0.7f),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = Color.Black,
-                            contentColor = Color.White,
-                        ),
+                    colors = colors,
                 ) {
                     episode.seasonName?.let { seasonName -> Text(seasonName) }
                         ?: run {
