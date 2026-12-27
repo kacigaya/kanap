@@ -110,7 +110,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 - A `release` event runs on its tag, which cannot deploy, so the `redeploy` job starts the workflow again on `main`. Do not remove it.
 - `ic_logo_glyph.xml` is the shape of `ic_logo.xml` in one color and without a margin, for the About page.
 - `assets/logo.svg` is the shape and colors of `ic_logo.xml` on the launcher background. The build copies it to `site/public/`.
-- `site/public/screen.jpg` is Home in the v0.3.0 APK, with the dark theme and dynamic colors off, signed in to https://demo.jellyfin.org/stable (user `demo`, no password), with the status bar blanked, scaled to 564 px wide. Use that server, because its media is free to show.
+- `site/public/screen.jpg` is Home in `docs/mockups/depth/index.html` with the dark theme, not a capture of the app. It is rendered at 392 x 872 without the panel, the frame and the status bar, with the gradient logo and the "Latest Movies" arrow of the app, then scaled to 564 px wide. If Home changes, render it again. Its artwork comes from https://demo.jellyfin.org/stable (user `demo`, no password). Use that server for new pictures, because its media is free to show.
 - The social preview image is `og.png`. It uses the dark colors (`preview` in `config.ts`).
 - If `KanapBrand` changes, update `tokens.css` and `themeColor` in `config.ts`.
 
