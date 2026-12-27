@@ -1,6 +1,7 @@
 package app.kanap.ui
 
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -279,7 +281,7 @@ private fun SearchInput(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         singleLine = true,
-        shape = TextFieldDefaults.roundedShape,
+        shape = CircleShape,
         colors = TextFieldDefaults.tonalColors(),
     )
 }
@@ -570,6 +572,7 @@ private fun BestCard(
                 .heightIn(min = BestHeight)
                 .shadow(3.dp, shape)
                 .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.matchParentSize()) {

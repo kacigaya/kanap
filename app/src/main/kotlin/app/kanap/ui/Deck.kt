@@ -1,6 +1,7 @@
 package app.kanap.ui
 
 import android.animation.ValueAnimator
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -79,6 +81,7 @@ internal fun <T> HeroDeck(
                         clip = true
                         shadowElevation = 3.dp.toPx()
                     }
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     .drawWithContent {
                         drawContent()
                         drawRect(

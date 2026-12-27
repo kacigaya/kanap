@@ -494,6 +494,7 @@ internal fun HeroScrim() {
 @Composable
 private fun StatusPill(status: SeerrStatus, requestable: Boolean) {
     val scheme = MaterialTheme.colorScheme
+    val largeText = LocalDensity.current.fontScale >= 1.5f
     Surface(
         shape = CircleShape,
         color = if (requestable) scheme.primary else scheme.secondaryContainer,
@@ -502,17 +503,21 @@ private fun StatusPill(status: SeerrStatus, requestable: Boolean) {
         Row(
             modifier =
                 Modifier.heightIn(min = 40.dp)
-                    .widthIn(max = 160.dp)
+                    .widthIn(max = if (largeText) 200.dp else 160.dp)
                     .padding(horizontal = Space.S16),
             horizontalArrangement = Arrangement.spacedBy(Space.S8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter =
-                    painterResource(if (requestable) CoreR.drawable.ic_plus else status.iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
+            if (!largeText) {
+                Icon(
+                    painter =
+                        painterResource(
+                            if (requestable) CoreR.drawable.ic_plus else status.iconRes,
+                        ),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Text(
                 text =
                     stringResource(
@@ -665,7 +670,7 @@ internal fun RequestRow(
         title = AnnotatedString(request.title ?: stringResource(CoreR.string.seerr_no_title)),
         details = requestDetails(request) ?: request.media?.let { mediaDetails(it) },
         onClick = request.media?.let { { onClick(it) } },
-        modifier = modifier,
+        modifier = modifier.widthIn(max = 640.dp),
         poster = {
             AsyncImage(
                 model = request.posterUrl,
