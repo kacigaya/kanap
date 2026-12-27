@@ -26,6 +26,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -273,10 +274,8 @@ class PlayerActivity : BasePlayerActivity() {
                 logo = item?.logo,
                 isReady = uiState.fileLoaded,
                 canPip = isPipSupported,
-                chapters =
-                    uiState.currentChapters.takeIf {
-                        appPreferences.getValue(appPreferences.playerChapterMarkers)
-                    } ?: emptyList(),
+                chapters = uiState.currentChapters,
+                showChapterMarkers = appPreferences.getValue(appPreferences.playerChapterMarkers),
                 trickplay =
                     uiState.currentTrickplay.takeIf {
                         !isGesture ||
@@ -380,13 +379,13 @@ class PlayerActivity : BasePlayerActivity() {
             uiState.nextItem.takeIf {
                 uiState.currentSkipButtonStringRes == CoreR.string.player_controls_next_episode
             }
-        var isDone by remember(segment) { mutableStateOf(false) }
+        var isDone by remember(segment, nextItem) { mutableStateOf(false) }
         val timer = remember(segment) { Animatable(1f) }
         val duration = viewModel.segmentsSkipButtonDuration * 1000
         LaunchedEffect(segment) {
             if (segment != null) timer.animateTo(0f, tween(duration.toInt(), easing = LinearEasing))
         }
-        LaunchedEffect(segment) {
+        LaunchedEffect(segment, nextItem) {
             delay(duration)
             if (nextItem == null) isDone = true
         }
@@ -409,7 +408,8 @@ class PlayerActivity : BasePlayerActivity() {
         val place =
             Modifier.align(Alignment.BottomEnd)
                 .windowInsetsPadding(WindowInsets.displayCutout)
-                .padding(end = end + 24.dp, bottom = bottom.coerceAtLeast(0.dp))
+                .absolutePadding(right = end)
+                .padding(end = 24.dp, bottom = bottom.coerceAtLeast(0.dp))
         if (segment == null || !isFree) return
         if (showCard) {
             NextEpisodeCard(
@@ -475,6 +475,7 @@ class PlayerActivity : BasePlayerActivity() {
     }
 
     private fun setLocked(locked: Boolean) {
+        if (locked && overlayState.panel != null) closePanel()
         requestedOrientation =
             if (locked) ActivityInfo.SCREEN_ORIENTATION_LOCKED
             else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE

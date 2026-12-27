@@ -8,10 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import app.kanap.core.R as CoreR
@@ -35,6 +38,7 @@ import app.kanap.data.SeerrSession
 import app.kanap.data.SeerrStatus
 import app.kanap.data.SortBy
 import app.kanap.data.SortOrder
+import app.kanap.playback.PlayerChapter
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyHomeSection
 import app.kanap.preview.dummyHomeSuggestions
@@ -131,6 +135,46 @@ class InteractionTest {
         rule.runOnIdle {
             assertEquals(listOf<PlayerControlsAction>(PlayerControlsAction.Unlock), actions)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w848dp-h392dp-land-xxhdpi")
+    fun controlsStayBesideThePanelFromRightToLeft() {
+        show {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                PlayerControls(
+                    state = PlayerControlsState(isReady = true, duration = 100_000),
+                    onAction = {},
+                    pane = rememberPlayerPane(),
+                    paneProgress = 1f,
+                )
+            }
+        }
+
+        listOf("Exit player", "Play", "Progress bar").forEach {
+            val bounds = rule.onNodeWithContentDescription(it).getUnclippedBoundsInRoot()
+            assertTrue(it, bounds.left >= 0.dp && bounds.right <= 848.dp - PlayerPanelWidth)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w848dp-h392dp-land-xxhdpi")
+    fun chaptersStayWithoutTheirMarkers() {
+        show {
+            PlayerControls(
+                state =
+                    PlayerControlsState(
+                        isReady = true,
+                        duration = 100_000,
+                        chapters = listOf(PlayerChapter(0, "Opening")),
+                        showChapterMarkers = false,
+                    ),
+                onAction = {},
+            )
+        }
+
+        rule.onNodeWithContentDescription("Chapters").assertIsDisplayed()
+        rule.onNodeWithText("Opening", substring = true).assertIsDisplayed()
     }
 
     @Test

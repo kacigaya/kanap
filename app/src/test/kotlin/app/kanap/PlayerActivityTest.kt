@@ -75,6 +75,21 @@ class PlayerActivityTest {
         }
     }
 
+    @Test
+    fun lockClosesThePanel() {
+        launch().use { scenario ->
+            scenario.onActivity { it.openPanel(PlayerPanel.SPEED) }
+            rule.onNodeWithContentDescription("Locks the player").performClick()
+            rule.waitForIdle()
+
+            rule.onNodeWithText("1.5×").assertDoesNotExist()
+            scenario.onActivity {
+                assertTrue(isControlsLocked)
+                assertEquals(1f, it.picture.scaleX)
+            }
+        }
+    }
+
     private val PlayerActivity.picture: View
         get() = binding.playerView.findViewById(Media3R.id.exo_content_frame)
 }

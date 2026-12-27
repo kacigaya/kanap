@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,6 +127,7 @@ data class PlayerControlsState(
     val canNext: Boolean = false,
     val canPip: Boolean = false,
     val chapters: List<PlayerChapter> = emptyList(),
+    val showChapterMarkers: Boolean = true,
     val trickplay: Trickplay? = null,
     val episode: String? = null,
     val logo: Uri? = null,
@@ -283,7 +285,7 @@ internal fun PlayerControls(
             Box(
                 modifier =
                     Modifier.fillMaxSize()
-                        .padding(end = (pane?.end ?: 0.dp) * progress)
+                        .absolutePadding(right = (pane?.end ?: 0.dp) * progress)
                         .windowInsetsPadding(
                             WindowInsets.displayCutout.only(
                                 if (progress < 1f) {
@@ -786,7 +788,14 @@ private fun PlayerSeekBar(
                     value = it.value,
                     buffered = fraction(state.buffered, state.duration),
                     starts =
-                        chapterStarts(state.chapters.map { c -> c.startPosition }, state.duration),
+                        chapterStarts(
+                            if (state.showChapterMarkers) {
+                                state.chapters.map { c -> c.startPosition }
+                            } else {
+                                emptyList()
+                            },
+                            state.duration,
+                        ),
                     isScrubbing = isScrubbing,
                 )
             },
