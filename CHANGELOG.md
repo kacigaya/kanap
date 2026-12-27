@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- My media and Explore are now one Library page. It starts with your libraries and favorites, then shows trending titles, the progress of your requests, and popular titles from Seerr.
+- Search is a button beside the tabs. It searches your library and Seerr at the same time, puts the best match first with a Play or Request button, and remembers your last five titles.
+- With Seerr connected, each search now goes to both servers. Before, Seerr received only the searches under "To request".
+- Movie, show, season, and episode pages have layers: the backdrop, the page, and the poster in front. A tapped picture grows into the page.
+- Suggested and Trending are stacks of cards, and the area behind them takes a color from the picture in front.
+- Hold a poster to play it, mark it as a favorite or watched, or download it.
+- When you scroll down, the navigation bar keeps only the current tab and Search.
+- Downloads shows the space that Kanap uses, a large card for the current download, and the episodes of each show. Swipe a download left to delete it, then tap Undo to keep it.
+- Request sheets show the picture and the logo of a title that is on your server.
+- Icons and button texts are bolder.
+- The new texts are in English and French. Other languages show them in English.
+
 ## 0.5.0
 
 - Kanap can now update itself. It looks for a new version on GitHub at most once a day, checks the downloaded file, and opens the Android installer. You can also check from the top of Settings.

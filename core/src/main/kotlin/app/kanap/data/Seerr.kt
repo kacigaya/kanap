@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import java.io.IOException
 import java.net.URLEncoder
 import java.security.cert.CertificateException
+import java.util.UUID
 import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers

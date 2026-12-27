@@ -43,10 +43,10 @@ Out of scope — will not be added:
 
 ## Where Kanap is today
 
-- **Phone app (released).** Server discovery and login (including Quick Connect), multiple servers and users, a home screen (Next Up, Continue Watching, suggestions, latest media), libraries, favorites, search, collections, person pages and settings.
+- **Phone app (released).** Server discovery and login (including Quick Connect), multiple servers and users, a home screen (Next Up, Continue Watching, suggestions, latest media), libraries, favorites, search with the last opened titles, actions when you hold a poster, collections, person pages and settings.
 - **Playback.** Two interchangeable backends — ExoPlayer (default) and mpv — with chapters, trickplay, media-segment skipping, audio and subtitle track selection (including external subtitles served by the Jellyfin server), playback speed and picture-in-picture. Direct play only today; transcoding is planned (below).
-- **Downloads and offline.** Downloading movies and episodes into storage managed by Kanap (internal or removable, picked per download), selecting several downloads to delete them, an offline mode, and syncing watch state back to the server. Phone only for now.
-- **Seerr requests.** Connecting to a Seerr server with the Jellyfin account (Quick Connect), browsing trending and popular titles in Explore, searching, requesting a movie or chosen seasons, and seeing the status of your recent requests. Phone only.
+- **Downloads and offline.** Downloading movies and episodes into storage managed by Kanap (internal or removable, picked per download), selecting several downloads to delete them, deleting one episode of a show, the storage in use, an offline mode, and syncing watch state back to the server. Phone only for now.
+- **Seerr requests.** Connecting to a Seerr server with the Jellyfin account (Quick Connect), browsing trending and popular titles in Library, searching together with the library, requesting a movie or chosen seasons, and seeing the status of your recent requests. Phone only.
 - **App updates.** The phone app finds new Kanap releases on GitHub, downloads and checks the APK, and opens the Android installer.
 - **Android TV app.** Built, not yet released.
 
