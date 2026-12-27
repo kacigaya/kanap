@@ -11,26 +11,44 @@ import android.graphics.Rect
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.Process
 import android.util.Rational
 import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -39,21 +57,36 @@ import androidx.media3.common.C
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.R as Media3R
+import androidx.media3.ui.SubtitleView
+import app.kanap.core.R as CoreR
 import app.kanap.data.KanapEpisode
 import app.kanap.data.KanapItem
 import app.kanap.data.KanapSeason
 import app.kanap.data.KanapShow
 import app.kanap.databinding.ActivityPlayerBinding
 import app.kanap.ui.KanapTheme
+import app.kanap.ui.NextEpisodeCard
 import app.kanap.ui.PlayerControls
 import app.kanap.ui.PlayerControlsAction
+import app.kanap.ui.PlayerControlsState
 import app.kanap.ui.PlayerGestureHelper
+import app.kanap.ui.PlayerJumpFeedback
 import app.kanap.ui.PlayerLevels
-import app.kanap.ui.PlayerOptionsSheet
+import app.kanap.ui.PlayerMessage
+import app.kanap.ui.PlayerMessages
 import app.kanap.ui.PlayerOverlayState
+import app.kanap.ui.PlayerPane
+import app.kanap.ui.PlayerPanel
+import app.kanap.ui.PlayerPanelActions
+import app.kanap.ui.PlayerPanelContent
+import app.kanap.ui.PlayerPanelHost
+import app.kanap.ui.SkipButton
+import app.kanap.ui.episodeCode
 import app.kanap.ui.onControlsAction
 import app.kanap.ui.rememberPlayerControlsState
 import app.kanap.ui.rememberPlayerOptionsState
+import app.kanap.ui.rememberPlayerPane
 import app.kanap.viewmodel.PlayerEvents
 import app.kanap.viewmodel.PlayerViewModel
 import app.kit.theme.ThemeMode
@@ -80,6 +113,8 @@ fun Context.startPlayer(item: KanapItem) {
     )
 }
 
+private const val SUBTITLES_ABOVE_TOOLS = 0.32f
+
 class PlayerActivity : BasePlayerActivity() {
 
     private val appPreferences by lazy { kanap.preferences }
@@ -88,11 +123,10 @@ class PlayerActivity : BasePlayerActivity() {
     private var playerGestureHelper: PlayerGestureHelper? = null
     override val viewModel: PlayerViewModel by viewModels()
     private val overlayState = PlayerOverlayState()
-    private var showOptions by mutableStateOf(false)
+    private var isPip by mutableStateOf(false)
     private var wasZoom: Boolean = false
-    private var skipButtonTimeoutExpired: Boolean = true
-
-    private lateinit var skipSegmentButton: Button
+    private var pictureScale = 1f
+    private var pictureOffset = Offset.Zero
 
     private val isPipSupported by lazy {
         // Check if device has PiP feature
@@ -109,14 +143,6 @@ class PlayerActivity : BasePlayerActivity() {
         ) == AppOpsManager.MODE_ALLOWED
     }
 
-    private val handler = Handler(Looper.getMainLooper())
-    private val skipButtonTimeout = Runnable {
-        if (!binding.playerView.isControllerFullyVisible) {
-            skipSegmentButton.isVisible = false
-            skipButtonTimeoutExpired = true
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -131,22 +157,18 @@ class PlayerActivity : BasePlayerActivity() {
         binding.playerView.player = viewModel.player
         binding.playerView.setControllerVisibilityListener(
             PlayerView.ControllerVisibilityListener { visibility ->
-                if (visibility == View.GONE) {
-                    hideSystemUI()
-                }
-                if (skipButtonTimeoutExpired && viewModel.uiState.value.currentSegment != null) {
-                    skipSegmentButton.visibility = visibility
-                }
+                val isVisible = visibility == View.VISIBLE
+                overlayState.controlsVisible = isVisible
+                if (!isVisible) hideSystemUI()
+                binding.playerView.setShowBuffering(
+                    if (isVisible) PlayerView.SHOW_BUFFERING_NEVER
+                    else PlayerView.SHOW_BUFFERING_ALWAYS,
+                )
+                placeSubtitles()
             },
         )
 
-        val playerControls = binding.playerView.findViewById<ComposeView>(R.id.player_controls)
-        val lockedControls = binding.playerView.findViewById<View>(R.id.locked_player_view)
-
         isControlsLocked = false
-
-        configureInsets(playerControls)
-        configureInsets(lockedControls)
 
         if (appPreferences.getValue(appPreferences.playerGestures)) {
             playerGestureHelper =
@@ -159,42 +181,21 @@ class PlayerActivity : BasePlayerActivity() {
                 )
         }
 
-        skipSegmentButton = binding.playerView.findViewById(R.id.btn_skip_segment)
-        playerControls.setContent { Controls(playerControls, lockedControls) }
-        binding.playerOverlay.setContent { Overlay() }
-        lockedControls.findViewById<View>(R.id.btn_unlock).setOnClickListener {
-            setLocked(false, playerControls, lockedControls)
+        contentFrame?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            movePicture(pictureScale, pictureOffset)
         }
+        binding.playerView.findViewById<ComposeView>(R.id.player_controls).setContent {
+            Controls()
+        }
+        binding.playerOverlay.setContent { Overlay() }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.uiState.collect { uiState ->
                         Timber.d("$uiState")
-                        uiState.apply {
-                            // Media segment
-                            currentSegment?.let { segment ->
-                                // Skip Button - text
-                                skipSegmentButton.text = getString(currentSkipButtonStringRes)
-                                // Skip Button - visibility
-                                skipSegmentButton.isVisible = !isInPictureInPictureMode
-                                if (skipSegmentButton.isVisible) {
-                                    skipButtonTimeoutExpired = false
-                                    handler.removeCallbacks(skipButtonTimeout)
-                                    handler.postDelayed(
-                                        skipButtonTimeout,
-                                        viewModel.segmentsSkipButtonDuration * 1000,
-                                    )
-                                }
-                                // Skip Button - onClick
-                                skipSegmentButton.setOnClickListener {
-                                    viewModel.skipSegment(segment)
-                                    skipSegmentButton.isVisible = false
-                                }
-                            } ?: run { skipSegmentButton.isVisible = false }
-
-                            // Trickplay
-                            playerGestureHelper?.let { it.currentTrickplay = currentTrickplay }
+                        playerGestureHelper?.let {
+                            it.currentTrickplay = uiState.currentTrickplay
                         }
                     }
                 }
@@ -252,87 +253,242 @@ class PlayerActivity : BasePlayerActivity() {
     }
 
     @Composable
-    private fun Controls(playerControls: View, lockedControls: View) {
-        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    private fun PlayerTheme(content: @Composable () -> Unit) =
         KanapTheme(
             dynamicColor = appPreferences.getValue(appPreferences.dynamicColors),
             themeMode = ThemeMode.Dark,
-        ) {
-            PlayerControls(
-                state =
-                    rememberPlayerControlsState(viewModel.player)
-                        .copy(
-                            title = uiState.currentItemTitle,
-                            isReady = uiState.fileLoaded,
-                            canPip = isPipSupported,
-                            chapters = uiState.currentChapters.map { it.startPosition },
-                            trickplay = uiState.currentTrickplay,
-                        ),
-                onAction = { action ->
-                    when (action) {
-                        is PlayerControlsAction.Back -> finishPlayback()
-                        is PlayerControlsAction.Lock ->
-                            setLocked(true, playerControls, lockedControls)
-                        is PlayerControlsAction.PictureInPicture -> pictureInPicture()
-                        is PlayerControlsAction.Options -> openOptions()
-                        is PlayerControlsAction.ScrubStart -> keepControls(true)
-                        is PlayerControlsAction.Seek -> {
-                            viewModel.player.onControlsAction(action)
-                            keepControls(false)
-                        }
-                        else -> {
-                            viewModel.player.onControlsAction(action)
-                            keepControls(false)
-                        }
-                    }
-                },
+            content = content,
+        )
+
+    @Composable
+    private fun controlsState(): PlayerControlsState {
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        val item = uiState.currentItem
+        val code = item?.episodeCode()
+        val isGesture = overlayState.scrubPosition != null
+        return rememberPlayerControlsState(viewModel.player)
+            .copy(
+                title = item?.seriesName ?: item?.name.orEmpty(),
+                episode = code?.let { "$it · ${item?.name}" },
+                logo = item?.logo,
+                isReady = uiState.fileLoaded,
+                canPip = isPipSupported,
+                chapters =
+                    uiState.currentChapters.takeIf {
+                        appPreferences.getValue(appPreferences.playerChapterMarkers)
+                    } ?: emptyList(),
+                trickplay =
+                    uiState.currentTrickplay.takeIf {
+                        !isGesture ||
+                            appPreferences.getValue(appPreferences.playerGesturesSeekTrickplay)
+                    },
             )
-        }
     }
 
     @Composable
-    private fun Overlay() {
-        KanapTheme(
-            dynamicColor = appPreferences.getValue(appPreferences.dynamicColors),
-            themeMode = ThemeMode.Dark,
-        ) {
+    private fun Controls() = PlayerTheme {
+        val pane = rememberPlayerPane()
+        val progress by
+            animateFloatAsState(
+                targetValue = if (overlayState.panel != null && pane != null) 1f else 0f,
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                label = "pane",
+            )
+        val density = LocalDensity.current
+        LaunchedEffect(progress, pane, density) {
+            val amount = if (pane == null) 0f else progress.coerceIn(0f, 1f)
+            val target = with(density) { Offset(pane?.left?.toPx() ?: 0f, pane?.top?.toPx() ?: 0f) }
+            movePicture(lerp(1f, pane?.scale ?: 1f, amount), target * amount)
+        }
+        PlayerControls(
+            state = controlsState(),
+            locked = overlayState.isLocked,
+            scrubPosition = overlayState.scrubPosition,
+            isCardVisible = overlayState.isCardVisible,
+            pane = pane,
+            paneProgress = progress,
+            onAction = { action ->
+                when (action) {
+                    is PlayerControlsAction.Back -> finishPlayback()
+                    is PlayerControlsAction.Lock -> setLocked(true)
+                    is PlayerControlsAction.Unlock -> setLocked(false)
+                    is PlayerControlsAction.PictureInPicture -> pictureInPicture()
+                    is PlayerControlsAction.OpenPanel -> openPanel(action.panel)
+                    is PlayerControlsAction.ScrubStart -> {
+                        overlayState.isScrubbing = true
+                        keepControls(true)
+                    }
+                    else -> {
+                        overlayState.isScrubbing = false
+                        viewModel.player.onControlsAction(action)
+                        keepControls(false)
+                    }
+                }
+            },
+        )
+    }
+
+    @Composable
+    private fun Overlay() = PlayerTheme {
+        val pane = rememberPlayerPane()
+        Box(modifier = Modifier.fillMaxSize()) {
+            PlayerJumpFeedback(overlayState.jump)
             PlayerLevels(
                 state = overlayState,
                 onVolumeChange = { playerGestureHelper?.setVolume(it) },
                 onBrightnessChange = { playerGestureHelper?.setBrightness(it) },
             )
-            if (showOptions) {
-                PlayerOptionsSheet(
-                    state = rememberPlayerOptionsState(viewModel.player),
-                    onSpeedSelect = viewModel::selectSpeed,
-                    onAudioSelect = { viewModel.switchToTrack(C.TRACK_TYPE_AUDIO, it) },
-                    onSubtitleSelect = { viewModel.switchToTrack(C.TRACK_TYPE_TEXT, it) },
-                    onDismiss = {
-                        showOptions = false
-                        hideSystemUI()
-                    },
-                )
-            }
+            if (!isPip) SkipPrompt(pane)
+            PlayerMessages(
+                message = overlayState.message,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
+            )
+            PlayerPanelHost(
+                panel = overlayState.panel,
+                pane = pane,
+                content = { panel, modifier ->
+                    PlayerPanelContent(
+                        panel = panel,
+                        options = rememberPlayerOptionsState(viewModel.player),
+                        controls = controlsState(),
+                        actions =
+                            PlayerPanelActions(
+                                onPanelChange = { overlayState.panel = it },
+                                onChapterSelect = viewModel.player::seekTo,
+                                onSpeedSelect = viewModel::selectSpeed,
+                                onAudioSelect = {
+                                    viewModel.switchToTrack(C.TRACK_TYPE_AUDIO, it)
+                                },
+                                onSubtitleSelect = {
+                                    viewModel.switchToTrack(C.TRACK_TYPE_TEXT, it)
+                                },
+                                onClose = ::closePanel,
+                            ),
+                        modifier = modifier,
+                    )
+                },
+                onClose = ::closePanel,
+            )
         }
     }
 
-    internal fun openOptions() {
-        showOptions = true
+    @Composable
+    private fun BoxScope.SkipPrompt(pane: PlayerPane?) {
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        val segment = uiState.currentSegment
+        val nextItem =
+            uiState.nextItem.takeIf {
+                uiState.currentSkipButtonStringRes == CoreR.string.player_controls_next_episode
+            }
+        var isDone by remember(segment) { mutableStateOf(false) }
+        val timer = remember(segment) { Animatable(1f) }
+        val duration = viewModel.segmentsSkipButtonDuration * 1000
+        LaunchedEffect(segment) {
+            if (segment != null) timer.animateTo(0f, tween(duration.toInt(), easing = LinearEasing))
+        }
+        LaunchedEffect(segment) {
+            delay(duration)
+            if (nextItem == null) isDone = true
+        }
+        val isFree = segment != null && !overlayState.isLocked && !overlayState.isScrubbing
+        val controlsVisible = overlayState.controlsVisible
+        val showCard =
+            isFree &&
+                nextItem != null &&
+                !isDone &&
+                overlayState.panel == null &&
+                (pane != null || !controlsVisible)
+        SideEffect { overlayState.isCardVisible = showCard }
+        val bottom by
+            animateDpAsState(
+                targetValue = if (controlsVisible) 124.dp else 24.dp,
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                label = "skip",
+            )
+        val end = if (overlayState.panel != null) pane?.end ?: 0.dp else 0.dp
+        val place =
+            Modifier.align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.displayCutout)
+                .padding(end = end + 24.dp, bottom = bottom.coerceAtLeast(0.dp))
+        if (segment == null || !isFree) return
+        if (showCard) {
+            NextEpisodeCard(
+                item = nextItem,
+                onPlay = { viewModel.skipSegment(segment) },
+                onDismiss = { isDone = true },
+                modifier = place,
+            )
+        } else if (nextItem == null && (!isDone || controlsVisible)) {
+            SkipButton(
+                label = stringResource(uiState.currentSkipButtonStringRes),
+                progress = { timer.value },
+                onClick = { viewModel.skipSegment(segment) },
+                modifier = place,
+            )
+        }
     }
 
-    private fun keepControls(keep: Boolean) {
+    private val contentFrame: View?
+        get() = binding.playerView.findViewById(Media3R.id.exo_content_frame)
+
+    private fun movePicture(scale: Float, offset: Offset) {
+        pictureScale = scale
+        pictureOffset = offset
+        listOfNotNull(contentFrame, binding.playerView.subtitleView).forEach { view ->
+            view.pivotX = -view.left.toFloat()
+            view.pivotY = -view.top.toFloat()
+            view.scaleX = scale
+            view.scaleY = scale
+            view.translationX = offset.x
+            view.translationY = offset.y
+        }
+    }
+
+    private fun placeSubtitles() {
+        val isAboveTools =
+            overlayState.controlsVisible && !overlayState.isLocked && overlayState.panel == null
+        binding.playerView.subtitleView?.setBottomPaddingFraction(
+            if (isAboveTools) SUBTITLES_ABOVE_TOOLS
+            else SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION,
+        )
+    }
+
+    internal fun openPanel(panel: PlayerPanel) {
+        overlayState.panel = panel
+        binding.playerView.controllerHideOnTouch = false
+        keepControls(true)
+        placeSubtitles()
+    }
+
+    internal fun closePanel() {
+        overlayState.panel = null
+        binding.playerView.controllerHideOnTouch = true
+        keepControls(false)
+        placeSubtitles()
+        hideSystemUI()
+    }
+
+    internal fun keepControls(keep: Boolean) {
         binding.playerView.controllerShowTimeoutMs =
-            if (keep) 0 else PlayerControlView.DEFAULT_SHOW_TIMEOUT_MS
+            if (keep || overlayState.panel != null) 0 else PlayerControlView.DEFAULT_SHOW_TIMEOUT_MS
         binding.playerView.showController()
     }
 
-    private fun setLocked(locked: Boolean, playerControls: View, lockedControls: View) {
-        playerControls.isVisible = !locked
-        lockedControls.isVisible = locked
+    private fun setLocked(locked: Boolean) {
         requestedOrientation =
             if (locked) ActivityInfo.SCREEN_ORIENTATION_LOCKED
             else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         isControlsLocked = locked
+        overlayState.isLocked = locked
+        placeSubtitles()
+        if (locked) {
+            playerGestureHelper?.showMessage(
+                PlayerMessage(getString(CoreR.string.player_locked), CoreR.drawable.ic_lock),
+            )
+            binding.playerView.hideController()
+        } else {
+            keepControls(false)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -370,7 +526,6 @@ class PlayerActivity : BasePlayerActivity() {
         } catch (e: Exception) {
             Timber.e(e)
         }
-        handler.removeCallbacks(skipButtonTimeout)
         finish()
     }
 
@@ -440,11 +595,12 @@ class PlayerActivity : BasePlayerActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         viewModel.isInPictureInPictureMode = isInPictureInPictureMode
+        isPip = isInPictureInPictureMode
         when (isInPictureInPictureMode) {
             true -> {
                 binding.playerView.useController = false
-                skipSegmentButton.isVisible = false
-                showOptions = false
+                overlayState.message = null
+                if (overlayState.panel != null) closePanel()
 
                 wasZoom = playerGestureHelper?.isZoomEnabled == true
                 playerGestureHelper?.updateZoomMode(false)
@@ -535,18 +691,5 @@ abstract class BasePlayerActivity : AppCompatActivity() {
 
         window.attributes.layoutInDisplayCutoutMode =
             WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-    }
-
-    protected fun configureInsets(playerControls: View) {
-        playerControls.setOnApplyWindowInsetsListener { _, windowInsets ->
-            val cutout = windowInsets.displayCutout
-            playerControls.updatePadding(
-                left = cutout?.safeInsetLeft ?: 0,
-                top = cutout?.safeInsetTop ?: 0,
-                right = cutout?.safeInsetRight ?: 0,
-                bottom = cutout?.safeInsetBottom ?: 0,
-            )
-            return@setOnApplyWindowInsetsListener windowInsets
-        }
     }
 }

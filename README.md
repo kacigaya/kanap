@@ -41,7 +41,7 @@ Kanap is a third-party Android app for [Jellyfin](https://jellyfin.org). It play
   - Audio codecs: Opus, FLAC, MP3, AAC, AC-3, E-AC-3, TrueHD, DTS, DTS-HD.
   - Subtitle codecs: SRT, VTT, SSA/ASS, DVDSUB.
   - Software decoding can be forced when hardware decoding has issues.
-- Chapters with timeline markers and gestures, trickplay, and media segments with a skip button or automatic skip.
+- Chapters with a list, gaps on the timeline, and gestures, trickplay, and media segments with a skip button or automatic skip. At the end credits, a card shows the next episode.
 - Picture-in-picture.
 - Light and dark themes, with Material You colors on Android 12 and later.
 - An Android TV app, which you can build from source. It has no downloads and no Seerr requests.

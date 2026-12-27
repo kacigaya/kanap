@@ -8,12 +8,12 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.core.view.isVisible
+import androidx.media3.ui.R as Media3R
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import app.kanap.ui.PlayerPanel
 import java.util.UUID
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -54,30 +54,27 @@ class PlayerActivityTest {
     }
 
     @Test
-    fun lockHidesTheControls() {
+    fun panelChangesTheSpeedBesideASmallerPicture() {
         launch().use { scenario ->
-            scenario.onActivity { activity ->
-                val controls = activity.findViewById<View>(R.id.player_controls)
-                val unlock = activity.findViewById<View>(R.id.btn_unlock)
-                assertTrue(controls.isVisible)
-                assertFalse(activity.findViewById<View>(R.id.locked_player_view).isVisible)
-                unlock.performClick()
-                assertTrue(controls.isVisible)
-                assertFalse(isControlsLocked)
-            }
-        }
-    }
-
-    @Test
-    fun optionsSheetChangesTheSpeed() {
-        launch().use { scenario ->
-            scenario.onActivity { it.openOptions() }
+            scenario.onActivity { it.openPanel(PlayerPanel.SPEED) }
             rule.onNodeWithText("1×").assertIsSelected()
             rule.onNodeWithText("1.5×").performClick()
             rule.onNodeWithText("1.5×").assertIsSelected()
             scenario.onActivity {
                 assertEquals(1.5f, it.viewModel.player.playbackParameters.speed)
+                assertTrue(it.picture.scaleX < 0.7f)
+                assertEquals(0, it.binding.playerView.controllerShowTimeoutMs)
+            }
+
+            rule.onNodeWithContentDescription("Close").performClick()
+            rule.waitForIdle()
+            scenario.onActivity {
+                assertEquals(1f, it.picture.scaleX)
+                assertTrue(it.binding.playerView.controllerShowTimeoutMs > 0)
             }
         }
     }
+
+    private val PlayerActivity.picture: View
+        get() = binding.playerView.findViewById(Media3R.id.exo_content_frame)
 }

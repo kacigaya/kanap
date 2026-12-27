@@ -110,12 +110,9 @@
     <string name="select_audio_track">Sélectionner la piste audio</string>
     <string name="select_subtitle_track">Sélectionner la piste de sous-titres</string>
     <string name="player_controls_exit">Quitter le lecteur</string>
-    <string name="player_controls_rewind">Retour rapide</string>
-    <string name="player_controls_fast_forward">Avance rapide</string>
     <string name="player_controls_skip_intro">Passer l\'intro</string>
     <string name="player_controls_lock">Verrouiller le lecteur</string>
     <string name="player_controls_skip_back">Reculer</string>
-    <string name="player_trickplay">Lecture rapide</string>
     <string name="player_controls_skip_forward">Avancer</string>
     <string name="player_controls_progress">Barre de progression</string>
     <string name="player_controls_picture_in_picture">Activer l’image dans l’image</string>
@@ -369,7 +366,7 @@
     <string name="player_brightness">Luminosité</string>
     <string name="player_controls_play">Lire</string>
     <string name="player_controls_pause">Pause</string>
-    <string name="player_controls_unlock">Déverrouiller le lecteur</string>
+    <string name="player_controls_unlock">Toucher pour déverrouiller</string>
     <string name="loading">Chargement</string>
     <string name="theme_auto">Système</string>
     <string name="show_password">Afficher le mot de passe</string>
@@ -433,4 +430,21 @@
     <string name="download_episodes">Épisodes de %1$s</string>
     <string name="storage_kanap">Kanap %1$s</string>
     <string name="storage_other">Autres %1$s</string>
+    <plurals name="player_jump_back">
+        <item quantity="one">Reculer de %1$d seconde</item>
+        <item quantity="many">Reculer de %1$d de secondes</item>
+        <item quantity="other">Reculer de %1$d secondes</item>
+    </plurals>
+    <plurals name="player_jump_forward">
+        <item quantity="one">Avancer de %1$d seconde</item>
+        <item quantity="many">Avancer de %1$d de secondes</item>
+        <item quantity="other">Avancer de %1$d secondes</item>
+    </plurals>
+    <string name="player_jumped_back">−%1$d s</string>
+    <string name="player_jumped_forward">+%1$d s</string>
+    <string name="player_chapters">Chapitres</string>
+    <string name="player_chapter">Chapitre %1$d</string>
+    <string name="player_locked">Verrouillé</string>
+    <string name="player_up_next">À suivre · %1$s</string>
+    <string name="player_watch_credits">Voir le générique</string>
 </resources>

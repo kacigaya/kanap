@@ -88,15 +88,16 @@ class InteractionTest {
                         position = 10_000,
                         duration = 100_000,
                         canForward = true,
+                        seekForward = 15_000,
                     ),
                 onAction = actions::add,
             )
         }
 
         rule.onNodeWithContentDescription("Play").performClick()
-        rule.onNodeWithContentDescription("Fast forward").performClick()
+        rule.onNodeWithContentDescription("Go forward 15 seconds").performClick()
         rule.onNodeWithContentDescription("Next").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Speed, audio and subtitles").performClick()
+        rule.onNodeWithContentDescription("Subtitles").performClick()
         rule.onNodeWithContentDescription("Progress bar").performSemanticsAction(
             SemanticsActions.SetProgress,
         ) {
@@ -108,12 +109,27 @@ class InteractionTest {
                 listOf(
                     PlayerControlsAction.PlayPause,
                     PlayerControlsAction.Forward,
-                    PlayerControlsAction.Options,
+                    PlayerControlsAction.OpenPanel(PlayerPanel.SUBTITLES),
                     PlayerControlsAction.ScrubStart,
                     PlayerControlsAction.Seek(50_000),
                 ),
                 actions,
             )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w848dp-h392dp-land-xxhdpi")
+    fun lockedPlayerShowsOnlyTheUnlockButton() {
+        val actions = mutableListOf<PlayerControlsAction>()
+        show {
+            PlayerControls(state = PlayerControlsState(), locked = true, onAction = actions::add)
+        }
+
+        rule.onNodeWithContentDescription("Play").assertDoesNotExist()
+        rule.onNodeWithText("Tap to unlock").performClick()
+        rule.runOnIdle {
+            assertEquals(listOf<PlayerControlsAction>(PlayerControlsAction.Unlock), actions)
         }
     }
 

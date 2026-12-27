@@ -4,7 +4,9 @@ import android.app.DownloadManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import app.kanap.core.R as CoreR
 import app.kanap.data.HomeItem
@@ -36,6 +39,8 @@ import app.kanap.data.SeerrStatus
 import app.kanap.data.UiText
 import app.kanap.data.User
 import app.kanap.download.DownloadProgress
+import app.kanap.playback.PlayerChapter
+import app.kanap.playback.PlayerItem
 import app.kanap.preview.dummyCollections
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyHomeView
@@ -346,7 +351,14 @@ class ScreenshotTest {
     @Config(qualifiers = PLAYER)
     fun playerPlaying() =
         capture("player-playing") {
-            Player(playerState.copy(showPlay = false, canNext = false))
+            Player(
+                playerState.copy(
+                    title = "Oshi no Ko",
+                    episode = "S1:E1 · Mother and Children",
+                    showPlay = false,
+                    canNext = false,
+                ),
+            )
         }
 
     @Test
@@ -374,25 +386,105 @@ class ScreenshotTest {
     @Config(qualifiers = PLAYER, fontScale = 2f)
     fun playerOptionsFont200() = capture("player-options-font200") { Options() }
 
+    @Test
+    @Config(qualifiers = PLAYER)
+    fun playerScrub() =
+        capture("player-scrub") { Player(playerState, scrubPosition = 65 * 60_000L) }
+
+    @Test
+    @Config(qualifiers = PLAYER)
+    fun playerPanel() =
+        capture("player-panel") {
+            val pane = rememberPlayerPane()
+            Player(playerState, pane = pane) {
+                PlayerPanelHost(
+                    panel = PlayerPanel.CHAPTERS,
+                    pane = pane,
+                    content = { panel, modifier -> Panel(panel, modifier) },
+                    onClose = {},
+                )
+            }
+        }
+
+    @Test
+    @Config(qualifiers = PLAYER)
+    fun playerNextEpisode() =
+        capture("player-next-episode") {
+            Player(playerState, isCardVisible = true, pane = rememberPlayerPane(), progress = 0f) {
+                NextEpisodeCard(
+                    item =
+                        PlayerItem(
+                            name = "Third Option",
+                            itemId = UUID(0, 2),
+                            mediaSourceId = "",
+                            playbackPosition = 0,
+                            parentIndexNumber = 1,
+                            indexNumber = 2,
+                        ),
+                    onPlay = {},
+                    onDismiss = {},
+                    modifier =
+                        Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 124.dp),
+                )
+            }
+        }
+
+    @Test
+    @Config(qualifiers = PLAYER)
+    fun playerFeedback() =
+        capture("player-feedback") {
+            Box(modifier = Modifier.fillMaxSize().background(Color.DarkGray)) {
+                PlayerJumpFeedback(PlayerJump(isForward = true, seconds = 30))
+                PlayerMessages(
+                    message = PlayerMessage("2×", CoreR.drawable.ic_speed_forward),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
+                )
+                SkipButton(
+                    label = "Skip intro",
+                    progress = { 0.6f },
+                    onClick = {},
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
+                )
+            }
+        }
+
     @Composable
-    private fun Player(state: PlayerControlsState) {
+    private fun Player(
+        state: PlayerControlsState,
+        scrubPosition: Long? = null,
+        isCardVisible: Boolean = false,
+        pane: PlayerPane? = null,
+        progress: Float = if (pane == null) 0f else 1f,
+        overlay: @Composable BoxScope.() -> Unit = {},
+    ) {
         Box(modifier = Modifier.background(Color.DarkGray)) {
-            PlayerControls(state = state, onAction = {})
+            PlayerControls(
+                state = state,
+                onAction = {},
+                scrubPosition = scrubPosition,
+                isCardVisible = isCardVisible,
+                pane = pane,
+                paneProgress = progress,
+            )
+            overlay()
         }
     }
 
+    @Composable private fun Options() = Panel(PlayerPanel.AUDIO, Modifier)
+
     @Composable
-    private fun Options() =
-        PlayerOptions(
-            state =
+    private fun Panel(panel: PlayerPanel, modifier: Modifier) =
+        PlayerPanelContent(
+            panel = panel,
+            options =
                 PlayerOptionsState(
                     audioTracks = listOf("English - 5.1", "French - 5.1"),
                     selectedAudio = 0,
                     subtitles = listOf("English", "French"),
                 ),
-            onSpeedSelect = {},
-            onAudioSelect = {},
-            onSubtitleSelect = {},
+            controls = playerState,
+            actions = PlayerPanelActions({}, {}, {}, {}, {}, {}),
+            modifier = modifier,
         )
 
     @Composable
@@ -751,7 +843,9 @@ private val playerState =
         canForward = true,
         canNext = true,
         canPip = true,
-        chapters = List(6) { it * 20 * 60_000L },
+        chapters = List(6) { PlayerChapter(it * 20 * 60_000L, "Part ${it + 1}") },
+        seekBack = 5_000,
+        seekForward = 15_000,
     )
 
 private val apache =

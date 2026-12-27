@@ -147,11 +147,8 @@
     <string name="player_controls_picture_in_picture">Enter picture-in-picture</string>
     <string name="player_controls_lock">Locks the player</string>
     <string name="player_controls_skip_back">Skip back</string>
-    <string name="player_controls_rewind">Rewind</string>
     <string name="player_controls_exit">Exit player</string>
-    <string name="player_controls_fast_forward">Fast forward</string>
     <string name="player_controls_skip_forward">Skip forward</string>
-    <string name="player_trickplay">Trickplay</string>
     <string name="player_controls_progress">Progress bar</string>
     <string name="player_controls_skip_intro">Skip intro</string>
     <string name="player_controls_skip_outro">Skip outro</string>
@@ -377,7 +374,7 @@
     <string name="player_brightness">Brightness</string>
     <string name="player_controls_play">Play</string>
     <string name="player_controls_pause">Pause</string>
-    <string name="player_controls_unlock">Unlock the player</string>
+    <string name="player_controls_unlock">Tap to unlock</string>
     <string name="loading">Loading</string>
     <string name="theme_auto">System</string>
     <string name="show_password">Show password</string>
@@ -440,4 +437,19 @@
     <string name="download_episodes">Episodes of %1$s</string>
     <string name="storage_kanap">Kanap %1$s</string>
     <string name="storage_other">Other %1$s</string>
+    <plurals name="player_jump_back">
+        <item quantity="one">Go back %1$d second</item>
+        <item quantity="other">Go back %1$d seconds</item>
+    </plurals>
+    <plurals name="player_jump_forward">
+        <item quantity="one">Go forward %1$d second</item>
+        <item quantity="other">Go forward %1$d seconds</item>
+    </plurals>
+    <string name="player_jumped_back">−%1$d s</string>
+    <string name="player_jumped_forward">+%1$d s</string>
+    <string name="player_chapters">Chapters</string>
+    <string name="player_chapter">Chapter %1$d</string>
+    <string name="player_locked">Locked</string>
+    <string name="player_up_next">Up next · %1$s</string>
+    <string name="player_watch_credits">Watch credits</string>
 </resources>

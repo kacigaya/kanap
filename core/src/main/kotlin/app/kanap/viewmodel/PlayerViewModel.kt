@@ -74,6 +74,8 @@ class PlayerViewModel(
         val currentTrickplay: Trickplay?,
         val currentChapters: List<PlayerChapter>,
         val fileLoaded: Boolean,
+        val currentItem: PlayerItem? = null,
+        val nextItem: PlayerItem? = null,
     )
 
     private var items: MutableList<PlayerItem> = mutableListOf()
@@ -363,6 +365,8 @@ class PlayerViewModel(
                                 currentSegment = null,
                                 currentChapters = item.chapters,
                                 fileLoaded = false,
+                                currentItem = item,
+                                nextItem = null,
                             )
                         }
 
@@ -394,6 +398,12 @@ class PlayerViewModel(
                                 player.currentMediaItemIndex + 1,
                                 nextItem.toMediaItem(),
                             )
+                        }
+
+                        val followingItem =
+                            items.getOrNull(items.indexOfFirst { it.itemId == item.itemId } + 1)
+                        _uiState.update {
+                            if (it.currentItem == item) it.copy(nextItem = followingItem) else it
                         }
 
                         Timber.tag("PlayerItems").d(items.map { it.indexNumber }.toString())

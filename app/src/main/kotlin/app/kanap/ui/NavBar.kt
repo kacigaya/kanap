@@ -181,12 +181,12 @@ private fun DrawScope.drawFade(surface: Color, dock: Float) {
 private fun isDarkScheme(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
 @Composable
-private fun barColor(): Color =
+internal fun barColor(): Color =
     if (isDarkScheme()) MaterialTheme.colorScheme.surfaceContainerHighest
     else MaterialTheme.colorScheme.surfaceContainerLowest
 
 @Composable
-private fun Modifier.barEdge(): Modifier =
+internal fun Modifier.barEdge(): Modifier =
     if (isDarkScheme()) border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape) else this
 
 @Composable

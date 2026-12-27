@@ -109,8 +109,6 @@
     <string name="select_audio_track">Вибрати звукову доріжку</string>
     <string name="select_subtitle_track">Вибрати доріжку субтитрів</string>
     <string name="select_a_version">Вибрати версію</string>
-    <string name="player_controls_rewind">Перемотати назад</string>
-    <string name="player_controls_fast_forward">Перемотати вперед</string>
     <string name="player_controls_exit">Вийти з плеєра</string>
     <string name="player_controls_skip_intro">Пропустити вступ</string>
     <string name="player_controls_picture_in_picture">Режим картинки в картинці</string>
@@ -124,7 +122,6 @@
     <string name="player_controls_skip_commercial">Пропустити рекламу</string>
     <string name="player_controls_skip_unknown">Пропустити</string>
     <string name="player_controls_lock">Блокує програвач</string>
-    <string name="player_trickplay">Попередній перегляд</string>
     <string name="add_server">Додати сервер</string>
     <string name="add_server_error_version">Непідтримувана версія сервера: %1$s. Будь ласка, оновіть ваш сервер</string>
     <string name="add_server_error_not_found">Сервер не знайдено</string>

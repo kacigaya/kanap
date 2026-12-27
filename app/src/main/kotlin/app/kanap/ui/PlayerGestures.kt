@@ -1,8 +1,6 @@
 package app.kanap.ui
 
-import android.annotation.SuppressLint
 import android.content.res.Resources
-import android.graphics.Bitmap
 import android.media.AudioManager
 import android.os.Build
 import android.os.SystemClock
@@ -10,18 +8,13 @@ import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
-import android.view.View
-import android.view.ViewPropertyAnimator
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF
-import android.view.animation.AccelerateInterpolator
-import android.view.animation.DecelerateInterpolator
-import android.widget.ImageView
-import androidx.core.view.isVisible
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import app.kanap.PlayerActivity
+import app.kanap.core.R as CoreR
 import app.kanap.data.AppPreferences
 import app.kanap.isControlsLocked
 import app.kanap.playback.MPVPlayer
@@ -29,14 +22,11 @@ import app.kanap.playback.PlayerChapter
 import app.kanap.playback.Trickplay
 import app.kanap.util.Constants
 import app.kanap.util.dip
-import app.kanap.util.format
-import coil3.load
-import coil3.request.crossfade
-import coil3.request.transformations
-import coil3.transform.RoundedCornersTransformation
 import kotlin.math.abs
-import kotlinx.coroutines.Dispatchers
 import timber.log.Timber
+
+private const val JUMP_WINDOW = 900L
+private const val MESSAGE_TIME = 1_200L
 
 class PlayerGestureHelper(
     private val appPreferences: AppPreferences,
@@ -73,8 +63,9 @@ class PlayerGestureHelper(
     private val screenHeight = Resources.getSystem().displayMetrics.heightPixels
 
     var currentTrickplay: Trickplay? = null
-    private val trickplayRoundedCorners = RoundedCornersTransformation(10f)
-    private var currentTrickplayBitmap: Bitmap? = null
+    private var wereControlsVisible = false
+    private var lastJump = 0L
+    private var isJumpTap = false
 
     private var currentNumberOfPointers: Int = 0
 
@@ -82,7 +73,14 @@ class PlayerGestureHelper(
         GestureDetector(
             playerView.context,
             object : GestureDetector.SimpleOnGestureListener() {
+                override fun onSingleTapUp(e: MotionEvent): Boolean {
+                    val isJumping = SystemClock.uptimeMillis() - lastJump < JUMP_WINDOW
+                    isJumpTap = !isControlsLocked && isJumping && jump(e)
+                    return isJumpTap
+                }
+
                 override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                    if (isJumpTap) return true
                     playerView.apply {
                         if (!isControllerFullyVisible) showController() else hideController()
                     }
@@ -110,41 +108,35 @@ class PlayerGestureHelper(
                     // Disables double tap gestures if view is locked
                     if (isControlsLocked) return false
 
-                    val viewWidth = playerView.measuredWidth
-                    val areaWidth = viewWidth / 5 // Divide the view into 5 parts: 2:1:2
-
-                    // Define the areas and their boundaries
-                    val leftmostAreaStart = 0
-                    val middleAreaStart = areaWidth * 2
-                    val rightmostAreaStart = middleAreaStart + areaWidth
-
-                    when (e.x.toInt()) {
-                        in leftmostAreaStart until middleAreaStart -> {
-                            // Tapped on the leftmost area (seek backward)
-                            rewind()
-                        }
-                        in middleAreaStart until rightmostAreaStart -> {
-                            // Tapped on the middle area (toggle pause/unpause)
-                            togglePlayback()
-                        }
-                        in rightmostAreaStart until viewWidth -> {
-                            // Tapped on the rightmost area (seek forward)
-                            fastForward()
-                        }
-                    }
+                    if (!jump(e)) togglePlayback()
                     return true
                 }
             },
         )
 
-    @SuppressLint("SetTextI18n")
+    private fun jump(event: MotionEvent): Boolean {
+        val isForward = tappedSide(event) ?: return false
+        if (isForward) fastForward() else rewind()
+        return true
+    }
+
+    private fun tappedSide(event: MotionEvent): Boolean? {
+        val area = playerView.measuredWidth / 5
+        return when {
+            event.x < area * 2 -> false
+            event.x >= area * 3 -> true
+            else -> null
+        }
+    }
+
     private fun enableSpeedIncrease() {
         playerView.player?.let {
             if (it.isPlaying) {
                 lastPlaybackSpeed = it.playbackParameters.speed
                 it.setPlaybackSpeed(playbackSpeedIncrease)
-                activity.binding.gestureSpeedText.text = playbackSpeedIncrease.toString() + "x"
-                activity.binding.gestureSpeedLayout.visibility = View.VISIBLE
+                playerView.removeCallbacks(hideMessageAction)
+                overlay.message =
+                    PlayerMessage(speedText(playbackSpeedIncrease), CoreR.drawable.ic_speed_forward)
             }
         }
     }
@@ -154,99 +146,68 @@ class PlayerGestureHelper(
             return
         }
 
-        val viewWidth = playerView.measuredWidth
-        val areaWidth = viewWidth / 5 // Divide the view into 5 parts: 2:1:2
-
-        // Define the areas and their boundaries
-        val leftmostAreaStart = 0
-        val middleAreaStart = areaWidth * 2
-        val rightmostAreaStart = middleAreaStart + areaWidth
-
-        when (e.x.toInt()) {
-            in leftmostAreaStart until middleAreaStart -> {
-                activity.viewModel.seekToPreviousChapter()?.let { chapter ->
-                    displayChapter(chapter)
-                }
-            }
-            in rightmostAreaStart until viewWidth -> {
+        when (tappedSide(e)) {
+            false -> activity.viewModel.seekToPreviousChapter()?.let(::displayChapter)
+            true ->
                 if (activity.viewModel.isLastChapter()) {
                     playerView.player?.seekToNextMediaItem()
-                    return
+                } else {
+                    activity.viewModel.seekToNextChapter()?.let(::displayChapter)
                 }
-                activity.viewModel.seekToNextChapter()?.let { chapter -> displayChapter(chapter) }
-            }
-            else -> return
+            null -> Unit
         }
     }
 
     private fun displayChapter(chapter: PlayerChapter) {
-        activity.binding.progressScrubberTrickplay.visibility = View.GONE
-        activity.binding.progressScrubberLayout.visibility = View.VISIBLE
-        activity.binding.progressScrubberText.text = chapter.name ?: ""
+        val duration = playerView.player?.duration ?: 0
+        showMessage(
+            PlayerMessage(
+                text =
+                    chapter.name?.ifBlank { null } ?: playerTime(chapter.startPosition, duration),
+                image = currentTrickplay?.imageAt(chapter.startPosition),
+            ),
+        )
     }
 
-    private fun fastForward() {
-        val currentPosition = playerView.player?.currentPosition ?: 0
-        val fastForwardPosition =
-            currentPosition + appPreferences.getValue(appPreferences.playerSeekForwardInc)
-        seekTo(fastForwardPosition)
-        animateRipple(activity.binding.imageFfwdAnimationRipple)
+    fun showMessage(message: PlayerMessage) {
+        overlay.message = message
+        playerView.removeCallbacks(hideMessageAction)
+        playerView.postDelayed(hideMessageAction, MESSAGE_TIME)
     }
 
-    private fun rewind() {
-        val currentPosition = playerView.player?.currentPosition ?: 0
-        val rewindPosition =
-            currentPosition - appPreferences.getValue(appPreferences.playerSeekBackInc)
-        seekTo(rewindPosition.coerceAtLeast(0))
-        animateRipple(activity.binding.imageRewindAnimationRipple)
+    private fun fastForward() =
+        jumpBy(appPreferences.getValue(appPreferences.playerSeekForwardInc), isForward = true)
+
+    private fun rewind() =
+        jumpBy(appPreferences.getValue(appPreferences.playerSeekBackInc), isForward = false)
+
+    private fun jumpBy(milliseconds: Long, isForward: Boolean) {
+        val player = playerView.player ?: return
+        val offset = if (isForward) milliseconds else -milliseconds
+        player.seekTo((player.currentPosition + offset).coerceAtLeast(0))
+        val previous = overlay.jump?.takeIf { it.isForward == isForward }?.seconds ?: 0
+        overlay.jump = PlayerJump(isForward, previous + (milliseconds / 1000).toInt())
+        lastJump = SystemClock.uptimeMillis()
+        playerView.removeCallbacks(hideJumpAction)
+        playerView.postDelayed(hideJumpAction, JUMP_WINDOW)
     }
 
     private fun togglePlayback() {
-        playerView.player?.playWhenReady = !playerView.player?.playWhenReady!!
-        animateRipple(activity.binding.imagePlaybackAnimationRipple)
-    }
-
-    private fun seekTo(position: Long) {
-        playerView.player?.seekTo(position)
-    }
-
-    private fun animateRipple(image: ImageView) {
-        image.animateSeekingRippleStart().withEndAction { resetRippleImage(image) }.start()
-    }
-
-    private fun ImageView.animateSeekingRippleStart(): ViewPropertyAnimator {
-        val rippleImageHeight = this.height
-        val playerViewHeight = playerView.height.toFloat()
-        val playerViewWidth = playerView.width.toFloat()
-        val scaleDifference = playerViewHeight / rippleImageHeight
-        val playerViewAspectRatio = playerViewWidth / playerViewHeight
-        val scaleValue = scaleDifference * playerViewAspectRatio
-        return animate()
-            .alpha(1f)
-            .scaleX(scaleValue)
-            .scaleY(scaleValue)
-            .setDuration(180)
-            .setInterpolator(DecelerateInterpolator())
-    }
-
-    private fun resetRippleImage(image: ImageView) {
-        image
-            .animateSeekingRippleEnd()
-            .withEndAction {
-                image.scaleX = 1f
-                image.scaleY = 1f
+        val player = playerView.player ?: return
+        player.playWhenReady = !player.playWhenReady
+        val (label, icon) =
+            if (player.playWhenReady) {
+                CoreR.string.player_controls_play to CoreR.drawable.ic_play_filled
+            } else {
+                CoreR.string.player_controls_pause to CoreR.drawable.ic_pause
             }
-            .start()
+        showMessage(PlayerMessage(activity.getString(label), icon))
     }
-
-    private fun ImageView.animateSeekingRippleEnd() =
-        animate().alpha(0f).setDuration(150).setInterpolator(AccelerateInterpolator())
 
     private val seekGestureDetector =
         GestureDetector(
             playerView.context,
             object : GestureDetector.SimpleOnGestureListener() {
-                @SuppressLint("SetTextI18n")
                 override fun onScroll(
                     firstEvent: MotionEvent?,
                     currentEvent: MotionEvent,
@@ -273,23 +234,12 @@ class PlayerGestureHelper(
                             val difference = ((currentEvent.x - firstEvent.x) * 90).toLong()
                             val newPos = (currentPos + difference).coerceIn(0, vidDuration)
 
-                            activity.binding.progressScrubberLayout.visibility = View.VISIBLE
-                            activity.binding.progressScrubberText.text =
-                                "${longToTimestamp(difference)} [${longToTimestamp(newPos, true)}]"
                             swipeGestureValueTrackerProgress = newPos
-
-                            if (
-                                appPreferences.getValue(appPreferences.playerGesturesSeekTrickplay)
-                            ) {
-                                if (currentTrickplay != null) {
-                                    activity.binding.progressScrubberTrickplay.visibility =
-                                        View.VISIBLE
-                                    updateTrickplayImage(newPos)
-                                } else {
-                                    activity.binding.progressScrubberTrickplay.visibility =
-                                        View.GONE
-                                }
+                            if (overlay.scrubPosition == null) {
+                                wereControlsVisible = overlay.controlsVisible
+                                activity.keepControls(true)
                             }
+                            overlay.scrubPosition = newPos
 
                             swipeGestureProgressOpen = true
                             true
@@ -306,7 +256,6 @@ class PlayerGestureHelper(
         GestureDetector(
             playerView.context,
             object : GestureDetector.SimpleOnGestureListener() {
-                @SuppressLint("SetTextI18n")
                 override fun onScroll(
                     firstEvent: MotionEvent?,
                     currentEvent: MotionEvent,
@@ -431,9 +380,9 @@ class PlayerGestureHelper(
         }
     }
 
-    private val hideGestureProgressOverlayAction = Runnable {
-        activity.binding.progressScrubberLayout.visibility = View.GONE
-    }
+    private val hideMessageAction = Runnable { overlay.message = null }
+
+    private val hideJumpAction = Runnable { overlay.jump = null }
 
     /** Handles scale/zoom gesture */
     private val zoomGestureDetector =
@@ -483,17 +432,13 @@ class PlayerGestureHelper(
                 hideBrightnessLater()
                 swipeGestureBrightnessOpen = false
             }
-            activity.binding.progressScrubberLayout.apply {
-                if (isVisible) {
-                    if (swipeGestureValueTrackerProgress > -1) {
-                        playerView.player?.seekTo(swipeGestureValueTrackerProgress)
-                    }
-                    removeCallbacks(hideGestureProgressOverlayAction)
-                    postDelayed(hideGestureProgressOverlayAction, 1000)
-                    swipeGestureProgressOpen = false
-
-                    swipeGestureValueTrackerProgress = -1L
-                }
+            overlay.scrubPosition?.let { position ->
+                playerView.player?.seekTo(position)
+                overlay.scrubPosition = null
+                swipeGestureProgressOpen = false
+                swipeGestureValueTrackerProgress = -1L
+                activity.keepControls(false)
+                if (!wereControlsVisible) playerView.hideController()
             }
             currentNumberOfPointers = 0
         }
@@ -503,21 +448,8 @@ class PlayerGestureHelper(
         ) {
             playerView.player?.setPlaybackSpeed(lastPlaybackSpeed)
             lastPlaybackSpeed = 0f
-            activity.binding.gestureSpeedLayout.visibility = View.GONE
+            overlay.message = null
         }
-    }
-
-    private fun longToTimestamp(duration: Long, noSign: Boolean = false): String {
-        val sign = if (noSign) "" else if (duration < 0) "-" else "+"
-        val seconds = abs(duration).div(1000)
-
-        return String.format(
-            "%s%02d:%02d:%02d",
-            sign,
-            seconds / 3600,
-            (seconds / 60) % 60,
-            seconds % 60,
-        )
     }
 
     /** Check if [firstEvent] is in the gesture exclusion area */
@@ -552,25 +484,6 @@ class PlayerGestureHelper(
         return false
     }
 
-    fun updateTrickplayImage(position: Long) {
-        try {
-            val trickplay = currentTrickplay ?: return
-            val bitmap = trickplay.images[position.div(trickplay.interval).toInt()]
-
-            if (currentTrickplayBitmap != bitmap) {
-                activity.binding.progressScrubberTrickplay.load(bitmap) {
-                    coroutineContext(Dispatchers.Main.immediate)
-                    crossfade(false)
-                    transformations(trickplayRoundedCorners)
-                }
-                currentTrickplayBitmap = bitmap
-            }
-        } catch (e: Exception) {
-            activity.binding.progressScrubberTrickplay.visibility = View.GONE
-            Timber.d(e)
-        }
-    }
-
     init {
         if (
             appPreferences.getValue(appPreferences.playerGesturesVB) &&
@@ -586,6 +499,10 @@ class PlayerGestureHelper(
 
         @Suppress("ClickableViewAccessibility")
         playerView.setOnTouchListener { _, event ->
+            if (overlay.panel != null) {
+                if (event.action == MotionEvent.ACTION_UP) activity.closePanel()
+                return@setOnTouchListener true
+            }
             if (playerView.useController) {
                 currentNumberOfPointers = event.pointerCount
                 when (event.pointerCount) {
