@@ -59,6 +59,39 @@ export function DownloadButton({ initial }: { initial: Downloads }) {
   );
 }
 
+const NEWS_SHOWN = 6;
+
+function NewsList({ notes }: { notes: string[] }) {
+  return (
+    <ul>
+      {notes.map((note) => (
+        <li key={note}>{note}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function News({ initial }: { initial: Downloads }) {
+  const d = useLatest(initial);
+  const more = d.notes.slice(NEWS_SHOWN);
+  return (
+    <section className="news" aria-labelledby="news-title" hidden={d.notes.length === 0}>
+      <h2 id="news-title" className="rv">
+        What’s new in {d.tag.replace(/^v/, "")}
+      </h2>
+      <div className="rv">
+        <NewsList notes={d.notes.slice(0, NEWS_SHOWN)} />
+        {more.length > 0 && (
+          <details>
+            <summary>{more.length === 1 ? "1 more change" : `${more.length} more changes`}</summary>
+            <NewsList notes={more} />
+          </details>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function DownloadCard({ initial }: { initial: Downloads }) {
   const d = useLatest(initial);
 

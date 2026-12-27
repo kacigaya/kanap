@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { latestDownloads, pickDownloads, type Asset, type Release } from "./release.ts";
+import { latestDownloads, pickDownloads, releaseNotes, type Asset, type Release } from "./release.ts";
 
 const asset = (name: string): Asset => ({ name, size: 1, browser_download_url: `https://example.org/${name}` });
 const release = (tag: string, names: string[], draft = false): Release => ({
   tag_name: tag,
   html_url: `https://example.org/${tag}`,
+  body: `- Notes of ${tag}`,
   published_at: "2026-11-18T18:06:41Z",
   draft,
   prerelease: true,
@@ -24,8 +25,17 @@ test("picks the newest published release and splits the APKs", () => {
     ]),
   ]);
   assert.equal(d.tag, "v1.2.0");
+  assert.deepEqual(d.notes, ["Notes of v1.2.0"]);
   assert.equal(d.main.url, "https://example.org/app-1.2.0-universal-debug.apk");
   assert.deepEqual(d.perAbi.map((a) => a.abi), ["arm64-v8a", "x86_64"]);
+});
+
+test("reads the list items of the release notes as plain text", () => {
+  assert.deepEqual(
+    releaseNotes("\r\n- One **bold** `code` change.\r\n* See [the docs](https://example.org).\r\n\r\nRequires Android 10.\r\n"),
+    ["One bold code change.", "See the docs."],
+  );
+  assert.deepEqual(releaseNotes(null), []);
 });
 
 test("accepts split APK names without a build type suffix", () => {

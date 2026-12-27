@@ -1,6 +1,6 @@
 import { site, type Part } from "./config";
 import { Demo } from "./demo";
-import { DownloadButton, DownloadCard, DownloadIcon } from "./download";
+import { DownloadButton, DownloadCard, DownloadIcon, News } from "./download";
 import { GitHubMark, Symbol } from "./icons";
 import { motionStyle } from "./motion";
 import { latestDownloads } from "./release";
@@ -137,6 +137,8 @@ export default async function Home() {
             </p>
           )}
         </section>
+
+        <News initial={d} />
 
         {site.privacy && (
           <section className="privacy" aria-labelledby="privacy-title">

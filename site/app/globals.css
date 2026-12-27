@@ -230,6 +230,7 @@ main > section {
 }
 
 main > .features,
+main > .news,
 main > .install {
   padding-block: 64px 24px;
 }
@@ -546,6 +547,7 @@ tbody th {
 
 /* Features */
 .features h2,
+.news h2,
 .install h2 {
   margin-bottom: 32px;
   text-align: center;
@@ -637,6 +639,36 @@ tbody th {
   margin-top: 24px;
   font-size: 0.875rem;
   line-height: 1.4rem;
+}
+
+/* What's new: the list items of the newest release notes */
+.news > div {
+  max-width: 880px;
+  margin-inline: auto;
+}
+
+.news ul {
+  display: grid;
+  gap: 16px 40px;
+  padding-left: 1.2em;
+}
+
+@media (min-width: 900px) {
+  .news ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.news li::marker {
+  color: var(--md-sys-color-primary);
+}
+
+.news details {
+  margin-top: 24px;
+}
+
+.news details ul {
+  padding-block: 8px 16px;
 }
 
 /* Privacy */
