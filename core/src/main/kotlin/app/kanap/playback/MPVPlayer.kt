@@ -602,7 +602,6 @@ class MPVPlayer(
         currentDurationMs = null
         currentCacheDurationMs = null
         currentTracks = Tracks.EMPTY
-        playbackParameters = PlaybackParameters.DEFAULT
         initialCommands.clear()
     }
 
