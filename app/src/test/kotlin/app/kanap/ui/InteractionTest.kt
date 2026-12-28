@@ -172,7 +172,8 @@ class InteractionTest {
             }
         }
 
-        listOf("Exit player", "Play", "Progress bar").forEach {
+        rule.onNodeWithContentDescription("Exit player").assertDoesNotExist()
+        listOf("Play", "Progress bar").forEach {
             val bounds = rule.onNodeWithContentDescription(it).getUnclippedBoundsInRoot()
             assertTrue(it, bounds.left >= 0.dp && bounds.right <= 848.dp - PlayerPanelWidth)
         }

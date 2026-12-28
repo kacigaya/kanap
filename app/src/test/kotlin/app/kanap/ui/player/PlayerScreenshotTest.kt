@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.KanapChapter
@@ -63,24 +64,22 @@ class PlayerScreenshotTest : ScreenshotTestBase("player") {
     fun playerOptionsFont200() = capture("player-options-font200") { Options() }
 
     @Test
+    @Config(qualifiers = PLAYER, fontScale = 2f)
+    fun playerSpeedFont200() =
+        capture("player-speed-font200") { Panel(PlayerPanel.SPEED, isPane = false) }
+
+    @Test
     @Config(qualifiers = PLAYER)
     fun playerScrub() =
         capture("player-scrub") { Player(playerState, scrubPosition = 65 * 60_000L) }
 
     @Test
     @Config(qualifiers = PLAYER)
-    fun playerPanel() =
-        capture("player-panel") {
-            val pane = rememberPlayerPane()
-            Player(playerState, pane = pane) {
-                PlayerPanelHost(
-                    panel = PlayerPanel.CHAPTERS,
-                    pane = pane,
-                    content = { panel, modifier -> Panel(panel, modifier) },
-                    onClose = {},
-                )
-            }
-        }
+    fun playerPanel() = capture("player-panel") { PlayerWithPanel(PlayerPanel.CHAPTERS) }
+
+    @Test
+    @Config(qualifiers = PLAYER)
+    fun playerPanelSpeed() = capture("player-panel-speed") { PlayerWithPanel(PlayerPanel.SPEED) }
 
     @Test
     @Config(qualifiers = PLAYER)
@@ -145,10 +144,23 @@ class PlayerScreenshotTest : ScreenshotTestBase("player") {
         }
     }
 
-    @Composable private fun Options() = Panel(PlayerPanel.AUDIO, Modifier)
+    @Composable
+    private fun PlayerWithPanel(panel: PlayerPanel) {
+        val pane = rememberPlayerPane(WidePicture)
+        Player(playerState.copy(showPlay = false), pane = pane) {
+            PlayerPanelHost(
+                panel = panel,
+                pane = pane,
+                content = { shown, isPane -> Panel(shown, isPane) },
+                onClose = {},
+            )
+        }
+    }
+
+    @Composable private fun Options() = Panel(PlayerPanel.AUDIO, isPane = false)
 
     @Composable
-    private fun Panel(panel: PlayerPanel, modifier: Modifier) =
+    private fun Panel(panel: PlayerPanel, isPane: Boolean) =
         PlayerPanelContent(
             panel = panel,
             options =
@@ -159,11 +171,13 @@ class PlayerScreenshotTest : ScreenshotTestBase("player") {
                 ),
             controls = playerState,
             actions = PlayerPanelActions({}, {}, {}, {}, {}, {}),
-            modifier = modifier,
+            isPane = isPane,
         )
 }
 
 private const val PLAYER = "en-rUS-w848dp-h392dp-land-night-xxhdpi"
+
+private val WidePicture = IntRect(227, 0, 2317, 1176)
 
 private val playerState =
     PlayerControlsState(

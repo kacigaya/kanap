@@ -1,5 +1,7 @@
 package app.kanap.ui.player
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -14,6 +16,15 @@ class PlayerControlsTest {
     fun longVideosKeepHoursFromTheStart() {
         assertEquals("0:47:12", playerTime(2_832_000, 7_080_000))
         assertEquals("1:58:00", playerTime(7_080_000, 7_080_000))
+    }
+
+    @Test
+    fun paneFitsThePictureWithoutItsSideBars() {
+        val picture = Rect(100f, 0f, 740f, 360f)
+        val pane = PlayerPane(area = Rect(20f, 10f, 520f, 190f), picture = picture, end = 0.dp)
+
+        assertEquals(picture, pane.pictureAt(0f))
+        assertEquals(Rect(110f, 10f, 430f, 190f), pane.pictureAt(1f))
     }
 
     @Test

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -53,6 +54,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
@@ -167,7 +169,7 @@ internal fun PlayerSeekBar(
             )
         } else {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = TimeRowHeight),
                 horizontalArrangement = Arrangement.spacedBy(Space.S16),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -175,6 +177,7 @@ internal fun PlayerSeekBar(
                     text =
                         buildAnnotatedString {
                             append(time)
+                            if (!showTools) return@buildAnnotatedString
                             withStyle(SpanStyle(fontWeight = FontWeight.Medium)) {
                                 append(" / $total")
                                 chapter?.let { append(" · $it") }
@@ -185,7 +188,19 @@ internal fun PlayerSeekBar(
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLarge,
                 )
-                if (showTools) PlayerTools(state = state, onAction = onAction)
+                if (showTools) {
+                    PlayerTools(state = state, onAction = onAction)
+                } else {
+                    Spacer(Modifier.width(PaneButtonsWidth - Space.S16))
+                    Text(
+                        text = total,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
             }
         }
         Slider(
@@ -199,9 +214,7 @@ internal fun PlayerSeekBar(
                 sliderState.value = it
             },
             onValueChangeFinished = {
-                onAction(
-                    PlayerControlsAction.Seek((sliderState.value * state.duration).toLong()),
-                )
+                onAction(PlayerControlsAction.Seek((sliderState.value * state.duration).toLong()))
                 isDragging = false
                 onDraggingChange(false)
             },

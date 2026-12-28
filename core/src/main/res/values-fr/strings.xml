@@ -318,6 +318,9 @@
     <string name="users_add">Ajouter</string>
     <string name="player_options">Vitesse, audio et sous-titres</string>
     <string name="player_speed">Vitesse</string>
+    <string name="player_speed_slower">Ralentir</string>
+    <string name="player_speed_faster">Accélérer</string>
+    <string name="player_ends_in">Fin dans %1$s</string>
     <string name="player_volume">Volume</string>
     <string name="player_brightness">Luminosité</string>
     <string name="player_controls_play">Lire</string>
