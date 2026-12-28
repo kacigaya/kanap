@@ -1,29 +1,19 @@
 package app.kanap.tv.ui.player
 
 import android.os.Parcelable
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.ClickableSurfaceScale
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Surface
@@ -31,6 +21,7 @@ import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
 import app.kanap.playback.Track
 import app.kanap.tv.ui.components.KanapTheme
+import app.kanap.tv.ui.components.OptionItem
 import app.kit.theme.Space
 import kotlinx.parcelize.Parcelize
 
@@ -58,52 +49,24 @@ fun VideoPlayerTrackSelectorDialog(
             )
             Spacer(modifier = Modifier.height(Space.S16))
             LazyColumn(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        Space.S16 - Space.S4,
-                    ),
+                verticalArrangement = Arrangement.spacedBy(Space.S16 - Space.S4),
                 contentPadding = PaddingValues(vertical = Space.S4),
             ) {
                 items(tracks) { track ->
-                    Surface(
+                    OptionItem(
+                        text =
+                            listOfNotNull(track.label, track.language, track.codec)
+                                .joinToString(" - ")
+                                .ifEmpty { stringResource(id = CoreR.string.none) },
                         onClick = {
                             // resultNavigator.navigateBack(result =
                             // VideoPlayerTrackSelectorDialogResult(trackType, track.id))
                         },
                         enabled = track.supported,
-                        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(4.dp)),
-                        colors =
-                            ClickableSurfaceDefaults.colors(
-                                containerColor = Color.Transparent,
-                                focusedContainerColor = Color.Transparent,
-                                disabledContainerColor = Color.Transparent,
-                            ),
-                        border =
-                            ClickableSurfaceDefaults.border(
-                                focusedBorder =
-                                    Border(
-                                        BorderStroke(4.dp, Color.White),
-                                        shape = RoundedCornerShape(10.dp),
-                                    ),
-                            ),
-                        scale = ClickableSurfaceScale.None,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(Space.S4),
-                        ) {
+                        control = {
                             RadioButton(selected = track.selected, onClick = null, enabled = true)
-                            Spacer(modifier = Modifier.width(Space.S16))
-                            Text(
-                                text =
-                                    listOf(track.label, track.language, track.codec)
-                                        .mapNotNull { it }
-                                        .joinToString(" - ")
-                                        .ifEmpty { stringResource(id = CoreR.string.none) },
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
-                    }
+                        },
+                    )
                 }
             }
         }

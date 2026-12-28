@@ -1,9 +1,10 @@
 package app.kanap.tv.ui.setup
 
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,23 +12,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -36,32 +35,51 @@ import app.kanap.data.model.User
 import app.kanap.preview.dummyDiscoveredServer
 import app.kanap.preview.dummyServer
 import app.kanap.preview.dummyUser
+import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
+import app.kanap.tv.ui.components.UserAvatar
+import app.kanap.tv.ui.components.focusBorder
+import app.kanap.tv.ui.components.surfaceColors
 import app.kit.theme.Space
-import coil3.compose.AsyncImage
-import org.jellyfin.sdk.model.api.ImageType
+
+@Composable
+fun SetupScreen(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth().align(Alignment.Center),
+        ) {
+            Text(text = stringResource(title), style = MaterialTheme.typography.displayMedium)
+            content()
+        }
+    }
+}
+
+@Composable
+fun LoadingButtonContent(text: String, isLoading: Boolean) {
+    Box(modifier = Modifier.fillMaxWidth()) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                color = LocalContentColor.current,
+                modifier = Modifier.size(24.dp).align(Alignment.CenterStart),
+            )
+        }
+        Text(text = text, modifier = Modifier.align(Alignment.Center))
+    }
+}
 
 @Composable
 fun DiscoveredServerItem(name: String, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
     Column(modifier = modifier.width(80.dp)) {
         Surface(
             onClick = onClick,
-            colors =
-                ClickableSurfaceDefaults.colors(
-                    containerColor = Color(0xFF132026),
-                    focusedContainerColor = Color(0xFF132026),
-                ),
+            colors = surfaceColors(Color(0xFF132026)),
             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(16.dp)),
-            border =
-                ClickableSurfaceDefaults.border(
-                    focusedBorder =
-                        Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(16.dp)),
-                ),
+            border = focusBorder(RoundedCornerShape(16.dp)),
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
         ) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_server),
-                contentDescription = null,
+            DecorativeIcon(
+                icon = CoreR.drawable.ic_server,
                 tint = Color.White,
                 modifier = Modifier.align(Alignment.Center),
             )
@@ -95,20 +113,9 @@ fun ServerItem(
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = Color(0xFF132026),
-                focusedContainerColor = Color(0xFF132026),
-            ),
+        colors = surfaceColors(Color(0xFF132026)),
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(16.dp)),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(
-                        BorderStroke(4.dp, Color.White),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                    ),
-            ),
+        border = focusBorder(RoundedCornerShape(16.dp)),
         modifier = Modifier.width(270.dp).height(115.dp),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -152,40 +159,17 @@ private fun ServerItemPreview() {
 fun UserItem(
     user: User,
     modifier: Modifier = Modifier,
-    onClick: (User) -> Unit = {},
+    onClick: () -> Unit = {},
     baseUrl: String = "",
 ) {
-    val context = LocalContext.current
-
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.width(120.dp)) {
-        Surface(
-            onClick = { onClick(user) },
-            colors =
-                ClickableSurfaceDefaults.colors(
-                    containerColor = Color.Transparent,
-                    focusedContainerColor = Color.Transparent,
-                ),
-            border =
-                ClickableSurfaceDefaults.border(
-                    border = Border(BorderStroke(1.dp, Color.White), shape = CircleShape),
-                    focusedBorder = Border(BorderStroke(4.dp, Color.White), shape = CircleShape),
-                ),
-            shape = ClickableSurfaceDefaults.shape(shape = CircleShape, focusedShape = CircleShape),
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-        ) {
-            Icon(
-                painter = painterResource(id = CoreR.drawable.ic_user),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.width(48.dp).height(48.dp).align(Alignment.Center),
-            )
-            AsyncImage(
-                model = "$baseUrl/users/${user.id}/Images/${ImageType.PRIMARY}",
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        UserAvatar(
+            user = user,
+            baseUrl = baseUrl,
+            iconSize = 48.dp,
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(modifier = Modifier.height(Space.S16))
         Text(text = user.name, style = MaterialTheme.typography.titleMedium)
     }

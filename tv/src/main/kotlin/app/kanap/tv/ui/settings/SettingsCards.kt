@@ -3,7 +3,6 @@ package app.kanap.tv.ui.settings
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,9 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.tv.material3.Border
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ClickableSurfaceScale
 import androidx.tv.material3.Icon
@@ -50,7 +45,10 @@ import app.kanap.core.R as CoreR
 import app.kanap.data.Preference as PreferenceBackend
 import app.kanap.data.Preference
 import app.kanap.data.model.PermissionDefinitions
+import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
+import app.kanap.tv.ui.components.focusBorder
+import app.kanap.tv.ui.components.surfaceColors
 import app.kanap.util.isPermissionGranted
 import app.kanap.util.openAppSettings
 import app.kanap.util.shouldShowPermissionRationale
@@ -61,14 +59,12 @@ import app.kanap.viewmodel.settings.PreferenceMultiSelect
 import app.kanap.viewmodel.settings.PreferencePermission
 import app.kanap.viewmodel.settings.PreferenceSelect
 import app.kanap.viewmodel.settings.PreferenceSwitch
-import app.kanap.viewmodel.settings.SettingsAction
 import app.kit.theme.Space
 
 @Composable
 fun SettingsGroupCard(
     group: PreferenceGroup,
-    onAction: (SettingsAction) -> Unit,
-    modifier: Modifier = Modifier,
+    onUpdate: (PreferenceItem) -> Unit,
     onFocusChange: (FocusState, PreferenceItem) -> Unit = { _, _ -> },
 ) {
     Column {
@@ -78,65 +74,32 @@ fun SettingsGroupCard(
                 modifier = Modifier.padding(start = Space.S16),
                 style = MaterialTheme.typography.titleSmall,
             )
-            Spacer(modifier.height(Space.S8))
+            Spacer(Modifier.height(Space.S8))
         }
         Surface(
             shape = MaterialTheme.shapes.medium,
             colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Column {
                 group.preferences.fastForEachIndexed { index, preference ->
+                    val modifier =
+                        Modifier.fillMaxWidth().onFocusChanged { onFocusChange(it, preference) }
                     when (preference) {
                         is PreferenceCategory ->
-                            SettingsCategoryCard(
-                                preference = preference,
-                                modifier =
-                                    Modifier.fillMaxWidth().onFocusChanged {
-                                        onFocusChange(it, preference)
-                                    },
-                            )
+                            SettingsCategoryCard(preference = preference, modifier = modifier)
                         is PreferenceSwitch ->
                             SettingsSwitchCard(
                                 preference = preference,
-                                onClick = {
-                                    onAction(
-                                        SettingsAction.OnUpdate(
-                                            preference.copy(value = !preference.value),
-                                        ),
-                                    )
-                                },
-                                modifier =
-                                    Modifier.fillMaxWidth().onFocusChanged {
-                                        onFocusChange(it, preference)
-                                    },
+                                onClick = { onUpdate(preference.copy(value = !preference.value)) },
+                                modifier = modifier,
                             )
                         is PreferenceSelect ->
-                            SettingsSelectCard(
-                                preference = preference,
-                                onClick = {},
-                                modifier =
-                                    Modifier.fillMaxWidth().onFocusChanged {
-                                        onFocusChange(it, preference)
-                                    },
-                            )
+                            SettingsSelectCard(preference = preference, modifier = modifier)
                         is PreferenceMultiSelect ->
-                            SettingsMultiSelectCard(
-                                preference = preference,
-                                onClick = {},
-                                modifier =
-                                    Modifier.fillMaxWidth().onFocusChanged {
-                                        onFocusChange(it, preference)
-                                    },
-                            )
+                            SettingsMultiSelectCard(preference = preference, modifier = modifier)
                         is PreferencePermission ->
-                            SettingsPermissionCard(
-                                preference = preference,
-                                modifier =
-                                    Modifier.fillMaxWidth().onFocusChanged {
-                                        onFocusChange(it, preference)
-                                    },
-                            )
+                            SettingsPermissionCard(preference = preference, modifier = modifier)
                     }
                     if (index < group.preferences.lastIndex) {
                         HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.2f))
@@ -185,7 +148,7 @@ private fun SettingsGroupCardPreview() {
                             ),
                         ),
                 ),
-            onAction = {},
+            onUpdate = {},
         )
     }
 }
@@ -202,17 +165,8 @@ internal fun SettingsCardSurface(
         onClick = onClick,
         enabled = enabled,
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.surface,
-            ),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-            ),
+        colors = surfaceColors(MaterialTheme.colorScheme.surface),
+        border = focusBorder(RoundedCornerShape(10.dp)),
         scale = ClickableSurfaceScale.None,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -220,70 +174,36 @@ internal fun SettingsCardSurface(
             modifier = Modifier.padding(Space.S24),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = horizontalArrangement,
-        ) {
-            content()
-        }
+            content = content,
+        )
     }
 }
 
 @Composable
-internal fun RowScope.SettingsCardText(
-    nameStringResource: Int,
-    descriptionStringRes: Int?,
-) {
+private fun RowScope.SettingsCardText(preference: PreferenceItem) {
     Column(modifier = Modifier.weight(1f)) {
         Text(
-            text = stringResource(id = nameStringResource),
+            text = stringResource(id = preference.nameStringResource),
             style = MaterialTheme.typography.titleMedium,
         )
-        descriptionStringRes?.let {
+        preference.descriptionStringRes?.let {
             Spacer(modifier = Modifier.height(Space.S4))
-            Text(
-                text = stringResource(id = it),
-                style = MaterialTheme.typography.labelMedium,
-            )
+            Text(text = stringResource(id = it), style = MaterialTheme.typography.labelMedium)
         }
     }
 }
 
 @Composable
 fun SettingsCategoryCard(preference: PreferenceCategory, modifier: Modifier = Modifier) {
-    Surface(
+    SettingsCardSurface(
         onClick = { preference.onClick(preference) },
         enabled = preference.enabled,
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-            ),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-            ),
-        scale = ClickableSurfaceScale.None,
         modifier = modifier,
     ) {
-        Row(
-            modifier = Modifier.padding(Space.S24),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (preference.iconDrawableId != null) {
-                Icon(
-                    painter = painterResource(id = preference.iconDrawableId!!),
-                    contentDescription = null,
-                )
-            } else {
-                Spacer(modifier = Modifier.size(24.dp))
-            }
-
-            Spacer(modifier = Modifier.width(24.dp))
-            SettingsCardText(
-                nameStringResource = preference.nameStringResource,
-                descriptionStringRes = preference.descriptionStringRes,
-            )
-        }
+        preference.iconDrawableId?.let { DecorativeIcon(it) }
+            ?: Spacer(modifier = Modifier.size(24.dp))
+        Spacer(modifier = Modifier.width(24.dp))
+        SettingsCardText(preference)
     }
 }
 
@@ -313,17 +233,11 @@ fun SettingsSwitchCard(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
-        if (preference.iconDrawableId != null) {
-            Icon(
-                painter = painterResource(id = preference.iconDrawableId!!),
-                contentDescription = null,
-            )
+        preference.iconDrawableId?.let {
+            DecorativeIcon(it)
             Spacer(modifier = Modifier.width(16.dp))
         }
-        SettingsCardText(
-            nameStringResource = preference.nameStringResource,
-            descriptionStringRes = preference.descriptionStringRes,
-        )
+        SettingsCardText(preference)
 
         Switch(checked = preference.value, onCheckedChange = null)
     }
@@ -390,15 +304,8 @@ fun SettingsPermissionCard(
     }
 
     // Refresh the status when returning to the screen, e.g. after visiting the system settings.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                isGranted = isPermissionGranted(context, preference.permission)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        isGranted = isPermissionGranted(context, preference.permission)
     }
 
     val launcher =
@@ -426,38 +333,22 @@ fun SettingsPermissionCard(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
-        Icon(
-            painter = painterResource(id = preference.iconDrawableId),
-            contentDescription = null,
-        )
+        DecorativeIcon(preference.iconDrawableId)
         Spacer(modifier = Modifier.width(16.dp))
-        SettingsCardText(
-            nameStringResource = preference.nameStringResource,
-            descriptionStringRes = preference.descriptionStringRes,
-        )
+        SettingsCardText(preference)
         Icon(
             painter =
                 painterResource(
-                    if (isGranted) {
-                        CoreR.drawable.ic_check
-                    } else {
-                        CoreR.drawable.ic_x
-                    },
+                    if (isGranted) CoreR.drawable.ic_check else CoreR.drawable.ic_x,
                 ),
             contentDescription =
                 stringResource(
-                    if (isGranted) {
-                        CoreR.string.permission_status_granted
-                    } else {
-                        CoreR.string.permission_status_denied
-                    },
+                    if (isGranted) CoreR.string.permission_status_granted
+                    else CoreR.string.permission_status_denied,
                 ),
             tint =
-                if (isGranted) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.error
-                },
+                if (isGranted) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.error,
         )
     }
 }

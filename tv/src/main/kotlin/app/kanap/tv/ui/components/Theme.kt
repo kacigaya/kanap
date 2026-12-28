@@ -78,9 +78,8 @@ fun KanapTheme(content: @Composable BoxScope.() -> Unit) {
                         Modifier.background(
                             Brush.linearGradient(listOf(Color.Black, Color(0xFF21100C))),
                         ),
-                ) {
-                    content()
-                }
+                    content = content,
+                )
             }
         }
     }

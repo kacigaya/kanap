@@ -15,19 +15,17 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
+import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
-import app.kanap.viewmodel.setup.WelcomeAction
 import app.kit.theme.Space
 
 @Composable
@@ -35,19 +33,13 @@ fun WelcomeScreen(onContinueClick: () -> Unit) {
     val uriHandler = LocalUriHandler.current
 
     WelcomeScreenLayout(
-        onAction = { action ->
-            when (action) {
-                is WelcomeAction.OnContinueClick -> onContinueClick()
-                is WelcomeAction.OnLearnMoreClick -> {
-                    uriHandler.openUri("https://jellyfin.org/")
-                }
-            }
-        },
+        onContinueClick = onContinueClick,
+        onLearnMoreClick = { uriHandler.openUri("https://jellyfin.org/") },
     )
 }
 
 @Composable
-private fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
+private fun WelcomeScreenLayout(onContinueClick: () -> Unit, onLearnMoreClick: () -> Unit) {
     val focusRequester = remember { FocusRequester() }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -55,9 +47,8 @@ private fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.align(Alignment.Center),
         ) {
-            Icon(
-                painter = painterResource(id = CoreR.drawable.ic_banner),
-                contentDescription = null,
+            DecorativeIcon(
+                icon = CoreR.drawable.ic_banner,
                 tint = Color.Unspecified,
                 modifier = Modifier.width(250.dp),
             )
@@ -73,14 +64,12 @@ private fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(Space.S32))
-            OutlinedButton(onClick = { onAction(WelcomeAction.OnLearnMoreClick) }) {
-                Text(
-                    text = stringResource(CoreR.string.welcome_btn_learn_more),
-                )
+            OutlinedButton(onClick = onLearnMoreClick) {
+                Text(text = stringResource(CoreR.string.welcome_btn_learn_more))
             }
             Spacer(modifier = Modifier.height(Space.S16))
             Button(
-                onClick = { onAction(WelcomeAction.OnContinueClick) },
+                onClick = onContinueClick,
                 modifier = Modifier.focusRequester(focusRequester),
             ) {
                 Text(text = stringResource(CoreR.string.welcome_btn_continue))
@@ -94,5 +83,5 @@ private fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
 @Preview(device = "id:tv_1080p")
 @Composable
 private fun WelcomeScreenLayoutPreview() {
-    KanapTheme { WelcomeScreenLayout(onAction = {}) }
+    KanapTheme { WelcomeScreenLayout(onContinueClick = {}, onLearnMoreClick = {}) }
 }

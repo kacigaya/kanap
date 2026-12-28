@@ -1,12 +1,8 @@
 package app.kanap.tv.ui.setup
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
@@ -16,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
@@ -44,7 +39,6 @@ import app.kit.theme.Space
 @Composable
 fun UsersScreen(
     navigateToHome: () -> Unit,
-    onChangeServerClick: () -> Unit,
     onAddClick: () -> Unit,
     onPublicUserClick: (String) -> Unit,
     viewModel: UsersViewModel = viewModel(),
@@ -65,7 +59,6 @@ fun UsersScreen(
         state = state,
         onAction = { action ->
             when (action) {
-                is UsersAction.OnChangeServerClick -> onChangeServerClick()
                 is UsersAction.OnAddClick -> onAddClick()
                 is UsersAction.OnPublicUserClick -> onPublicUserClick(action.username)
                 else -> Unit
@@ -80,57 +73,46 @@ fun UsersScreen(
 private fun UsersScreenLayout(state: UsersState, onAction: (UsersAction) -> Unit, baseUrl: String) {
     val focusRequester = remember { FocusRequester() }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().align(Alignment.Center),
-        ) {
+    SetupScreen(title = CoreR.string.users) {
+        Text(
+            text = stringResource(CoreR.string.server_subtitle, state.serverName ?: ""),
+            style = MaterialTheme.typography.titleMedium,
+            color = Color(0xFFBDBDBD),
+        )
+        Spacer(modifier = Modifier.height(Space.S32))
+        if (state.users.isEmpty() && state.publicUsers.isEmpty()) {
             Text(
-                text = stringResource(id = CoreR.string.users),
-                style = MaterialTheme.typography.displayMedium,
+                text = stringResource(id = CoreR.string.users_no_users),
+                style = MaterialTheme.typography.bodyMedium,
             )
-            Text(
-                text = stringResource(CoreR.string.server_subtitle, state.serverName ?: ""),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFFBDBDBD),
-            )
-            Spacer(modifier = Modifier.height(Space.S32))
-            if (state.users.isEmpty() && state.publicUsers.isEmpty()) {
-                Text(
-                    text = stringResource(id = CoreR.string.users_no_users),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            } else {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(Space.S24),
-                    contentPadding = PaddingValues(Space.S24),
-                    modifier = Modifier.focusRequester(focusRequester),
-                ) {
-                    items(state.users) {
-                        UserItem(
-                            user = it,
-                            modifier = Modifier.padding(8.dp),
-                            onClick = { user -> onAction(UsersAction.OnUserClick(user.id)) },
-                            baseUrl = baseUrl,
-                        )
-                    }
-                    items(state.publicUsers) {
-                        UserItem(
-                            user = it,
-                            modifier = Modifier.alpha(0.7f).padding(8.dp),
-                            onClick = { user ->
-                                onAction(UsersAction.OnPublicUserClick(username = user.name))
-                            },
-                            baseUrl = baseUrl,
-                        )
-                    }
+        } else {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.S24),
+                contentPadding = PaddingValues(Space.S24),
+                modifier = Modifier.focusRequester(focusRequester),
+            ) {
+                items(state.users) {
+                    UserItem(
+                        user = it,
+                        modifier = Modifier.padding(8.dp),
+                        onClick = { onAction(UsersAction.OnUserClick(it.id)) },
+                        baseUrl = baseUrl,
+                    )
                 }
-                LaunchedEffect(true) { focusRequester.requestFocus() }
+                items(state.publicUsers) {
+                    UserItem(
+                        user = it,
+                        modifier = Modifier.alpha(0.7f).padding(8.dp),
+                        onClick = { onAction(UsersAction.OnPublicUserClick(it.name)) },
+                        baseUrl = baseUrl,
+                    )
+                }
             }
-            Spacer(modifier = Modifier.height(Space.S32))
-            OutlinedButton(onClick = { onAction(UsersAction.OnAddClick) }) {
-                Text(text = stringResource(id = CoreR.string.users_btn_add_user))
-            }
+            LaunchedEffect(true) { focusRequester.requestFocus() }
+        }
+        Spacer(modifier = Modifier.height(Space.S32))
+        OutlinedButton(onClick = { onAction(UsersAction.OnAddClick) }) {
+            Text(text = stringResource(id = CoreR.string.users_btn_add_user))
         }
     }
 }

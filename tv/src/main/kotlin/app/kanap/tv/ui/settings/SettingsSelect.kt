@@ -1,10 +1,9 @@
 package app.kanap.tv.ui.settings
 
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.ArrayRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -12,88 +11,63 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
 import androidx.tv.material3.Checkbox
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.ClickableSurfaceScale
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
 import app.kanap.data.Preference
+import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
+import app.kanap.tv.ui.components.OptionItem
+import app.kanap.viewmodel.settings.PreferenceItem
 import app.kanap.viewmodel.settings.PreferenceMultiSelect
 import app.kanap.viewmodel.settings.PreferenceSelect
 import app.kit.theme.Space
 
 @Composable
-fun SettingsSelectCard(
-    preference: PreferenceSelect,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val optionValues = stringArrayResource(preference.optionValues)
-    val optionNames = stringArrayResource(preference.options)
-    val notSetString = stringResource(CoreR.string.not_set)
-
-    val options =
-        remember(preference.nameStringResource) {
-            val options = mutableListOf<Pair<String?, String>>()
-
-            if (preference.optionsIncludeNull) {
-                options.add(Pair(null, notSetString))
-            }
-            options.addAll(optionValues.zip(optionNames))
-
-            options
-        }
-
-    val optionsMap = remember(options) { options.toMap() }
+fun SettingsSelectCard(preference: PreferenceSelect, modifier: Modifier = Modifier) {
+    val options = rememberOptions(preference.optionValues, preference.options)
 
     SettingsValueCard(
-        nameStringResource = preference.nameStringResource,
-        iconDrawableId = preference.iconDrawableId,
-        valueText = optionsMap.getOrDefault(preference.value, notSetString),
-        enabled = preference.enabled,
-        onClick = onClick,
+        preference = preference,
+        valueText = options.toMap()[preference.value] ?: stringResource(CoreR.string.not_set),
         modifier = modifier,
     )
 }
 
 @Composable
-private fun SettingsValueCard(
-    nameStringResource: Int,
-    iconDrawableId: Int?,
-    valueText: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier,
-) {
-    SettingsCardSurface(onClick = onClick, enabled = enabled, modifier = modifier) {
-        if (iconDrawableId != null) {
-            Icon(painter = painterResource(id = iconDrawableId), contentDescription = null)
+private fun rememberOptions(
+    @ArrayRes values: Int,
+    @ArrayRes names: Int,
+): List<Pair<String, String>> {
+    val optionValues = stringArrayResource(values)
+    val optionNames = stringArrayResource(names)
+    return remember(values, names) { optionValues.zip(optionNames) }
+}
+
+@Composable
+private fun SettingsValueCard(preference: PreferenceItem, valueText: String, modifier: Modifier) {
+    SettingsCardSurface(onClick = {}, enabled = preference.enabled, modifier = modifier) {
+        preference.iconDrawableId?.let {
+            DecorativeIcon(it)
             Spacer(modifier = Modifier.width(24.dp))
         }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(id = nameStringResource),
+                text = stringResource(id = preference.nameStringResource),
                 style = MaterialTheme.typography.titleMedium,
             )
 
@@ -116,7 +90,6 @@ private fun SettingsSelectCardPreview() {
                     options = CoreR.array.languages,
                     optionValues = CoreR.array.languages_values,
                 ),
-            onClick = {},
         )
     }
 }
@@ -127,33 +100,26 @@ fun SettingsSelectDetailsCard(
     onUpdate: (value: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val optionValues = stringArrayResource(preference.optionValues)
-    val optionNames = stringArrayResource(preference.options)
     val notSetString = stringResource(CoreR.string.not_set)
-
+    val namedOptions = rememberOptions(preference.optionValues, preference.options)
     val options =
-        remember(preference.nameStringResource) {
-            val options = mutableListOf<Pair<String?, String>>()
-
-            if (preference.optionsIncludeNull) {
-                options.add(Pair(null, notSetString))
-            }
-            options.addAll(optionValues.zip(optionNames))
-
-            options
+        buildList<Pair<String?, String>> {
+            if (preference.optionsIncludeNull) add(null to notSetString)
+            addAll(namedOptions)
         }
 
-    SettingsDetailsCard(
-        nameStringResource = preference.nameStringResource,
-        descriptionStringRes = preference.descriptionStringRes,
-        modifier = modifier,
-    ) {
+    SettingsDetailsCard(preference = preference, modifier = modifier) {
         items(items = options, key = { it.first ?: "null" }) { option ->
-            SettingsSelectDetailsCardItem(
-                option = option,
-                isSelected = option.first == preference.value,
-                onSelect = onUpdate,
-                isEnabled = preference.enabled,
+            OptionItem(
+                text = option.second,
+                onClick = { onUpdate(option.first) },
+                control = {
+                    RadioButton(
+                        selected = option.first == preference.value,
+                        onClick = null,
+                        enabled = preference.enabled,
+                    )
+                },
             )
         }
     }
@@ -161,85 +127,30 @@ fun SettingsSelectDetailsCard(
 
 @Composable
 private fun SettingsDetailsCard(
-    nameStringResource: Int,
-    descriptionStringRes: Int?,
+    preference: PreferenceItem,
     modifier: Modifier,
     content: LazyListScope.() -> Unit,
 ) {
     Surface(modifier = modifier) {
         Column(
-            modifier =
-                Modifier.padding(
-                    horizontal = Space.S24,
-                    vertical = Space.S16,
-                ),
+            modifier = Modifier.padding(horizontal = Space.S24, vertical = Space.S16),
         ) {
             Text(
-                text = stringResource(id = nameStringResource),
+                text = stringResource(id = preference.nameStringResource),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            descriptionStringRes?.let {
+            preference.descriptionStringRes?.let {
                 Spacer(modifier = Modifier.height(Space.S8))
                 Text(text = stringResource(id = it), style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(modifier = Modifier.height(Space.S24))
             LazyColumn(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        Space.S16 - Space.S4,
-                    ),
+                verticalArrangement = Arrangement.spacedBy(Space.S16 - Space.S4),
                 contentPadding = PaddingValues(vertical = Space.S4),
-            ) {
-                content()
-            }
+                content = content,
+            )
         }
     }
-}
-
-@Composable
-private fun SettingsOptionItem(
-    text: String,
-    onSelect: () -> Unit,
-    control: @Composable () -> Unit,
-) {
-    Surface(
-        onClick = onSelect,
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(4.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
-            ),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-            ),
-        scale = ClickableSurfaceScale.None,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(Space.S4),
-        ) {
-            control()
-            Spacer(modifier = Modifier.width(Space.S16))
-            Text(text = text, style = MaterialTheme.typography.bodyLarge)
-        }
-    }
-}
-
-@Composable
-private fun SettingsSelectDetailsCardItem(
-    option: Pair<String?, String>,
-    isSelected: Boolean,
-    onSelect: (String?) -> Unit,
-    isEnabled: Boolean = true,
-) {
-    SettingsOptionItem(
-        text = option.second,
-        onSelect = { onSelect(option.first) },
-        control = { RadioButton(selected = isSelected, onClick = null, enabled = isEnabled) },
-    )
 }
 
 @Preview
@@ -260,35 +171,13 @@ private fun SettingsSelectDetailsCardPreview() {
 }
 
 @Composable
-fun SettingsMultiSelectCard(
-    preference: PreferenceMultiSelect,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val optionValues = stringArrayResource(preference.optionValues)
-    val optionNames = stringArrayResource(preference.options)
+fun SettingsMultiSelectCard(preference: PreferenceMultiSelect, modifier: Modifier = Modifier) {
+    val options = rememberOptions(preference.optionValues, preference.options).toMap()
     val noneString = stringResource(CoreR.string.none)
 
-    val options =
-        remember(preference.nameStringResource) {
-            val options = mutableListOf<Pair<String?, String>>()
-
-            options.addAll(optionValues.zip(optionNames))
-
-            options
-        }
-
-    val optionsMap = remember(options) { options.toMap() }
-
     SettingsValueCard(
-        nameStringResource = preference.nameStringResource,
-        iconDrawableId = preference.iconDrawableId,
-        valueText =
-            preference.value
-                .joinToString(", ") { key -> optionsMap[key].toString() }
-                .ifEmpty { noneString },
-        enabled = preference.enabled,
-        onClick = onClick,
+        preference = preference,
+        valueText = preference.value.joinToString { options[it].toString() }.ifEmpty { noneString },
         modifier = modifier,
     )
 }
@@ -306,7 +195,6 @@ private fun SettingsMultiSelectCardPreview() {
                     options = CoreR.array.languages,
                     optionValues = CoreR.array.languages_values,
                 ),
-            onClick = {},
         )
     }
 }
@@ -317,56 +205,30 @@ fun SettingsMultiSelectDetailsCard(
     onUpdate: (value: Set<String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val optionValues = stringArrayResource(preference.optionValues)
-    val optionNames = stringArrayResource(preference.options)
-
-    val options = remember(preference.nameStringResource) { optionValues.zip(optionNames) }
+    val options = rememberOptions(preference.optionValues, preference.options)
 
     var selectedOptions by remember { mutableStateOf(preference.value) }
 
-    SettingsDetailsCard(
-        nameStringResource = preference.nameStringResource,
-        descriptionStringRes = preference.descriptionStringRes,
-        modifier = modifier,
-    ) {
-        items(items = options, key = { it.first }) { option ->
-            SettingsMultiSelectDetailsCardItem(
-                option = option,
-                checked = selectedOptions.contains(option.first),
-                onCheckedChange = { key ->
-                    selectedOptions =
-                        if (selectedOptions.contains(key)) {
-                            selectedOptions - setOfNotNull(key)
-                        } else {
-                            selectedOptions + listOfNotNull(key)
-                        }
-
-                    onUpdate(selectedOptions)
+    SettingsDetailsCard(preference = preference, modifier = modifier) {
+        items(items = options, key = { it.first }) { (key, name) ->
+            val onToggle = {
+                selectedOptions =
+                    if (key in selectedOptions) selectedOptions - key else selectedOptions + key
+                onUpdate(selectedOptions)
+            }
+            OptionItem(
+                text = name,
+                onClick = onToggle,
+                control = {
+                    Checkbox(
+                        checked = key in selectedOptions,
+                        onCheckedChange = { onToggle() },
+                        enabled = preference.enabled,
+                    )
                 },
-                isEnabled = preference.enabled,
             )
         }
     }
-}
-
-@Composable
-private fun SettingsMultiSelectDetailsCardItem(
-    option: Pair<String?, String>,
-    checked: Boolean,
-    onCheckedChange: (String?) -> Unit,
-    isEnabled: Boolean = true,
-) {
-    SettingsOptionItem(
-        text = option.second,
-        onSelect = { onCheckedChange(option.first) },
-        control = {
-            Checkbox(
-                checked = checked,
-                onCheckedChange = { _ -> onCheckedChange(option.first) },
-                enabled = isEnabled,
-            )
-        },
-    )
 }
 
 @Preview

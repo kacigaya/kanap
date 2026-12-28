@@ -39,6 +39,7 @@ import app.kanap.util.restart
 import app.kanap.viewmodel.settings.DeviceType
 import app.kanap.viewmodel.settings.PreferenceCategory
 import app.kanap.viewmodel.settings.PreferenceGroup
+import app.kanap.viewmodel.settings.PreferenceItem
 import app.kanap.viewmodel.settings.PreferenceMultiSelect
 import app.kanap.viewmodel.settings.PreferenceSelect
 import app.kanap.viewmodel.settings.SettingsAction
@@ -50,39 +51,16 @@ import timber.log.Timber
 
 @Composable
 fun SettingsScreen(
+    indexes: List<Int>,
     navigateToSubSettings: (indexes: List<Int>) -> Unit,
     navigateToServers: () -> Unit,
     navigateToUsers: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
+    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadPreferences(emptyList(), DeviceType.TV) }
-
-    ObserveSettingsEvents(viewModel, navigateToSubSettings, navigateToServers, navigateToUsers)
-
-    SettingsScreenLayout(
-        state = state,
-        onAction = { action ->
-            when (action) {
-                is SettingsAction.OnUpdate -> {
-                    viewModel.onAction(action)
-                    viewModel.loadPreferences(emptyList(), DeviceType.TV)
-                }
-                else -> Unit
-            }
-        },
-    )
-}
-
-@Composable
-private fun ObserveSettingsEvents(
-    viewModel: SettingsViewModel,
-    navigateToSubSettings: (indexes: List<Int>) -> Unit,
-    navigateToServers: () -> Unit,
-    navigateToUsers: () -> Unit,
-) {
-    val context = LocalContext.current
+    LaunchedEffect(true) { viewModel.loadPreferences(indexes, DeviceType.TV) }
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
@@ -108,21 +86,28 @@ private fun ObserveSettingsEvents(
             }
         }
     }
+
+    val onUpdate: (PreferenceItem) -> Unit = { preference ->
+        viewModel.onAction(SettingsAction.OnUpdate(preference))
+        viewModel.loadPreferences(indexes, DeviceType.TV)
+    }
+
+    if (indexes.isEmpty()) {
+        SettingsScreenLayout(state = state, onUpdate = onUpdate)
+    } else {
+        SettingsSubScreenLayout(title = indexes.last(), state = state, onUpdate = onUpdate)
+    }
 }
 
 @Composable
-private fun SettingsScreenLayout(state: SettingsState, onAction: (SettingsAction) -> Unit) {
+private fun SettingsScreenLayout(state: SettingsState, onUpdate: (PreferenceItem) -> Unit) {
     val focusRequester = remember { FocusRequester() }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         horizontalArrangement = Arrangement.spacedBy(Space.S24),
         verticalArrangement = Arrangement.spacedBy(Space.S24),
-        contentPadding =
-            PaddingValues(
-                horizontal = Space.S24 * 2,
-                vertical = Space.S32,
-            ),
+        contentPadding = PaddingValues(horizontal = Space.S24 * 2, vertical = Space.S32),
         modifier = Modifier.fillMaxSize().focusRequester(focusRequester),
     ) {
         item(span = { GridItemSpan(this.maxLineSpan) }) {
@@ -132,7 +117,7 @@ private fun SettingsScreenLayout(state: SettingsState, onAction: (SettingsAction
             )
         }
         items(state.preferenceGroups) { group ->
-            SettingsGroupCard(group = group, onAction = onAction)
+            SettingsGroupCard(group = group, onUpdate = onUpdate)
         }
     }
     LaunchedEffect(true) { focusRequester.requestFocus() }
@@ -171,45 +156,16 @@ private fun SettingsScreenLayoutPreview() {
                             ),
                         ),
                 ),
-            onAction = {},
+            onUpdate = {},
         )
     }
-}
-
-@Composable
-fun SettingsSubScreen(
-    indexes: List<Int> = emptyList(),
-    navigateToSubSettings: (indexes: List<Int>) -> Unit,
-    navigateToServers: () -> Unit,
-    navigateToUsers: () -> Unit,
-    viewModel: SettingsViewModel = viewModel(),
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-    LaunchedEffect(true) { viewModel.loadPreferences(indexes, DeviceType.TV) }
-
-    ObserveSettingsEvents(viewModel, navigateToSubSettings, navigateToServers, navigateToUsers)
-
-    SettingsSubScreenLayout(
-        title = indexes.last(),
-        state = state,
-        onAction = { action ->
-            when (action) {
-                is SettingsAction.OnUpdate -> {
-                    viewModel.onAction(action)
-                    viewModel.loadPreferences(indexes, DeviceType.TV)
-                }
-                else -> Unit
-            }
-        },
-    )
 }
 
 @Composable
 private fun SettingsSubScreenLayout(
     @StringRes title: Int,
     state: SettingsState,
-    onAction: (SettingsAction) -> Unit,
+    onUpdate: (PreferenceItem) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -220,12 +176,7 @@ private fun SettingsSubScreenLayout(
 
     Column(
         modifier =
-            Modifier.fillMaxSize()
-                .padding(
-                    start = Space.S32,
-                    top = Space.S24 * 2,
-                    end = Space.S32,
-                ),
+            Modifier.fillMaxSize().padding(start = Space.S32, top = Space.S24 * 2, end = Space.S32),
     ) {
         Column {
             Text(text = stringResource(id = title), style = MaterialTheme.typography.displayMedium)
@@ -243,7 +194,7 @@ private fun SettingsSubScreenLayout(
                 items(state.preferenceGroups) { group ->
                     SettingsGroupCard(
                         group = group,
-                        onAction = onAction,
+                        onUpdate = onUpdate,
                         onFocusChange = { focusState, preference ->
                             if (focusState.isFocused) {
                                 focusedPreference = preference
@@ -259,22 +210,14 @@ private fun SettingsSubScreenLayout(
                             SettingsSelectDetailsCard(
                                 preference = preference,
                                 modifier = Modifier.fillMaxSize().padding(bottom = Space.S32),
-                                onUpdate = { value ->
-                                    onAction(
-                                        SettingsAction.OnUpdate(preference.copy(value = value)),
-                                    )
-                                },
+                                onUpdate = { onUpdate(preference.copy(value = it)) },
                             )
                         }
                         is PreferenceMultiSelect -> {
                             SettingsMultiSelectDetailsCard(
                                 preference = preference,
                                 modifier = Modifier.fillMaxSize().padding(bottom = Space.S32),
-                                onUpdate = { value ->
-                                    onAction(
-                                        SettingsAction.OnUpdate(preference.copy(value = value)),
-                                    )
-                                },
+                                onUpdate = { onUpdate(preference.copy(value = it)) },
                             )
                         }
                     }
@@ -308,7 +251,7 @@ private fun SettingsSubScreenLayoutPreview() {
                             ),
                         ),
                 ),
-            onAction = {},
+            onUpdate = {},
         )
     }
 }

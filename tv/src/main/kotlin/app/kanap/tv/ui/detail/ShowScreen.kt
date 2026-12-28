@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -29,7 +28,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -40,7 +38,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
-import app.kanap.data.model.KanapItem
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyShow
 import app.kanap.tv.ui.components.Direction
@@ -56,7 +53,7 @@ import java.util.UUID
 @Composable
 fun ShowScreen(
     showId: UUID,
-    navigateToItem: (item: KanapItem) -> Unit,
+    navigateToSeason: (itemId: UUID) -> Unit,
     navigateToPlayer: (itemId: UUID) -> Unit,
     viewModel: ShowViewModel = viewModel(),
 ) {
@@ -71,9 +68,7 @@ fun ShowScreen(
         state = state,
         onAction = { action ->
             when (action) {
-                is ShowAction.Play -> {
-                    navigateToPlayer(showId)
-                }
+                is ShowAction.Play -> navigateToPlayer(showId)
                 is ShowAction.PlayTrailer -> {
                     try {
                         uriHandler.openUri(action.trailer)
@@ -81,7 +76,7 @@ fun ShowScreen(
                         Toast.makeText(context, e.localizedMessage, Toast.LENGTH_SHORT).show()
                     }
                 }
-                is ShowAction.NavigateToItem -> navigateToItem(action.item)
+                is ShowAction.NavigateToItem -> navigateToSeason(action.item.id)
                 else -> Unit
             }
             viewModel.onAction(action)
@@ -92,11 +87,8 @@ fun ShowScreen(
 @Composable
 private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
     val focusRequester = remember { FocusRequester() }
-    val configuration = LocalConfiguration.current
-    val locale = configuration.locales.get(0)
 
     val listState = rememberLazyListState()
-    val listSize = remember { mutableIntStateOf(2) }
     var currentIndex by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(currentIndex) { listState.animateScrollToItem(currentIndex) }
@@ -111,96 +103,38 @@ private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
                     modifier =
                         Modifier.onPreviewKeyEvent { keyEvent ->
                             when (keyEvent.key.nativeKeyCode) {
-                                KeyEvent.KEYCODE_DPAD_DOWN -> {
-                                    currentIndex =
-                                        (++currentIndex).coerceIn(0, listSize.intValue - 1)
-                                }
-
-                                KeyEvent.KEYCODE_DPAD_UP -> {
-                                    currentIndex =
-                                        (--currentIndex).coerceIn(0, listSize.intValue - 1)
-                                }
+                                KeyEvent.KEYCODE_DPAD_DOWN -> currentIndex = 1
+                                KeyEvent.KEYCODE_DPAD_UP -> currentIndex = 0
                             }
                             false
                         },
                 ) {
                     item {
-                        Column(
-                            modifier =
-                                Modifier.padding(
-                                    start = Space.S24 * 2,
-                                    end = Space.S24 * 2,
-                                ),
-                        ) {
-                            DetailTitle(name = show.name, originalTitle = show.originalTitle)
-                            Spacer(modifier = Modifier.height(Space.S8))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(Space.S8),
-                            ) {
-                                Text(
-                                    text = getShowDateString(show),
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                                DetailMetadata(
-                                    runtimeTicks = show.runtimeTicks,
-                                    officialRating = show.officialRating,
-                                    communityRating = show.communityRating,
-                                    locale = locale,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(Space.S16))
-                            DetailOverview(overview = show.overview)
-                            Spacer(modifier = Modifier.height(Space.S24))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(Space.S16),
-                            ) {
-                                DetailButton(
-                                    onClick = { onAction(ShowAction.Play()) },
-                                    icon = CoreR.drawable.ic_play,
-                                    text = CoreR.string.play,
-                                    modifier = Modifier.focusRequester(focusRequester),
-                                )
-                                show.trailer?.let { trailerUri ->
-                                    DetailButton(
-                                        onClick = { onAction(ShowAction.PlayTrailer(trailerUri)) },
-                                        icon = CoreR.drawable.ic_film,
-                                        text = CoreR.string.watch_trailer,
-                                    )
-                                }
-                                DetailToggleButton(
-                                    onClick = {
-                                        when (show.played) {
-                                            true -> onAction(ShowAction.UnmarkAsPlayed)
-                                            false -> onAction(ShowAction.MarkAsPlayed)
-                                        }
-                                    },
-                                    icon = CoreR.drawable.ic_check,
-                                    text =
-                                        if (show.played) CoreR.string.unmark_as_played
-                                        else CoreR.string.mark_as_played,
-                                    active = show.played,
-                                )
-                                DetailToggleButton(
-                                    onClick = {
-                                        when (show.favorite) {
-                                            true -> onAction(ShowAction.UnmarkAsFavorite)
-                                            false -> onAction(ShowAction.MarkAsFavorite)
-                                        }
-                                    },
-                                    icon =
-                                        if (show.favorite) CoreR.drawable.ic_heart_filled
-                                        else CoreR.drawable.ic_heart,
-                                    text =
-                                        if (show.favorite) CoreR.string.remove_from_favorites
-                                        else CoreR.string.add_to_favorites,
-                                    active = show.favorite,
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(Space.S24))
-                            DetailCredits(
+                        Column(modifier = Modifier.padding(horizontal = Space.S24 * 2)) {
+                            DetailHeader(
+                                item = show,
+                                date = getShowDateString(show),
+                                officialRating = show.officialRating,
+                                communityRating = show.communityRating,
+                                trailer = show.trailer,
                                 genres = show.genres,
                                 director = state.director,
                                 writers = state.writers,
+                                focusRequester = focusRequester,
+                                onPlayClick = { onAction(ShowAction.Play()) },
+                                onTrailerClick = { onAction(ShowAction.PlayTrailer(it)) },
+                                onPlayedClick = {
+                                    onAction(
+                                        if (show.played) ShowAction.UnmarkAsPlayed
+                                        else ShowAction.MarkAsPlayed,
+                                    )
+                                },
+                                onFavoriteClick = {
+                                    onAction(
+                                        if (show.favorite) ShowAction.UnmarkAsFavorite
+                                        else ShowAction.MarkAsFavorite,
+                                    )
+                                },
                             )
                             Spacer(modifier = Modifier.height(Space.S32))
                             Text(

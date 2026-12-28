@@ -21,11 +21,7 @@ class MainActivity : ComponentActivity() {
 
             KanapTheme {
                 if (!state.isLoading) {
-                    TvRoot(
-                        hasServers = state.hasServers,
-                        hasCurrentServer = state.hasCurrentServer,
-                        hasCurrentUser = state.hasCurrentUser,
-                    )
+                    TvRoot(state)
                 }
             }
         }

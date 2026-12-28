@@ -4,7 +4,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +33,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.material3.Border
 import androidx.tv.material3.Carousel
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ClickableSurfaceScale
@@ -43,8 +41,6 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
-import app.kanap.data.model.HomeItem
-import app.kanap.data.model.HomeSection
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapMovie
@@ -57,7 +53,7 @@ import app.kanap.preview.dummyMovies
 import app.kanap.tv.ui.components.Direction
 import app.kanap.tv.ui.components.ItemCard
 import app.kanap.tv.ui.components.KanapTheme
-import app.kanap.viewmodel.HomeAction
+import app.kanap.tv.ui.components.focusBorder
 import app.kanap.viewmodel.HomeState
 import app.kanap.viewmodel.HomeViewModel
 import app.kit.theme.Space
@@ -81,71 +77,53 @@ fun HomeScreen(
 
     HomeScreenLayout(
         state = state,
-        onAction = { action ->
-            when (action) {
-                is HomeAction.OnItemClick -> {
-                    when (action.item) {
-                        is KanapMovie -> navigateToMovie(action.item.id)
-                        is KanapShow -> navigateToShow(action.item.id)
-                        is KanapEpisode -> {
-                            navigateToPlayer(action.item.id, BaseItemKind.EPISODE)
-                        }
-                    }
-                }
-                else -> Unit
+        onItemClick = { item ->
+            when (item) {
+                is KanapMovie -> navigateToMovie(item.id)
+                is KanapShow -> navigateToShow(item.id)
+                is KanapEpisode -> navigateToPlayer(item.id, BaseItemKind.EPISODE)
             }
-            viewModel.onAction(action)
         },
     )
 }
 
 @Composable
-private fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) {
+private fun HomeScreenLayout(state: HomeState, onItemClick: (KanapItem) -> Unit) {
     val itemsPadding = PaddingValues(horizontal = Space.S32)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding =
-            PaddingValues(
-                top = Space.S4,
-                bottom = Space.S32,
-            ),
+        contentPadding = PaddingValues(top = Space.S4, bottom = Space.S32),
         verticalArrangement = Arrangement.spacedBy(Space.S32),
     ) {
         state.suggestionsSection?.let { section ->
             item(key = section.id) {
                 HomeCarousel(
                     items = section.items,
-                    onAction = onAction,
+                    onItemClick = onItemClick,
                     modifier = Modifier.animateItem().padding(itemsPadding),
                 )
             }
         }
-        state.resumeSection?.let { section ->
+        listOfNotNull(state.resumeSection, state.nextUpSection).forEach { section ->
             item(key = section.id) {
-                HomeSection(
-                    section = section.homeSection,
+                HomeRow(
+                    title = section.homeSection.name.asString(),
+                    items = section.homeSection.items,
+                    direction = Direction.HORIZONTAL,
                     itemsPadding = itemsPadding,
-                    onAction = onAction,
-                    modifier = Modifier.animateItem(),
-                )
-            }
-        }
-        state.nextUpSection?.let { section ->
-            item(key = section.id) {
-                HomeSection(
-                    section = section.homeSection,
-                    itemsPadding = itemsPadding,
-                    onAction = onAction,
+                    onItemClick = onItemClick,
                     modifier = Modifier.animateItem(),
                 )
             }
         }
         items(state.views, key = { it.id }) { view ->
-            HomeView(
-                view = view,
+            HomeRow(
+                title = stringResource(id = CoreR.string.latest_library, view.view.name),
+                items = view.view.items,
+                direction = Direction.VERTICAL,
                 itemsPadding = itemsPadding,
-                onAction = onAction,
+                onItemClick = onItemClick,
                 modifier = Modifier.animateItem(),
             )
         }
@@ -163,7 +141,7 @@ private fun HomeScreenLayoutPreview() {
                     resumeSection = dummyHomeSection,
                     views = listOf(dummyHomeView),
                 ),
-            onAction = {},
+            onItemClick = {},
         )
     }
 }
@@ -172,7 +150,7 @@ private fun HomeScreenLayoutPreview() {
 @Composable
 fun HomeCarousel(
     items: List<KanapItem>,
-    onAction: (HomeAction) -> Unit,
+    onItemClick: (KanapItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Carousel(
@@ -181,19 +159,18 @@ fun HomeCarousel(
         contentTransformEndToStart = fadeIn(tween(1000)).togetherWith(fadeOut(tween(1000))),
         contentTransformStartToEnd = fadeIn(tween(1000)).togetherWith(fadeOut(tween(1000))),
     ) { itemIndex ->
-        val item = items[itemIndex]
-        HomeCarouselItem(item = item, onAction = onAction)
+        HomeCarouselItem(item = items[itemIndex], onItemClick = onItemClick)
     }
 }
 
 @Composable
 @Preview(showBackground = true)
 private fun HomeCarouselPreview() {
-    KanapTheme { HomeCarousel(items = dummyMovies, onAction = {}) }
+    KanapTheme { HomeCarousel(items = dummyMovies, onItemClick = {}) }
 }
 
 @Composable
-fun HomeCarouselItem(item: KanapItem, onAction: (HomeAction) -> Unit) {
+fun HomeCarouselItem(item: KanapItem, onItemClick: (KanapItem) -> Unit) {
     val colorStops =
         arrayOf(
             0.0f to Color.Black.copy(alpha = 0.1f),
@@ -202,13 +179,9 @@ fun HomeCarouselItem(item: KanapItem, onAction: (HomeAction) -> Unit) {
         )
 
     Surface(
-        onClick = { onAction(HomeAction.OnItemClick(item)) },
+        onClick = { onItemClick(item) },
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.large),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = MaterialTheme.shapes.large),
-            ),
+        border = focusBorder(MaterialTheme.shapes.large),
         scale = ClickableSurfaceScale.None,
     ) {
         Box {
@@ -225,10 +198,7 @@ fun HomeCarouselItem(item: KanapItem, onAction: (HomeAction) -> Unit) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(Space.S16),
                 modifier =
-                    Modifier.padding(
-                            horizontal = Space.S24,
-                            vertical = Space.S24,
-                        )
+                    Modifier.padding(horizontal = Space.S24, vertical = Space.S24)
                         .align(Alignment.BottomStart),
             ) {
                 val genres =
@@ -246,7 +216,6 @@ fun HomeCarouselItem(item: KanapItem, onAction: (HomeAction) -> Unit) {
                 )
                 Text(
                     text = item.name,
-                    modifier = Modifier,
                     color = Color.White,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2,
@@ -268,19 +237,21 @@ fun HomeCarouselItem(item: KanapItem, onAction: (HomeAction) -> Unit) {
 @Composable
 @Preview(showBackground = true)
 private fun HomeCarouselItemPreview() {
-    KanapTheme { HomeCarouselItem(item = dummyMovie, onAction = {}) }
+    KanapTheme { HomeCarouselItem(item = dummyMovie, onItemClick = {}) }
 }
 
 @Composable
-fun HomeSection(
-    section: HomeSection,
+fun HomeRow(
+    title: String,
+    items: List<KanapItem>,
+    direction: Direction,
     itemsPadding: PaddingValues,
-    onAction: (HomeAction) -> Unit,
+    onItemClick: (KanapItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         Text(
-            text = section.name.asString(),
+            text = title,
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(itemsPadding),
         )
@@ -289,41 +260,12 @@ fun HomeSection(
             horizontalArrangement = Arrangement.spacedBy(Space.S24),
             contentPadding = itemsPadding,
         ) {
-            items(section.items, key = { it.id }) { item ->
+            items(items, key = { it.id }) { item ->
                 ItemCard(
                     item = item,
-                    direction = Direction.HORIZONTAL,
-                    onClick = { onAction(HomeAction.OnItemClick(it)) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun HomeView(
-    view: HomeItem.ViewItem,
-    itemsPadding: PaddingValues,
-    onAction: (HomeAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = stringResource(id = CoreR.string.latest_library, view.view.name),
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(itemsPadding),
-        )
-        Spacer(modifier = Modifier.height(Space.S16))
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(Space.S24),
-            contentPadding = itemsPadding,
-        ) {
-            items(view.view.items, key = { it.id }) { item ->
-                ItemCard(
-                    item = item,
-                    direction = Direction.VERTICAL,
-                    showSeriesName = true,
-                    onClick = { onAction(HomeAction.OnItemClick(it)) },
+                    direction = direction,
+                    showSeriesName = direction == Direction.VERTICAL,
+                    onClick = onItemClick,
                 )
             }
         }

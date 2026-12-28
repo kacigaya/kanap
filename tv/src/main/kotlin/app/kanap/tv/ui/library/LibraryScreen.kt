@@ -29,7 +29,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +49,6 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Surface
@@ -65,6 +62,7 @@ import app.kanap.data.model.KanapShow
 import app.kanap.data.model.SortBy
 import app.kanap.data.model.SortOrder
 import app.kanap.preview.dummyMovies
+import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.Direction
 import app.kanap.tv.ui.components.ItemCard
 import app.kanap.tv.ui.components.KanapTheme
@@ -101,20 +99,14 @@ fun LibraryScreen(
     LibraryScreenLayout(
         libraryName = libraryName,
         state = state,
-        onAction = { action ->
-            when (action) {
-                is LibraryAction.OnItemClick -> {
-                    when (action.item) {
-                        is KanapMovie -> navigateToMovie(action.item.id)
-                        is KanapShow -> navigateToShow(action.item.id)
-                        is KanapFolder ->
-                            navigateToLibrary(action.item.id, action.item.name, libraryType)
-                    }
-                }
-                else -> Unit
+        onItemClick = { item ->
+            when (item) {
+                is KanapMovie -> navigateToMovie(item.id)
+                is KanapShow -> navigateToShow(item.id)
+                is KanapFolder -> navigateToLibrary(item.id, item.name, libraryType)
             }
-            viewModel.onAction(action)
         },
+        onAction = viewModel::onAction,
     )
 }
 
@@ -122,6 +114,7 @@ fun LibraryScreen(
 private fun LibraryScreenLayout(
     libraryName: String,
     state: LibraryState,
+    onItemClick: (KanapItem) -> Unit,
     onAction: (LibraryAction) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -134,11 +127,7 @@ private fun LibraryScreenLayout(
         columns = GridCells.Fixed(5),
         horizontalArrangement = Arrangement.spacedBy(Space.S24),
         verticalArrangement = Arrangement.spacedBy(Space.S24),
-        contentPadding =
-            PaddingValues(
-                horizontal = Space.S24 * 2,
-                vertical = Space.S32,
-            ),
+        contentPadding = PaddingValues(horizontal = Space.S24 * 2, vertical = Space.S32),
         modifier = Modifier.fillMaxSize().focusRequester(focusRequester),
     ) {
         item(span = { GridItemSpan(this.maxLineSpan) }) {
@@ -148,9 +137,8 @@ private fun LibraryScreenLayout(
             ) {
                 Text(text = libraryName, style = MaterialTheme.typography.displayMedium)
                 Button(onClick = { showSortByDialog = true }) {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_arrow_down_up),
-                        contentDescription = null,
+                    DecorativeIcon(
+                        icon = CoreR.drawable.ic_arrow_down_up,
                         modifier = Modifier.size(ButtonDefaults.IconSize),
                     )
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
@@ -159,12 +147,11 @@ private fun LibraryScreenLayout(
             }
         }
         items(items.itemCount) { i ->
-            val item = items[i]
-            item?.let {
+            items[i]?.let { item ->
                 ItemCard(
                     item = item,
                     direction = Direction.VERTICAL,
-                    onClick = { onAction(LibraryAction.OnItemClick(item)) },
+                    onClick = onItemClick,
                     modifier = Modifier.animateItem(),
                 )
             }
@@ -197,6 +184,7 @@ private fun LibraryScreenLayoutPreview() {
         LibraryScreenLayout(
             libraryName = "Movies",
             state = LibraryState(items = items),
+            onItemClick = {},
             onAction = {},
         )
     }
@@ -209,27 +197,15 @@ fun SortByDialog(
     onUpdate: (sortBy: SortBy, sortOrder: SortOrder) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    val optionValues = SortBy.entries
-    val optionNames = stringArrayResource(CoreR.array.sort_by_options)
-    val options = optionValues.zip(optionNames)
-
-    val orderValues = SortOrder.entries
-    val orderNames = stringArrayResource(CoreR.array.sort_order_options)
-    val orderOptions = orderValues.zip(orderNames)
+    val options = SortBy.entries.zip(stringArrayResource(CoreR.array.sort_by_options))
+    val orderOptions = SortOrder.entries.zip(stringArrayResource(CoreR.array.sort_order_options))
 
     var selectedOption by remember { mutableStateOf(currentSortBy) }
     var selectedOrder by remember { mutableStateOf(currentSortOrder) }
 
     val lazyListState = rememberLazyListState()
 
-    val isAtTop by remember {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex == 0 &&
-                lazyListState.firstVisibleItemScrollOffset == 0
-        }
-    }
-
-    Dialog(onDismissRequest = { onDismissRequest() }) {
+    Dialog(onDismissRequest = onDismissRequest) {
         Surface(
             modifier = Modifier.fillMaxWidth().heightIn(max = 540.dp),
             shape = MaterialTheme.shapes.large,
@@ -263,10 +239,7 @@ fun SortByDialog(
                                     enter = fadeIn(),
                                     exit = ExitTransition.None,
                                 ) {
-                                    Icon(
-                                        painter = painterResource(CoreR.drawable.ic_check),
-                                        contentDescription = null,
-                                    )
+                                    DecorativeIcon(CoreR.drawable.ic_check)
                                 }
                             },
                             label = { Text(text = order.second, fontWeight = FontWeight.Medium) },
@@ -274,7 +247,7 @@ fun SortByDialog(
                     }
                 }
                 Spacer(modifier = Modifier.height(Space.S16))
-                if (!isAtTop) {
+                if (lazyListState.canScrollBackward) {
                     HorizontalDivider()
                 }
                 LazyColumn(modifier = Modifier.fillMaxWidth(), state = lazyListState) {
