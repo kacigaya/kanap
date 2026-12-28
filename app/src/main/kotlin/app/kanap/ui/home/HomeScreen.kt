@@ -145,7 +145,13 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
             state.nextUpSection != null ||
             state.views.isNotEmpty()
     var pulled by remember { mutableStateOf(false) }
-    LaunchedEffect(state.isLoading) { if (!state.isLoading) pulled = false }
+    var requested by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isLoading) {
+        if (!state.isLoading) {
+            pulled = false
+            requested = false
+        }
+    }
     val showServerSelectionSheetState =
         rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -171,7 +177,10 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                     item(key = "error") {
                         ErrorBanner(
                             text = error.localizedMessage,
-                            onRetryClick = { onAction(HomeAction.OnRetryClick) },
+                            onRetryClick = {
+                                requested = true
+                                onAction(HomeAction.OnRetryClick)
+                            },
                             modifier = Modifier.padding(itemsPadding).animateItem(),
                         )
                     }
@@ -219,7 +228,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     }
 
     HomeHeader(
-        isLoading = state.isLoading && !pulled && !hasRows,
+        isLoading = state.isLoading && !pulled && (requested || !hasRows),
         onServerClick = { showServerSelectionBottomSheet = true },
         onUserClick = { onAction(HomeAction.OnSettingsClick) },
         modifier = Modifier.padding(start = paddingStart, top = paddingTop, end = paddingEnd),
@@ -229,6 +238,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
         ServerSelectionBottomSheet(
             currentServerId = state.server?.id ?: "",
             onUpdate = {
+                requested = true
                 onAction(HomeAction.OnRetryClick)
                 scope
                     .launch { showServerSelectionSheetState.hide() }
