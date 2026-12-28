@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -190,6 +191,62 @@ private fun SettingsGroupCardPreview() {
 }
 
 @Composable
+internal fun SettingsCardSurface(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+        border =
+            ClickableSurfaceDefaults.border(
+                focusedBorder =
+                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
+            ),
+        scale = ClickableSurfaceScale.None,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(Space.S24),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = horizontalArrangement,
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+internal fun RowScope.SettingsCardText(
+    nameStringResource: Int,
+    descriptionStringRes: Int?,
+) {
+    Column(modifier = Modifier.weight(1f)) {
+        Text(
+            text = stringResource(id = nameStringResource),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        descriptionStringRes?.let {
+            Spacer(modifier = Modifier.height(Space.S4))
+            Text(
+                text = stringResource(id = it),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
+@Composable
 fun SettingsCategoryCard(preference: PreferenceCategory, modifier: Modifier = Modifier) {
     Surface(
         onClick = { preference.onClick(preference) },
@@ -222,19 +279,10 @@ fun SettingsCategoryCard(preference: PreferenceCategory, modifier: Modifier = Mo
             }
 
             Spacer(modifier = Modifier.width(24.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(id = preference.nameStringResource),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                preference.descriptionStringRes?.let {
-                    Spacer(modifier = Modifier.height(Space.S4))
-                    Text(
-                        text = stringResource(id = it),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
+            SettingsCardText(
+                nameStringResource = preference.nameStringResource,
+                descriptionStringRes = preference.descriptionStringRes,
+            )
         }
     }
 }
@@ -259,52 +307,25 @@ fun SettingsSwitchCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Surface(
+    SettingsCardSurface(
         onClick = onClick,
         enabled = preference.enabled,
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.surface,
-            ),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-            ),
-        scale = ClickableSurfaceScale.None,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
-        Row(
-            modifier = Modifier.padding(Space.S24),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.S8),
-        ) {
-            if (preference.iconDrawableId != null) {
-                Icon(
-                    painter = painterResource(id = preference.iconDrawableId!!),
-                    contentDescription = null,
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(id = preference.nameStringResource),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                preference.descriptionStringRes?.let {
-                    Spacer(modifier = Modifier.height(Space.S4))
-                    Text(
-                        text = stringResource(id = it),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-
-            Switch(checked = preference.value, onCheckedChange = null)
+        if (preference.iconDrawableId != null) {
+            Icon(
+                painter = painterResource(id = preference.iconDrawableId!!),
+                contentDescription = null,
+            )
+            Spacer(modifier = Modifier.width(16.dp))
         }
+        SettingsCardText(
+            nameStringResource = preference.nameStringResource,
+            descriptionStringRes = preference.descriptionStringRes,
+        )
+
+        Switch(checked = preference.value, onCheckedChange = null)
     }
 }
 
@@ -395,76 +416,49 @@ fun SettingsPermissionCard(
             }
         }
 
-    Surface(
+    SettingsCardSurface(
         onClick = {
             if (!isGranted) {
                 launcher.launch(preference.permission.id)
             }
         },
         enabled = preference.enabled,
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.surface,
-            ),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-            ),
-        scale = ClickableSurfaceScale.None,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
-        Row(
-            modifier = Modifier.padding(Space.S24),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.S8),
-        ) {
-            Icon(
-                painter = painterResource(id = preference.iconDrawableId),
-                contentDescription = null,
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(id = preference.nameStringResource),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                preference.descriptionStringRes?.let {
-                    Spacer(modifier = Modifier.height(Space.S4))
-                    Text(
-                        text = stringResource(id = it),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-            Icon(
-                painter =
-                    painterResource(
-                        if (isGranted) {
-                            CoreR.drawable.ic_check
-                        } else {
-                            CoreR.drawable.ic_x
-                        },
-                    ),
-                contentDescription =
-                    stringResource(
-                        if (isGranted) {
-                            CoreR.string.permission_status_granted
-                        } else {
-                            CoreR.string.permission_status_denied
-                        },
-                    ),
-                tint =
+        Icon(
+            painter = painterResource(id = preference.iconDrawableId),
+            contentDescription = null,
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        SettingsCardText(
+            nameStringResource = preference.nameStringResource,
+            descriptionStringRes = preference.descriptionStringRes,
+        )
+        Icon(
+            painter =
+                painterResource(
                     if (isGranted) {
-                        MaterialTheme.colorScheme.primary
+                        CoreR.drawable.ic_check
                     } else {
-                        MaterialTheme.colorScheme.error
+                        CoreR.drawable.ic_x
                     },
-            )
-        }
+                ),
+            contentDescription =
+                stringResource(
+                    if (isGranted) {
+                        CoreR.string.permission_status_granted
+                    } else {
+                        CoreR.string.permission_status_denied
+                    },
+                ),
+            tint =
+                if (isGranted) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+        )
     }
 }
 

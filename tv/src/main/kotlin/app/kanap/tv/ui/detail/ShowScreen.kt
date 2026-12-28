@@ -2,7 +2,6 @@ package app.kanap.tv.ui.detail
 
 import android.view.KeyEvent
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -23,36 +20,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.material3.Button
-import androidx.tv.material3.Icon
-import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
@@ -62,13 +46,11 @@ import app.kanap.preview.dummyShow
 import app.kanap.tv.ui.components.Direction
 import app.kanap.tv.ui.components.ItemCard
 import app.kanap.tv.ui.components.KanapTheme
-import app.kanap.tv.ui.components.Yellow
 import app.kanap.util.getShowDateString
 import app.kanap.viewmodel.detail.ShowAction
 import app.kanap.viewmodel.detail.ShowState
 import app.kanap.viewmodel.detail.ShowViewModel
 import app.kit.theme.Space
-import coil3.compose.AsyncImage
 import java.util.UUID
 
 @Composable
@@ -120,32 +102,7 @@ private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
     LaunchedEffect(currentIndex) { listState.animateScrollToItem(currentIndex) }
     Box(modifier = Modifier.fillMaxSize()) {
         state.show?.let { show ->
-            var size by remember { mutableStateOf(Size.Zero) }
-            Box(
-                modifier =
-                    Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
-                        size = coordinates.size.toSize()
-                    },
-            ) {
-                AsyncImage(
-                    model = show.images.backdrop,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                if (size != Size.Zero) {
-                    Box(
-                        modifier =
-                            Modifier.fillMaxSize()
-                                .background(
-                                    Brush.radialGradient(
-                                        listOf(Color.Black.copy(alpha = .2f), Color.Black),
-                                        center = Offset(size.width, 0f),
-                                        radius = size.width * .8f,
-                                    ),
-                                ),
-                    )
-                }
+            DetailBackdrop(backdrop = show.images.backdrop) {
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(top = 112.dp, bottom = Space.S32),
@@ -175,15 +132,7 @@ private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
                                     end = Space.S24 * 2,
                                 ),
                         ) {
-                            Text(text = show.name, style = MaterialTheme.typography.displayMedium)
-                            if (show.originalTitle != show.name) {
-                                show.originalTitle?.let { originalTitle ->
-                                    Text(
-                                        text = originalTitle,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                }
-                            }
+                            DetailTitle(name = show.name, originalTitle = show.originalTitle)
                             Spacer(modifier = Modifier.height(Space.S8))
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(Space.S8),
@@ -192,168 +141,67 @@ private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
                                     text = getShowDateString(show),
                                     style = MaterialTheme.typography.labelMedium,
                                 )
-                                Text(
-                                    text =
-                                        stringResource(
-                                            CoreR.string.runtime_minutes,
-                                            show.runtimeTicks.div(600000000),
-                                        ),
-                                    style = MaterialTheme.typography.labelMedium,
+                                DetailMetadata(
+                                    runtimeTicks = show.runtimeTicks,
+                                    officialRating = show.officialRating,
+                                    communityRating = show.communityRating,
+                                    locale = locale,
                                 )
-                                show.officialRating?.let {
-                                    Text(text = it, style = MaterialTheme.typography.labelMedium)
-                                }
-                                show.communityRating?.let {
-                                    Row {
-                                        Icon(
-                                            painter = painterResource(id = CoreR.drawable.ic_star),
-                                            contentDescription = null,
-                                            tint = Yellow,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                        Spacer(
-                                            modifier = Modifier.width(Space.S4),
-                                        )
-                                        Text(
-                                            text = String.format(locale, "%.1f", it),
-                                            style = MaterialTheme.typography.labelMedium,
-                                        )
-                                    }
-                                }
                             }
                             Spacer(modifier = Modifier.height(Space.S16))
-                            Text(
-                                text = show.overview,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 4,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.width(640.dp),
-                            )
+                            DetailOverview(overview = show.overview)
                             Spacer(modifier = Modifier.height(Space.S24))
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(Space.S16),
                             ) {
-                                Button(
+                                DetailButton(
                                     onClick = { onAction(ShowAction.Play()) },
+                                    icon = CoreR.drawable.ic_play,
+                                    text = CoreR.string.play,
                                     modifier = Modifier.focusRequester(focusRequester),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = CoreR.drawable.ic_play),
-                                        contentDescription = null,
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(text = stringResource(id = CoreR.string.play))
-                                }
+                                )
                                 show.trailer?.let { trailerUri ->
-                                    Button(
+                                    DetailButton(
                                         onClick = { onAction(ShowAction.PlayTrailer(trailerUri)) },
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = CoreR.drawable.ic_film),
-                                            contentDescription = null,
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(text = stringResource(id = CoreR.string.watch_trailer))
-                                    }
+                                        icon = CoreR.drawable.ic_film,
+                                        text = CoreR.string.watch_trailer,
+                                    )
                                 }
-                                Button(
+                                DetailToggleButton(
                                     onClick = {
                                         when (show.played) {
                                             true -> onAction(ShowAction.UnmarkAsPlayed)
                                             false -> onAction(ShowAction.MarkAsPlayed)
                                         }
                                     },
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = CoreR.drawable.ic_check),
-                                        contentDescription = null,
-                                        tint =
-                                            if (show.played) Color.Red
-                                            else LocalContentColor.current,
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text =
-                                            stringResource(
-                                                id =
-                                                    if (show.played) CoreR.string.unmark_as_played
-                                                    else CoreR.string.mark_as_played,
-                                            ),
-                                    )
-                                }
-                                Button(
+                                    icon = CoreR.drawable.ic_check,
+                                    text =
+                                        if (show.played) CoreR.string.unmark_as_played
+                                        else CoreR.string.mark_as_played,
+                                    active = show.played,
+                                )
+                                DetailToggleButton(
                                     onClick = {
                                         when (show.favorite) {
                                             true -> onAction(ShowAction.UnmarkAsFavorite)
                                             false -> onAction(ShowAction.MarkAsFavorite)
                                         }
                                     },
-                                ) {
-                                    Icon(
-                                        painter =
-                                            painterResource(
-                                                id =
-                                                    if (show.favorite)
-                                                        CoreR.drawable.ic_heart_filled
-                                                    else CoreR.drawable.ic_heart,
-                                            ),
-                                        contentDescription = null,
-                                        tint =
-                                            if (show.favorite) Color.Red
-                                            else LocalContentColor.current,
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text =
-                                            stringResource(
-                                                id =
-                                                    if (show.favorite)
-                                                        CoreR.string.remove_from_favorites
-                                                    else CoreR.string.add_to_favorites,
-                                            ),
-                                    )
-                                }
+                                    icon =
+                                        if (show.favorite) CoreR.drawable.ic_heart_filled
+                                        else CoreR.drawable.ic_heart,
+                                    text =
+                                        if (show.favorite) CoreR.string.remove_from_favorites
+                                        else CoreR.string.add_to_favorites,
+                                    active = show.favorite,
+                                )
                             }
                             Spacer(modifier = Modifier.height(Space.S24))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(Space.S32),
-                            ) {
-                                Column {
-                                    Text(
-                                        text = stringResource(id = CoreR.string.genres),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.White.copy(alpha = .5f),
-                                    )
-                                    Text(
-                                        text = show.genres.joinToString(),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                }
-                                state.director?.let { director ->
-                                    Column {
-                                        Text(
-                                            text = stringResource(id = CoreR.string.director),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = Color.White.copy(alpha = .5f),
-                                        )
-                                        Text(
-                                            text = director.name,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                        )
-                                    }
-                                }
-                                Column {
-                                    Text(
-                                        text = stringResource(id = CoreR.string.writers),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.White.copy(alpha = .5f),
-                                    )
-                                    Text(
-                                        text = state.writers.joinToString { it.name },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                }
-                            }
+                            DetailCredits(
+                                genres = show.genres,
+                                director = state.director,
+                                writers = state.writers,
+                            )
                             Spacer(modifier = Modifier.height(Space.S32))
                             Text(
                                 text = stringResource(id = CoreR.string.seasons),

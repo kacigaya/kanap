@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -66,48 +66,39 @@ fun SettingsSelectCard(
 
     val optionsMap = remember(options) { options.toMap() }
 
-    Surface(
-        onClick = onClick,
+    SettingsValueCard(
+        nameStringResource = preference.nameStringResource,
+        iconDrawableId = preference.iconDrawableId,
+        valueText = optionsMap.getOrDefault(preference.value, notSetString),
         enabled = preference.enabled,
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.surface,
-            ),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-            ),
-        scale = ClickableSurfaceScale.None,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(Space.S24),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (preference.iconDrawableId != null) {
-                Icon(
-                    painter = painterResource(id = preference.iconDrawableId!!),
-                    contentDescription = null,
-                )
-                Spacer(modifier = Modifier.width(24.dp))
-            }
+        onClick = onClick,
+        modifier = modifier,
+    )
+}
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(id = preference.nameStringResource),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+@Composable
+private fun SettingsValueCard(
+    nameStringResource: Int,
+    iconDrawableId: Int?,
+    valueText: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    SettingsCardSurface(onClick = onClick, enabled = enabled, modifier = modifier) {
+        if (iconDrawableId != null) {
+            Icon(painter = painterResource(id = iconDrawableId), contentDescription = null)
+            Spacer(modifier = Modifier.width(24.dp))
+        }
 
-                Spacer(modifier = Modifier.height(Space.S4))
-                Text(
-                    text = optionsMap.getOrDefault(preference.value, notSetString),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(id = nameStringResource),
+                style = MaterialTheme.typography.titleMedium,
+            )
+
+            Spacer(modifier = Modifier.height(Space.S4))
+            Text(text = valueText, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -152,6 +143,29 @@ fun SettingsSelectDetailsCard(
             options
         }
 
+    SettingsDetailsCard(
+        nameStringResource = preference.nameStringResource,
+        descriptionStringRes = preference.descriptionStringRes,
+        modifier = modifier,
+    ) {
+        items(items = options, key = { it.first ?: "null" }) { option ->
+            SettingsSelectDetailsCardItem(
+                option = option,
+                isSelected = option.first == preference.value,
+                onSelect = onUpdate,
+                isEnabled = preference.enabled,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsDetailsCard(
+    nameStringResource: Int,
+    descriptionStringRes: Int?,
+    modifier: Modifier,
+    content: LazyListScope.() -> Unit,
+) {
     Surface(modifier = modifier) {
         Column(
             modifier =
@@ -161,10 +175,10 @@ fun SettingsSelectDetailsCard(
                 ),
         ) {
             Text(
-                text = stringResource(id = preference.nameStringResource),
+                text = stringResource(id = nameStringResource),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            preference.descriptionStringRes?.let {
+            descriptionStringRes?.let {
                 Spacer(modifier = Modifier.height(Space.S8))
                 Text(text = stringResource(id = it), style = MaterialTheme.typography.bodyMedium)
             }
@@ -176,28 +190,20 @@ fun SettingsSelectDetailsCard(
                     ),
                 contentPadding = PaddingValues(vertical = Space.S4),
             ) {
-                items(items = options, key = { it.first ?: "null" }) { option ->
-                    SettingsSelectDetailsCardItem(
-                        option = option,
-                        isSelected = option.first == preference.value,
-                        onSelect = onUpdate,
-                        isEnabled = preference.enabled,
-                    )
-                }
+                content()
             }
         }
     }
 }
 
 @Composable
-private fun SettingsSelectDetailsCardItem(
-    option: Pair<String?, String>,
-    isSelected: Boolean,
-    onSelect: (String?) -> Unit,
-    isEnabled: Boolean = true,
+private fun SettingsOptionItem(
+    text: String,
+    onSelect: () -> Unit,
+    control: @Composable () -> Unit,
 ) {
     Surface(
-        onClick = { onSelect(option.first) },
+        onClick = onSelect,
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(4.dp)),
         colors =
             ClickableSurfaceDefaults.colors(
@@ -215,11 +221,25 @@ private fun SettingsSelectDetailsCardItem(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(Space.S4),
         ) {
-            RadioButton(selected = isSelected, onClick = null, enabled = isEnabled)
+            control()
             Spacer(modifier = Modifier.width(Space.S16))
-            Text(text = option.second, style = MaterialTheme.typography.bodyLarge)
+            Text(text = text, style = MaterialTheme.typography.bodyLarge)
         }
     }
+}
+
+@Composable
+private fun SettingsSelectDetailsCardItem(
+    option: Pair<String?, String>,
+    isSelected: Boolean,
+    onSelect: (String?) -> Unit,
+    isEnabled: Boolean = true,
+) {
+    SettingsOptionItem(
+        text = option.second,
+        onSelect = { onSelect(option.first) },
+        control = { RadioButton(selected = isSelected, onClick = null, enabled = isEnabled) },
+    )
 }
 
 @Preview
@@ -260,53 +280,17 @@ fun SettingsMultiSelectCard(
 
     val optionsMap = remember(options) { options.toMap() }
 
-    Surface(
-        onClick = onClick,
+    SettingsValueCard(
+        nameStringResource = preference.nameStringResource,
+        iconDrawableId = preference.iconDrawableId,
+        valueText =
+            preference.value
+                .joinToString(", ") { key -> optionsMap[key].toString() }
+                .ifEmpty { noneString },
         enabled = preference.enabled,
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.surface,
-            ),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-            ),
-        scale = ClickableSurfaceScale.None,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(Space.S24),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (preference.iconDrawableId != null) {
-                Icon(
-                    painter = painterResource(id = preference.iconDrawableId!!),
-                    contentDescription = null,
-                )
-                Spacer(modifier = Modifier.width(24.dp))
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(id = preference.nameStringResource),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-
-                Spacer(modifier = Modifier.height(Space.S4))
-                Text(
-                    text =
-                        preference.value
-                            .joinToString(", ") { key -> optionsMap[key].toString() }
-                            .ifEmpty { noneString },
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
-        }
-    }
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 @Preview
@@ -340,48 +324,27 @@ fun SettingsMultiSelectDetailsCard(
 
     var selectedOptions by remember { mutableStateOf(preference.value) }
 
-    Surface(modifier = modifier) {
-        Column(
-            modifier =
-                Modifier.padding(
-                    horizontal = Space.S24,
-                    vertical = Space.S16,
-                ),
-        ) {
-            Text(
-                text = stringResource(id = preference.nameStringResource),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            preference.descriptionStringRes?.let {
-                Spacer(modifier = Modifier.height(Space.S8))
-                Text(text = stringResource(id = it), style = MaterialTheme.typography.bodyMedium)
-            }
-            Spacer(modifier = Modifier.height(Space.S24))
-            LazyColumn(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        Space.S16 - Space.S4,
-                    ),
-                contentPadding = PaddingValues(vertical = Space.S4),
-            ) {
-                items(items = options, key = { it.first }) { option ->
-                    SettingsMultiSelectDetailsCardItem(
-                        option = option,
-                        checked = selectedOptions.contains(option.first),
-                        onCheckedChange = { key ->
-                            selectedOptions =
-                                if (selectedOptions.contains(key)) {
-                                    selectedOptions - setOfNotNull(key)
-                                } else {
-                                    selectedOptions + listOfNotNull(key)
-                                }
+    SettingsDetailsCard(
+        nameStringResource = preference.nameStringResource,
+        descriptionStringRes = preference.descriptionStringRes,
+        modifier = modifier,
+    ) {
+        items(items = options, key = { it.first }) { option ->
+            SettingsMultiSelectDetailsCardItem(
+                option = option,
+                checked = selectedOptions.contains(option.first),
+                onCheckedChange = { key ->
+                    selectedOptions =
+                        if (selectedOptions.contains(key)) {
+                            selectedOptions - setOfNotNull(key)
+                        } else {
+                            selectedOptions + listOfNotNull(key)
+                        }
 
-                            onUpdate(selectedOptions)
-                        },
-                        isEnabled = preference.enabled,
-                    )
-                }
-            }
+                    onUpdate(selectedOptions)
+                },
+                isEnabled = preference.enabled,
+            )
         }
     }
 }
@@ -393,34 +356,17 @@ private fun SettingsMultiSelectDetailsCardItem(
     onCheckedChange: (String?) -> Unit,
     isEnabled: Boolean = true,
 ) {
-    Surface(
-        onClick = { onCheckedChange(option.first) },
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(4.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
-            ),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-            ),
-        scale = ClickableSurfaceScale.None,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(Space.S4),
-        ) {
+    SettingsOptionItem(
+        text = option.second,
+        onSelect = { onCheckedChange(option.first) },
+        control = {
             Checkbox(
                 checked = checked,
                 onCheckedChange = { _ -> onCheckedChange(option.first) },
                 enabled = isEnabled,
             )
-            Spacer(modifier = Modifier.width(Space.S16))
-            Text(text = option.second, style = MaterialTheme.typography.bodyLarge)
-        }
-    }
+        },
+    )
 }
 
 @Preview

@@ -55,11 +55,34 @@ fun SettingsScreen(
     navigateToUsers: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
-    val context = LocalContext.current
-
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(true) { viewModel.loadPreferences(emptyList(), DeviceType.TV) }
+
+    ObserveSettingsEvents(viewModel, navigateToSubSettings, navigateToServers, navigateToUsers)
+
+    SettingsScreenLayout(
+        state = state,
+        onAction = { action ->
+            when (action) {
+                is SettingsAction.OnUpdate -> {
+                    viewModel.onAction(action)
+                    viewModel.loadPreferences(emptyList(), DeviceType.TV)
+                }
+                else -> Unit
+            }
+        },
+    )
+}
+
+@Composable
+private fun ObserveSettingsEvents(
+    viewModel: SettingsViewModel,
+    navigateToSubSettings: (indexes: List<Int>) -> Unit,
+    navigateToServers: () -> Unit,
+    navigateToUsers: () -> Unit,
+) {
+    val context = LocalContext.current
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
@@ -85,19 +108,6 @@ fun SettingsScreen(
             }
         }
     }
-
-    SettingsScreenLayout(
-        state = state,
-        onAction = { action ->
-            when (action) {
-                is SettingsAction.OnUpdate -> {
-                    viewModel.onAction(action)
-                    viewModel.loadPreferences(emptyList(), DeviceType.TV)
-                }
-                else -> Unit
-            }
-        },
-    )
 }
 
 @Composable
@@ -174,36 +184,11 @@ fun SettingsSubScreen(
     navigateToUsers: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
-    val context = LocalContext.current
-
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(true) { viewModel.loadPreferences(indexes, DeviceType.TV) }
 
-    ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            is SettingsEvent.NavigateToSettings -> navigateToSubSettings(event.indexes)
-            is SettingsEvent.NavigateToSettingsFileEdit -> {}
-            is SettingsEvent.NavigateToUsers -> navigateToUsers()
-            is SettingsEvent.NavigateToServers -> navigateToServers()
-            is SettingsEvent.NavigateToAbout -> Unit
-            is SettingsEvent.UpdateTheme -> Unit
-            is SettingsEvent.LaunchIntent -> {
-                try {
-                    context.startActivity(event.intent)
-                } catch (e: Exception) {
-                    Timber.e(e)
-                }
-            }
-            is SettingsEvent.RestartActivity -> {
-                try {
-                    (context as Activity).restart()
-                } catch (e: Exception) {
-                    Timber.e(e)
-                }
-            }
-        }
-    }
+    ObserveSettingsEvents(viewModel, navigateToSubSettings, navigateToServers, navigateToUsers)
 
     SettingsSubScreenLayout(
         title = indexes.last(),
