@@ -71,7 +71,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 appPreferences.getValue(appPreferences.currentServer)?.let { serverId ->
                     database.getServer(serverId)?.let { server ->
                         _state.update {
-                            if (it.server == server) it else HomeState(server, isLoading = true)
+                            if (it.server?.currentUserId == server.currentUserId) it.copy(server)
+                            else HomeState(server, isLoading = true)
                         }
                     }
                 }
