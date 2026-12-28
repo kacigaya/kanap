@@ -94,10 +94,11 @@ private val PaneMinWidth = 720.dp
 private val SeekBarSpace = 56.dp
 internal val PaneControlsHeight = SeekBarSpace + TimeRowHeight + Space.S8
 
-internal class PlayerPane(area: Rect, val picture: Rect, val end: Dp) {
+internal class PlayerPane(area: Rect, val picture: IntRect, val end: Dp) {
+    private val frame = picture.toRect()
     private val scale =
-        minOf(area.width / picture.width, area.height / picture.height).coerceAtLeast(0f)
-    private val offset = area.center - picture.center * scale
+        minOf(area.width / frame.width, area.height / frame.height).coerceAtLeast(0f)
+    private val offset = area.center - frame.center * scale
 
     fun scaleAt(progress: Float): Float = lerp(1f, scale, progress)
 
@@ -105,31 +106,30 @@ internal class PlayerPane(area: Rect, val picture: Rect, val end: Dp) {
 
     fun pictureAt(progress: Float): Rect =
         Rect(
-            picture.topLeft * scaleAt(progress) + offsetAt(progress),
-            picture.size * scaleAt(progress),
+            frame.topLeft * scaleAt(progress) + offsetAt(progress),
+            frame.size * scaleAt(progress),
         )
 }
 
 @Composable
 internal fun rememberPlayerPane(picture: IntRect? = null): PlayerPane? {
-    val density = LocalDensity.current
     val window = LocalWindowInfo.current.containerSize.toIntRect()
     val direction = LocalLayoutDirection.current
     val cutout = WindowInsets.displayCutout.asPaddingValues()
-    if (with(density) { window.width.toDp() } < PaneMinWidth) return null
-    val end =
-        PaneMargin + PlayerPanelWidth + maxOf(PaneMargin, cutout.calculateRightPadding(direction))
-    val area =
-        with(density) {
+    with(LocalDensity.current) {
+        if (window.width.toDp() < PaneMinWidth) return null
+        val right = maxOf(PaneMargin, cutout.calculateRightPadding(direction))
+        val end = PaneMargin + PlayerPanelWidth + right
+        val area =
             Rect(
                 left = maxOf(PaneMargin, cutout.calculateLeftPadding(direction)).toPx(),
                 top = maxOf(PaneMargin, cutout.calculateTopPadding()).toPx(),
                 right = window.right - end.toPx(),
                 bottom = window.bottom - PaneControlsHeight.toPx(),
             )
-        }
-    val visible = picture?.intersect(window)?.takeUnless { it.isEmpty } ?: window
-    return PlayerPane(area = area, picture = visible.toRect(), end = end)
+        val visible = picture?.intersect(window)?.takeUnless { it.isEmpty } ?: window
+        return PlayerPane(area = area, picture = visible, end = end)
+    }
 }
 
 @Composable
@@ -250,12 +250,8 @@ private fun PlayerScrim(pane: PlayerPane?, progress: Float) {
             Path().apply {
                 fillType = PathFillType.EvenOdd
                 addRect(Rect(Offset.Zero, size))
-                addRoundRect(
-                    RoundRect(
-                        pane.pictureAt(progress),
-                        CornerRadius(PaneCorner.toPx() * progress),
-                    ),
-                )
+                val radius = CornerRadius(PaneCorner.toPx() * progress)
+                addRoundRect(RoundRect(pane.pictureAt(progress), radius))
             }
         drawPath(outside, Color.Black)
     }
@@ -404,7 +400,6 @@ private fun PlayerButtons(
                     onCheckedChange = { onAction(PlayerControlsAction.PlayPause) },
                     shapes =
                         IconButtonDefaults.toggleableShapes(
-                            shape = IconButtonDefaults.largeRoundShape,
                             pressedShape =
                                 if (isSmall) IconButtonDefaults.mediumPressedShape
                                 else IconButtonDefaults.largePressedShape,
@@ -505,9 +500,7 @@ private fun ButtonGroupScope.jumpButton(
                         modifier = Modifier.clearAndSetSemantics {},
                         fontSize =
                             with(LocalDensity.current) {
-                                (if (seconds < 100) lerp(12.dp, 10.dp, paneProgress)
-                                    else lerp(9.dp, 7.dp, paneProgress))
-                                    .toSp()
+                                ((if (seconds < 100) 12.dp else 9.dp) - 2.dp * paneProgress).toSp()
                             },
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.sp,

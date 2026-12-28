@@ -30,6 +30,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -155,14 +156,7 @@ private fun LevelSlider(
                             thumbSize = DpSize(52.dp, 4.dp),
                         )
                     },
-                    track = {
-                        SliderDefaults.Track(
-                            sliderState = it,
-                            modifier = Modifier.width(40.dp),
-                            trackCornerSize = 12.dp,
-                            drawStopIndicator = null,
-                        )
-                    },
+                    track = { PlayerSliderTrack(it, Modifier.width(40.dp)) },
                 )
                 Icon(
                     painter = painterResource(icon),
@@ -184,6 +178,17 @@ private fun LevelSlider(
 }
 
 private val SliderHeight = 168.dp
+internal val PlayerTrackCorner = 12.dp
+
+@Composable
+internal fun PlayerSliderTrack(state: SliderState, modifier: Modifier) {
+    SliderDefaults.Track(
+        sliderState = state,
+        modifier = modifier,
+        trackCornerSize = PlayerTrackCorner,
+        drawStopIndicator = null,
+    )
+}
 
 private class LastValue<T>(var value: T?)
 

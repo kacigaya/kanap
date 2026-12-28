@@ -1,7 +1,9 @@
 package app.kanap.ui.player
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toRect
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,10 +22,10 @@ class PlayerControlsTest {
 
     @Test
     fun paneFitsThePictureWithoutItsSideBars() {
-        val picture = Rect(100f, 0f, 740f, 360f)
+        val picture = IntRect(100, 0, 740, 360)
         val pane = PlayerPane(area = Rect(20f, 10f, 520f, 190f), picture = picture, end = 0.dp)
 
-        assertEquals(picture, pane.pictureAt(0f))
+        assertEquals(picture.toRect(), pane.pictureAt(0f))
         assertEquals(Rect(110f, 10f, 430f, 190f), pane.pictureAt(1f))
     }
 

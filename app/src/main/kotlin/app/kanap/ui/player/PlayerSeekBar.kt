@@ -81,7 +81,7 @@ private fun PlayerTools(
         shadowElevation = 6.dp,
     ) {
         Row(
-            modifier = Modifier.height(56.dp).padding(horizontal = Space.S4),
+            modifier = Modifier.height(TimeRowHeight).padding(horizontal = Space.S4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerIconButton(
@@ -97,37 +97,30 @@ private fun PlayerTools(
                 enabled = state.canNext,
             )
             VerticalDivider(modifier = Modifier.height(Space.S24).padding(horizontal = Space.S4))
-            PlayerPanel.entries
-                .filter { it != PlayerPanel.CHAPTERS || state.chapters.isNotEmpty() }
-                .forEach { panel ->
-                    val open = { onAction(PlayerControlsAction.OpenPanel(panel)) }
-                    if (panel == PlayerPanel.SPEED) {
-                        SpeedButton(speed = state.speed, enabled = state.isReady, onClick = open)
-                    } else {
-                        PlayerIconButton(
-                            icon = panel.icon,
-                            label = panel.title,
-                            onClick = open,
-                            enabled = state.isReady,
-                        )
-                    }
+            state.panels.forEach { panel ->
+                val open = { onAction(PlayerControlsAction.OpenPanel(panel)) }
+                if (panel == PlayerPanel.SPEED) {
+                    SpeedButton(speed = state.speed, enabled = state.isReady, onClick = open)
+                } else {
+                    PlayerIconButton(
+                        icon = panel.icon,
+                        label = panel.title,
+                        onClick = open,
+                        enabled = state.isReady,
+                    )
                 }
+            }
         }
     }
 }
 
 @Composable
 private fun SpeedButton(speed: Float, enabled: Boolean, onClick: () -> Unit) {
-    val label = stringResource(CoreR.string.player_speed)
     val text = speedText(speed)
     TextButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
-        modifier =
-            Modifier.heightIn(min = 48.dp).semantics {
-                contentDescription = label
-                stateDescription = text
-            },
+        modifier = Modifier.heightIn(min = 48.dp).speedSemantics(text),
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
         contentPadding = PaddingValues(horizontal = Space.S12),

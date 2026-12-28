@@ -57,16 +57,15 @@ class PlayerScreenshotTest : ScreenshotTestBase("player") {
             }
         }
 
-    @Test @Config(qualifiers = PLAYER) fun playerOptions() = capture("player-options") { Options() }
+    @Test @Config(qualifiers = PLAYER) fun playerOptions() = capture("player-options") { Panel() }
 
     @Test
     @Config(qualifiers = PLAYER, fontScale = 2f)
-    fun playerOptionsFont200() = capture("player-options-font200") { Options() }
+    fun playerOptionsFont200() = capture("player-options-font200") { Panel() }
 
     @Test
     @Config(qualifiers = PLAYER, fontScale = 2f)
-    fun playerSpeedFont200() =
-        capture("player-speed-font200") { Panel(PlayerPanel.SPEED, isPane = false) }
+    fun playerSpeedFont200() = capture("player-speed-font200") { Panel(PlayerPanel.SPEED) }
 
     @Test
     @Config(qualifiers = PLAYER)
@@ -146,7 +145,7 @@ class PlayerScreenshotTest : ScreenshotTestBase("player") {
 
     @Composable
     private fun PlayerWithPanel(panel: PlayerPanel) {
-        val pane = rememberPlayerPane(WidePicture)
+        val pane = rememberPlayerPane(IntRect(227, 0, 2317, 1176))
         Player(playerState.copy(showPlay = false), pane = pane) {
             PlayerPanelHost(
                 panel = panel,
@@ -157,10 +156,8 @@ class PlayerScreenshotTest : ScreenshotTestBase("player") {
         }
     }
 
-    @Composable private fun Options() = Panel(PlayerPanel.AUDIO, isPane = false)
-
     @Composable
-    private fun Panel(panel: PlayerPanel, isPane: Boolean) =
+    private fun Panel(panel: PlayerPanel = PlayerPanel.AUDIO, isPane: Boolean = false) =
         PlayerPanelContent(
             panel = panel,
             options =
@@ -176,8 +173,6 @@ class PlayerScreenshotTest : ScreenshotTestBase("player") {
 }
 
 private const val PLAYER = "en-rUS-w848dp-h392dp-land-night-xxhdpi"
-
-private val WidePicture = IntRect(227, 0, 2317, 1176)
 
 private val playerState =
     PlayerControlsState(

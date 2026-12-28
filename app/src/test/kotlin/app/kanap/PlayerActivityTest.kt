@@ -2,7 +2,6 @@ package app.kanap
 
 import android.content.Intent
 import android.provider.Settings
-import android.view.View
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -103,22 +102,23 @@ class PlayerActivityTest {
     @Test
     fun panelKeepsSubtitlesInsideAWidePicture() {
         launch().use { scenario ->
-            scenario.onActivity { (it.picture as AspectRatioFrameLayout).setAspectRatio(4f) }
+            scenario.onActivity { it.picture.setAspectRatio(4f) }
             rule.waitForIdle()
             scenario.onActivity { it.openPanel(PlayerPanel.SUBTITLES) }
             rule.waitForIdle()
-            scenario.onActivity { assertEquals(it.picture.top, it.subtitles.paddingTop) }
-            scenario.onActivity { assertTrue(it.subtitles.paddingTop > 0) }
-
-            scenario.onActivity { it.closePanel() }
+            scenario.onActivity {
+                assertEquals(it.picture.top, it.subtitles.paddingTop)
+                assertTrue(it.subtitles.paddingTop > 0)
+                it.closePanel()
+            }
             rule.waitForIdle()
             scenario.onActivity { assertEquals(0, it.subtitles.paddingTop) }
         }
     }
 
-    private val PlayerActivity.subtitles: View
+    private val PlayerActivity.subtitles
         get() = binding.playerView.subtitleView!!
 
-    private val PlayerActivity.picture: View
+    private val PlayerActivity.picture: AspectRatioFrameLayout
         get() = binding.playerView.findViewById(Media3R.id.exo_content_frame)
 }

@@ -1,7 +1,6 @@
 package app.kanap.ui.player
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -79,7 +78,6 @@ import app.kanap.core.R as CoreR
 import app.kanap.ui.components.IconAction
 import app.kanap.ui.components.SectionHeader
 import app.kit.theme.Space
-import kotlin.math.roundToInt
 
 internal class PlayerPanelActions(
     val onPanelChange: (PlayerPanel) -> Unit,
@@ -133,7 +131,6 @@ internal fun BoxScope.PlayerPanelHost(
                     .pointerInput(Unit) { detectTapGestures {} },
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             shown?.let { content(it, true) }
         }
@@ -148,11 +145,7 @@ internal fun PlayerPanelContent(
     actions: PlayerPanelActions,
     isPane: Boolean,
 ) {
-    val panels =
-        PlayerPanel.entries.filter {
-            it != PlayerPanel.CHAPTERS || controls.chapters.isNotEmpty()
-        }
-    Column(modifier = if (isPane) Modifier.fillMaxHeight() else Modifier) {
+    Column {
         SectionHeader(
             title = stringResource(panel.title),
             modifier = Modifier.padding(start = Space.S16, top = Space.S8, end = Space.S8),
@@ -191,9 +184,12 @@ internal fun PlayerPanelContent(
                 }
             }
         }
-        PanelTabs(panels = panels, selected = panel, onSelect = actions.onPanelChange)
+        PanelTabs(controls.panels, panel, actions.onPanelChange)
     }
 }
+
+internal val PlayerControlsState.panels: List<PlayerPanel>
+    get() = PlayerPanel.entries.filter { it != PlayerPanel.CHAPTERS || chapters.isNotEmpty() }
 
 private const val LARGE_TEXT = 1.3f
 
@@ -215,28 +211,20 @@ private fun PanelTabs(
     ) {
         panels.forEach { panel ->
             val title = stringResource(panel.title)
+            val isSelected = panel == selected
+            val label: @Composable () -> Unit = {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = if (isSelected) FontWeight.Bold else null,
+                )
+            }
             ShortNavigationBarItem(
-                selected = panel == selected,
+                selected = isSelected,
                 onClick = { onSelect(panel) },
-                icon = {
-                    Icon(
-                        painter = painterResource(panel.icon),
-                        contentDescription = title.takeUnless { showLabels },
-                    )
-                },
-                label =
-                    if (showLabels) {
-                        {
-                            Text(
-                                text = title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                fontWeight = if (panel == selected) FontWeight.Bold else null,
-                            )
-                        }
-                    } else {
-                        null
-                    },
+                icon = { Icon(painterResource(panel.icon), title.takeUnless { showLabels }) },
+                label = if (showLabels) label else null,
             )
         }
     }
@@ -246,7 +234,7 @@ private fun PanelTabs(
 private fun ChapterList(
     controls: PlayerControlsState,
     onSelect: (Long) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
 ) {
     val chapters = controls.chapters
     val current = chapters.indexOfLast { it.startPosition <= controls.position }
@@ -300,27 +288,41 @@ private fun ChapterList(
 
 private val PlaybackSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 private const val SPEED_STEP = 0.25f
-private val SpeedTrackCorner = 12.dp
 private val SpeedThumb = DpSize(4.dp, 52.dp)
 
 @Composable
 private fun SpeedControl(speed: Float, remaining: Long, onSelect: (Float) -> Unit) {
+    val value = speedText(speed)
+
+    @Composable
+    fun StepButton(faster: Boolean) {
+        val icon = if (faster) CoreR.drawable.ic_plus else CoreR.drawable.ic_minus
+        val label =
+            if (faster) CoreR.string.player_speed_faster else CoreR.string.player_speed_slower
+        FilledTonalIconButton(
+            onClick = { onSelect(if (faster) speed + SPEED_STEP else speed - SPEED_STEP) },
+            shapes = IconButtonDefaults.shapes(),
+            modifier = Modifier.size(48.dp).semantics { stateDescription = value },
+            enabled = if (faster) speed < PlaybackSpeeds.last() else speed > PlaybackSpeeds.first(),
+            colors =
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
+        ) {
+            Icon(painterResource(icon), stringResource(label))
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(Space.S24)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SpeedStepButton(
-                icon = CoreR.drawable.ic_minus,
-                label = stringResource(CoreR.string.player_speed_slower),
-                speed = speed,
-                enabled = speed > PlaybackSpeeds.first(),
-                onClick = { onSelect(speed - SPEED_STEP) },
-            )
+            StepButton(faster = false)
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val style = MaterialTheme.typography.displayMediumEmphasized
                 Text(
-                    text = speedText(speed),
+                    text = value,
                     autoSize = TextAutoSize.StepBased(maxFontSize = style.fontSize),
                     maxLines = 1,
                     style = style,
@@ -335,45 +337,15 @@ private fun SpeedControl(speed: Float, remaining: Long, onSelect: (Float) -> Uni
                     )
                 }
             }
-            SpeedStepButton(
-                icon = CoreR.drawable.ic_plus,
-                label = stringResource(CoreR.string.player_speed_faster),
-                speed = speed,
-                enabled = speed < PlaybackSpeeds.last(),
-                onClick = { onSelect(speed + SPEED_STEP) },
-            )
+            StepButton(faster = true)
         }
         SpeedSlider(speed, onSelect)
     }
 }
 
 @Composable
-private fun SpeedStepButton(
-    @DrawableRes icon: Int,
-    label: String,
-    speed: Float,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        shapes = IconButtonDefaults.shapes(),
-        modifier = Modifier.size(48.dp).semantics { stateDescription = speedText(speed) },
-        enabled = enabled,
-        colors =
-            IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-    ) {
-        Icon(painter = painterResource(icon), contentDescription = label)
-    }
-}
-
-@Composable
 private fun SpeedSlider(speed: Float, onSelect: (Float) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val label = stringResource(CoreR.string.player_speed)
     val interactionSource = remember { MutableInteractionSource() }
     val state =
         rememberSliderState(
@@ -382,49 +354,38 @@ private fun SpeedSlider(speed: Float, onSelect: (Float) -> Unit) {
             trackRange = PlaybackSpeeds.first()..PlaybackSpeeds.last(),
         )
     LaunchedEffect(speed) { state.value = speed }
-    val isLargeText = LocalDensity.current.fontScale >= LARGE_TEXT
+    val labelStep = if (LocalDensity.current.fontScale >= LARGE_TEXT) 2 else 1
     Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
         Slider(
             state = state,
             onValueChange = {
                 state.value = it
-                onSelect((it / SPEED_STEP).roundToInt() * SPEED_STEP)
+                onSelect(state.value)
             },
-            modifier =
-                Modifier.semantics {
-                    contentDescription = label
-                    stateDescription = speedText(speed)
-                },
+            modifier = Modifier.speedSemantics(speedText(speed)),
             interactionSource = interactionSource,
             thumb = {
                 SliderDefaults.Thumb(interactionSource = interactionSource, thumbSize = SpeedThumb)
             },
-            track = {
-                SliderDefaults.Track(
-                    sliderState = it,
-                    modifier = Modifier.height(40.dp),
-                    trackCornerSize = SpeedTrackCorner,
-                    drawStopIndicator = null,
-                )
-            },
+            track = { PlayerSliderTrack(it, Modifier.height(40.dp)) },
         )
         Row(
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            PlaybackSpeeds.filterIndexed { index, _ -> !isLargeText || index % 2 == 0 }
-                .forEach { value ->
-                    val isSelected = value == speed
-                    Text(
-                        text = speedFormat.format(value),
-                        modifier =
-                            Modifier.width(SpeedTrackCorner * 2 + SpeedThumb.width)
-                                .wrapContentWidth(unbounded = true),
-                        color = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant,
-                        fontWeight = if (isSelected) FontWeight.Bold else null,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
+            for (index in PlaybackSpeeds.indices step labelStep) {
+                val value = PlaybackSpeeds[index]
+                val isSelected = value == speed
+                Text(
+                    text = speedFormat.format(value),
+                    modifier =
+                        Modifier.width(PlayerTrackCorner * 2 + SpeedThumb.width)
+                            .wrapContentWidth(unbounded = true),
+                    color = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant,
+                    fontWeight = if (isSelected) FontWeight.Bold else null,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
         }
     }
 }
@@ -462,6 +423,15 @@ private fun TrackList(tracks: List<String>, selected: Int, onSelect: (Int) -> Un
                 Text(text = name)
             }
         }
+    }
+}
+
+@Composable
+internal fun Modifier.speedSemantics(text: String): Modifier {
+    val label = stringResource(CoreR.string.player_speed)
+    return semantics {
+        contentDescription = label
+        stateDescription = text
     }
 }
 

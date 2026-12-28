@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntRect
@@ -95,7 +94,6 @@ import app.kanap.viewmodel.PlayerEvents
 import app.kanap.viewmodel.PlayerViewModel
 import app.kit.theme.ThemeMode
 import java.util.UUID
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -458,18 +456,15 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun keepSubtitlesInside(picture: ComposeRect?) {
+    private fun keepSubtitlesInside(picture: IntRect?) {
         val view = binding.playerView.subtitleView ?: return
-        if (picture == null) {
-            view.setPadding(0, 0, 0, 0)
-        } else {
-            view.setPadding(
-                picture.left.roundToInt(),
-                picture.top.roundToInt(),
-                (view.width - picture.right).roundToInt().coerceAtLeast(0),
-                (view.height - picture.bottom).roundToInt().coerceAtLeast(0),
-            )
-        }
+        val inside = picture ?: IntRect(0, 0, view.width, view.height)
+        view.setPadding(
+            inside.left,
+            inside.top,
+            (view.width - inside.right).coerceAtLeast(0),
+            (view.height - inside.bottom).coerceAtLeast(0),
+        )
     }
 
     private fun placeSubtitles() {
