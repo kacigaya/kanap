@@ -180,9 +180,9 @@ fun ItemHeader(
             contentDescription = null,
             onSuccess = rememberArtworkColorReader(onColor),
             modifier =
-                Modifier.artworkTarget(item.id, Direction.HORIZONTAL, RectangleShape)
-                    .fillMaxSize()
-                    .parallaxLayoutModifier(scroll = scroll, rate = 2),
+                Modifier.parallaxLayoutModifier(scroll = scroll, rate = 2)
+                    .artworkTarget(item.id, Direction.HORIZONTAL, MaterialTheme.shapes.small)
+                    .fillMaxSize(),
             placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
             contentScale = ContentScale.Crop,
         )
