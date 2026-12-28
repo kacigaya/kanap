@@ -63,7 +63,7 @@ class PlayerActivityTest {
             rule.onNodeWithContentDescription("Faster").performClick()
             rule.onNodeWithText("1.25×").assertIsDisplayed()
             rule.onNodeWithContentDescription("Speed").performSemanticsAction(
-                SemanticsActions.SetProgress
+                SemanticsActions.SetProgress,
             ) {
                 it(1.5f)
             }

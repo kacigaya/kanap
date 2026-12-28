@@ -254,7 +254,7 @@ private fun PlayerScrim(pane: PlayerPane?, progress: Float) {
                     RoundRect(
                         pane.pictureAt(progress),
                         CornerRadius(PaneCorner.toPx() * progress),
-                    )
+                    ),
                 )
             }
         drawPath(outside, Color.Black)
