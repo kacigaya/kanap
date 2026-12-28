@@ -56,6 +56,7 @@ import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapMovie
 import app.kanap.data.model.KanapShow
 import app.kanap.data.seerr.SeerrMedia
+import app.kanap.ui.SearchFilter
 import app.kanap.ui.components.Direction
 import app.kanap.ui.components.ErrorBanner
 import app.kanap.ui.components.ItemPoster

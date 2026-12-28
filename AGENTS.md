@@ -40,7 +40,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 ## Layout
 
 - `app/`: the phone app, package `app.kanap`. `ui/` has one folder for each feature (`setup`, `home`, `library`, `explore`, `search`, `detail`, `downloads`, `player`, `settings`), plus `navigation/`, `theme/`, and `components/`.
-- `tv/`: the Android TV app, package `app.kanap.tv`. `ui/` has the same feature folders, and its theme is in `components/`.
+- `tv/`: the Android TV app, package `app.kanap.tv`. `ui/` has `setup`, `home`, `library`, `detail`, `player` and `settings`, and its theme is in `components/`.
 - `core/`: the library that both apps share.
   - `data/model/`: the records that all code uses. It imports no other data folder.
   - `data/database/`: Room. `data/jellyfin/`: the Jellyfin client and the repositories. `data/seerr/`: the Seerr client. `AppPreferences` is in `data/`.
@@ -49,8 +49,8 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
   - `viewmodel/`: one file for each screen, with its actions, events, and state, in the feature folders of `ui/`. A feature with one file stays in `viewmodel/`. `settings/SettingsCatalog.kt` has the list of all settings.
   - `util/` and `preview/`: helpers, and sample data for previews and tests.
 - Tests use the folders of the source. `app/src/test/kotlin/app/kanap/fixtures/` has `ScreenshotTestBase` and the shared sample data. Each `*ScreenshotTest` writes to its own folder in `app/src/test/screenshots/`.
-- `components/` never imports a feature folder. Code that several features use goes there.
-- Do not rename or move these classes, because Android, WorkManager or the saved state stores their full names: `MainActivity`, `PlayerActivity`, `PhoneApp`, `KanapApp`, everything in `download/`, and the `*Route` classes in both `ui/Routes.kt` files.
+- `components/` never imports a feature folder of `ui/`. Code that several features use goes there.
+- Do not rename or move these classes, because Android, WorkManager or the saved state stores their full names: `MainActivity`, `PlayerActivity`, `PhoneApp`, `KanapApp`, `DownloadReceiver`, the workers in `download/`, `ExploreList`, and everything in both `ui/Routes.kt` files. An enum in `rememberSaveable` is saved with its full name too, so `SearchFilter` is in `ui/Routes.kt`.
 - After a move of `CollectionType` or `ServerDatabase`, change `core/consumer-rules.pro` or the folder name in `core/schemas/`.
 - `site/`: the download website. See "Website".
 - `docs/`, `assets/`, `tools/`, `fastlane/`: the scope, the logo, README images and their script, and the Google Play listing.

@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.KanapItem
 import app.kanap.startPlayer
+import app.kanap.ui.SearchFilter
 import app.kanap.ui.components.Segment
 import app.kanap.ui.components.SegmentedChoice
 import app.kanap.ui.components.rememberSafePadding
@@ -54,12 +55,6 @@ import app.kanap.viewmodel.SearchViewModel
 import app.kit.theme.Space
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
-
-internal enum class SearchFilter {
-    ALL,
-    LIBRARY,
-    SEERR,
-}
 
 @Composable
 fun SearchScreen(
