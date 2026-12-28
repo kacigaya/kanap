@@ -100,7 +100,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                                                     enabled = enabled,
                                                     value =
                                                         appPreferences.getValue(
-                                                            preference.backendPreference
+                                                            preference.backendPreference,
                                                         ),
                                                 )
                                             is PreferenceSelect ->
@@ -108,7 +108,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                                                     enabled = enabled,
                                                     value =
                                                         appPreferences.getValue(
-                                                            preference.backendPreference
+                                                            preference.backendPreference,
                                                         ),
                                                 )
                                             is PreferenceMultiSelect ->
@@ -116,7 +116,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                                                     enabled = enabled,
                                                     value =
                                                         appPreferences.getValue(
-                                                            preference.backendPreference
+                                                            preference.backendPreference,
                                                         ),
                                                 )
                                             is PreferenceIntInput ->
@@ -124,7 +124,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                                                     enabled = enabled,
                                                     value =
                                                         appPreferences.getValue(
-                                                            preference.backendPreference
+                                                            preference.backendPreference,
                                                         ),
                                                 )
                                             is PreferenceLongInput ->
@@ -132,7 +132,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                                                     enabled = enabled,
                                                     value =
                                                         appPreferences.getValue(
-                                                            preference.backendPreference
+                                                            preference.backendPreference,
                                                         ),
                                                 )
                                             else -> preference

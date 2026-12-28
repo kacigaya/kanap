@@ -155,8 +155,8 @@ internal class SettingsCatalog(
                             onClick = {
                                 send(
                                     SettingsEvent.LaunchIntent(
-                                        Intent(Settings.ACTION_CAPTIONING_SETTINGS)
-                                    )
+                                        Intent(Settings.ACTION_CAPTIONING_SETTINGS),
+                                    ),
                                 )
                             },
                         ),

@@ -29,8 +29,6 @@ import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
-import org.jellyfin.sdk.model.api.PublicSystemInfo
-import org.jellyfin.sdk.model.api.UserConfiguration
 
 class JellyfinRepositoryOfflineImpl(
     private val context: Context,
@@ -38,10 +36,6 @@ class JellyfinRepositoryOfflineImpl(
     private val database: ServerDatabaseDao,
     private val appPreferences: AppPreferences,
 ) : JellyfinRepository {
-
-    override suspend fun getPublicSystemInfo(): PublicSystemInfo {
-        throw Exception("System info not available in offline mode")
-    }
 
     override suspend fun getUserViews(): List<BaseItemDto> {
         return emptyList()
@@ -226,8 +220,6 @@ class JellyfinRepositoryOfflineImpl(
             }
         }
 
-    override suspend fun postCapabilities() {}
-
     override suspend fun postPlaybackStart(itemId: UUID) {}
 
     override suspend fun postPlaybackStop(
@@ -296,14 +288,6 @@ class JellyfinRepositoryOfflineImpl(
 
     override fun getBaseUrl(): String {
         return ""
-    }
-
-    override suspend fun updateDeviceName(name: String) {
-        TODO("Not yet implemented")
-    }
-
-    override suspend fun getUserConfiguration(): UserConfiguration? {
-        return null
     }
 
     override suspend fun getDownloads(): List<KanapItem> =

@@ -17,12 +17,8 @@ import kotlinx.coroutines.flow.Flow
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
-import org.jellyfin.sdk.model.api.PublicSystemInfo
-import org.jellyfin.sdk.model.api.UserConfiguration
 
 interface JellyfinRepository {
-    suspend fun getPublicSystemInfo(): PublicSystemInfo
-
     suspend fun getUserViews(): List<BaseItemDto>
 
     suspend fun getEpisode(itemId: UUID): KanapEpisode
@@ -94,8 +90,6 @@ interface JellyfinRepository {
 
     suspend fun getTrickplayData(itemId: UUID, width: Int, index: Int): ByteArray?
 
-    suspend fun postCapabilities()
-
     suspend fun postPlaybackStart(itemId: UUID)
 
     suspend fun postPlaybackStop(itemId: UUID, positionTicks: Long, playedPercentage: Int)
@@ -111,10 +105,6 @@ interface JellyfinRepository {
     suspend fun markAsUnplayed(itemId: UUID)
 
     fun getBaseUrl(): String
-
-    suspend fun updateDeviceName(name: String)
-
-    suspend fun getUserConfiguration(): UserConfiguration?
 
     suspend fun getDownloads(): List<KanapItem>
 

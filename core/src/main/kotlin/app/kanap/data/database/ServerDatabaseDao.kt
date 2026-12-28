@@ -54,8 +54,6 @@ interface ServerDatabaseDao {
 
     @Query("SELECT * FROM servers") suspend fun getServers(): List<Server>
 
-    @Query("SELECT COUNT(*) FROM servers") suspend fun getServersCount(): Int
-
     @Query("SELECT COUNT(*) FROM servers") fun observeServersCount(): Flow<Int>
 
     @Query("SELECT * FROM servers WHERE id = :id") fun observeServer(id: String): Flow<Server?>
