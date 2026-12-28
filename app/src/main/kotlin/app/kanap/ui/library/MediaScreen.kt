@@ -11,9 +11,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +35,7 @@ import app.kanap.ui.components.Direction
 import app.kanap.ui.components.ErrorBanner
 import app.kanap.ui.components.ErrorDialog
 import app.kanap.ui.components.ErrorMessage
+import app.kanap.ui.components.IconAction
 import app.kanap.ui.components.ItemCard
 import app.kanap.ui.components.LocalBarSpace
 import app.kanap.ui.components.PageTopBar
@@ -53,7 +51,6 @@ import app.kanap.viewmodel.ExploreAction
 import app.kanap.viewmodel.ExploreList
 import app.kanap.viewmodel.ExploreState
 import app.kanap.viewmodel.ExploreViewModel
-import app.kanap.viewmodel.library.MediaAction
 import app.kanap.viewmodel.library.MediaState
 import app.kanap.viewmodel.library.MediaViewModel
 import app.kit.theme.Space
@@ -84,14 +81,9 @@ fun MediaScreen(
     MediaScreenLayout(
         state = state,
         exploreState = exploreState,
-        onAction = { action ->
-            when (action) {
-                is MediaAction.OnItemClick -> onItemClick(action.item)
-                is MediaAction.OnFavoritesClick -> onFavoritesClick()
-                is MediaAction.OnRetryClick -> Unit
-            }
-            viewModel.onAction(action)
-        },
+        onItemClick = onItemClick,
+        onFavoritesClick = onFavoritesClick,
+        onRetryClick = viewModel::loadData,
         onExploreAction = { action ->
             if (action is ExploreAction.OnListClick) navigateToList(action.list)
             exploreViewModel.onAction(action)
@@ -106,7 +98,9 @@ fun MediaScreen(
 internal fun MediaScreenLayout(
     state: MediaState,
     exploreState: ExploreState,
-    onAction: (MediaAction) -> Unit,
+    onItemClick: (KanapItem) -> Unit,
+    onFavoritesClick: () -> Unit,
+    onRetryClick: () -> Unit,
     onExploreAction: (ExploreAction) -> Unit,
     onConnectClick: () -> Unit,
 ) {
@@ -125,7 +119,7 @@ internal fun MediaScreenLayout(
     LaunchedEffect(loading) { if (!loading) pulled = false }
     val refresh = {
         pulled = true
-        onAction(MediaAction.OnRetryClick)
+        onRetryClick()
         onExploreAction(ExploreAction.OnRefresh)
     }
 
@@ -146,16 +140,11 @@ internal fun MediaScreenLayout(
                             label = stringResource(CoreR.string.refresh),
                         )
                         if (connected) {
-                            IconButton(
+                            IconAction(
+                                icon = CoreR.drawable.ic_log_out,
+                                label = stringResource(CoreR.string.seerr_disconnect),
                                 onClick = { showDisconnectDialog = true },
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_log_out),
-                                    contentDescription =
-                                        stringResource(CoreR.string.seerr_disconnect),
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -178,7 +167,7 @@ internal fun MediaScreenLayout(
                         }
                     }
                     item(key = "favorites") {
-                        FavoritesRow(onClick = { onAction(MediaAction.OnFavoritesClick) })
+                        FavoritesRow(onClick = onFavoritesClick)
                     }
                     item(key = "libraries") {
                         LazyRow(
@@ -189,7 +178,7 @@ internal fun MediaScreenLayout(
                                 ItemCard(
                                     item = library,
                                     direction = Direction.HORIZONTAL,
-                                    onClick = { onAction(MediaAction.OnItemClick(library)) },
+                                    onClick = { onItemClick(library) },
                                     width = 152.dp,
                                 )
                             }
@@ -249,7 +238,9 @@ private fun MediaScreenLayoutPreview() {
         MediaScreenLayout(
             state = MediaState(libraries = dummyCollections),
             exploreState = ExploreState(),
-            onAction = {},
+            onItemClick = {},
+            onFavoritesClick = {},
+            onRetryClick = {},
             onExploreAction = {},
             onConnectClick = {},
         )

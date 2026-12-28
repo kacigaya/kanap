@@ -127,16 +127,12 @@ class JellyfinRepositoryImpl(
             )
             .flow
 
-    override suspend fun getPersonItems(
-        personIds: List<UUID>,
-        includeTypes: List<BaseItemKind>?,
-        recursive: Boolean,
-    ): List<KanapItem> = queryItems {
+    override suspend fun getPersonItems(personId: UUID): List<KanapItem> = queryItems {
         api.libraryApi.getItems(
             getUserId(),
-            personIds = personIds,
-            includeItemTypes = includeTypes,
-            recursive = recursive,
+            personIds = listOf(personId),
+            includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+            recursive = true,
         )
     }
 

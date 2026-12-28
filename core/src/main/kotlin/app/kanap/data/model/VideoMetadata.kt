@@ -15,7 +15,6 @@ data class VideoMetadata(
     val displayProfiles: List<DisplayProfile>,
     val audioChannels: List<AudioChannel>,
     val audioCodecs: List<AudioCodec?>,
-    val isAtmos: List<Boolean>,
 )
 
 enum class Resolution(val raw: String) {
@@ -98,7 +97,6 @@ object VideoMetadataParser {
                             }
                         }
                         .distinct(),
-                isAtmos = audio.mapNotNull { it.displayTitle?.contains("ATMOS", true) },
             )
         }
 

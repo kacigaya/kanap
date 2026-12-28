@@ -42,12 +42,10 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Glow
 import app.kanap.core.R as CoreR
-import app.kanap.playback.Track
 import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.util.handleDPadKeyEvents
 import app.kanap.viewmodel.PlayerViewModel
 import app.kit.theme.Space
-import java.util.Locale
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -56,8 +54,6 @@ import kotlinx.coroutines.delay
 fun PlayerScreen(
     itemId: UUID,
     itemKind: String,
-    // resultRecipient: ResultRecipient<VideoPlayerTrackSelectorDialogDestination,
-    // VideoPlayerTrackSelectorDialogResult>,
 ) {
     val viewModel = viewModel<PlayerViewModel>()
 
@@ -110,33 +106,6 @@ fun PlayerScreen(
     }
 
     // TODO: implement the track selection dialogs
-    /*
-    resultRecipient.onNavResult { result ->
-        when (result) {
-            is NavResult.Canceled -> Unit
-            is NavResult.Value -> {
-                val trackType = result.value.trackType
-                val index = result.value.index
-
-                if (index == -1) {
-                    viewModel.player.trackSelectionParameters = viewModel.player.trackSelectionParameters
-                        .buildUpon()
-                        .clearOverridesOfType(trackType)
-                        .setTrackTypeDisabled(trackType, true)
-                        .build()
-                } else {
-                    viewModel.player.trackSelectionParameters = viewModel.player.trackSelectionParameters
-                        .buildUpon()
-                        .setOverrideForType(
-                            TrackSelectionOverride(viewModel.player.currentTracks.groups[index].mediaTrackGroup, 0),
-                        )
-                        .setTrackTypeDisabled(trackType, false)
-                        .build()
-                }
-            }
-        }
-    }
-     */
 
     // Media Segments
     val segment = uiState.currentSegment
@@ -206,7 +175,6 @@ fun PlayerScreen(
                     player = viewModel.player,
                     state = videoPlayerState,
                     focusRequester = focusRequester,
-                    // navigator = navigator,
                 )
             },
         )
@@ -222,7 +190,6 @@ fun VideoPlayerControls(
     player: Player,
     state: VideoPlayerState,
     focusRequester: FocusRequester,
-    // navigator: DestinationsNavigator,
 ) {
     VideoPlayerControlsLayout(
         mediaTitle = { VideoPlayerMediaTitle(title = title, subtitle = null) },
@@ -243,21 +210,13 @@ fun VideoPlayerControls(
                     icon = painterResource(id = CoreR.drawable.ic_speaker),
                     state = state,
                     isPlaying = isPlaying,
-                    onClick = {
-                        // val tracks = getTracks(player, C.TRACK_TYPE_AUDIO)
-                        // navigator.navigate(VideoPlayerTrackSelectorDialogDestination(C.TRACK_TYPE_AUDIO,
-                        // tracks))
-                    },
+                    onClick = {},
                 )
                 VideoPlayerMediaButton(
                     icon = painterResource(id = CoreR.drawable.ic_closed_caption),
                     state = state,
                     isPlaying = isPlaying,
-                    onClick = {
-                        // val tracks = getTracks(player, C.TRACK_TYPE_TEXT)
-                        // navigator.navigate(VideoPlayerTrackSelectorDialogDestination(C.TRACK_TYPE_TEXT,
-                        // tracks))
-                    },
+                    onClick = {},
                 )
             }
         },
@@ -300,31 +259,3 @@ private fun Modifier.dPadEvents(exoPlayer: Player, videoPlayerState: VideoPlayer
             videoPlayerState.showControls()
         },
     )
-
-@androidx.annotation.OptIn(UnstableApi::class)
-private fun getTracks(player: Player, type: Int): Array<Track> {
-    val tracks =
-        player.currentTracks.groups.mapIndexedNotNull { groupIndex, group ->
-            if (group.type != type) return@mapIndexedNotNull null
-            val format = group.mediaTrackGroup.getFormat(0)
-            Track(
-                id = groupIndex,
-                label = format.label,
-                language = Locale(format.language.toString()).displayLanguage,
-                codec = format.codecs,
-                selected = group.isSelected,
-                supported = group.isSupported,
-            )
-        }
-
-    val noneTrack =
-        Track(
-            id = -1,
-            label = null,
-            language = null,
-            codec = null,
-            selected = !tracks.any { it.selected },
-            supported = true,
-        )
-    return arrayOf(noneTrack) + tracks
-}

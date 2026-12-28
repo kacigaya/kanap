@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
+import app.kanap.data.model.KanapChapter
 import app.kanap.fixtures.ScreenshotTestBase
-import app.kanap.playback.PlayerChapter
 import app.kanap.playback.PlayerItem
 import java.util.UUID
 import org.junit.Test
@@ -92,7 +92,6 @@ class PlayerScreenshotTest : ScreenshotTestBase("player") {
                         PlayerItem(
                             name = "Third Option",
                             itemId = UUID(0, 2),
-                            mediaSourceId = "",
                             playbackPosition = 0,
                             parentIndexNumber = 1,
                             indexNumber = 2,
@@ -178,7 +177,7 @@ private val playerState =
         canForward = true,
         canNext = true,
         canPip = true,
-        chapters = List(6) { PlayerChapter(it * 20 * 60_000L, "Part ${it + 1}") },
+        chapters = List(6) { KanapChapter(it * 20 * 60_000L, "Part ${it + 1}") },
         seekBack = 5_000,
         seekForward = 15_000,
     )

@@ -47,7 +47,6 @@ import app.kanap.data.model.CollectionSection
 import app.kanap.data.model.KanapBoxSet
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapItem
-import app.kanap.data.model.KanapMovie
 import app.kanap.data.model.KanapSeason
 import app.kanap.data.model.KanapShow
 import app.kanap.data.model.isDownloaded
@@ -56,6 +55,7 @@ import app.kanap.preview.dummyMovie
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.ui.theme.rememberArtworkColor
 import app.kanap.ui.theme.rememberArtworkColorReader
+import app.kanap.util.artwork
 import app.kit.theme.Space
 import coil3.compose.AsyncImage
 
@@ -206,10 +206,7 @@ private fun ItemCardPreviewEpisodeVertical() {
     KanapTheme { ItemCard(item = dummyEpisode, direction = Direction.VERTICAL, onClick = {}) }
 }
 
-enum class Direction {
-    HORIZONTAL,
-    VERTICAL,
-}
+typealias Direction = app.kanap.util.Direction
 
 internal fun Context.localImage(uri: Uri?): Uri? =
     if (uri == null || uri.scheme != null) uri
@@ -222,15 +219,8 @@ fun ItemPoster(
     modifier: Modifier = Modifier,
     onColor: ((Color) -> Unit)? = null,
 ) {
-    val imageUri =
-        when {
-            direction == Direction.HORIZONTAL && item is KanapMovie -> item.images.backdrop
-            direction == Direction.VERTICAL && item is KanapEpisode -> item.images.showPrimary
-            else -> item.images.primary
-        }
-
     AsyncImage(
-        model = LocalContext.current.localImage(imageUri),
+        model = LocalContext.current.localImage(item.artwork(direction)),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         onSuccess = onColor?.let { rememberArtworkColorReader(it) },

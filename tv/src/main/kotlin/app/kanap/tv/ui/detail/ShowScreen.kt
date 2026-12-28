@@ -41,6 +41,7 @@ import app.kanap.tv.ui.components.Direction
 import app.kanap.tv.ui.components.ItemCard
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.util.getShowDateString
+import app.kanap.viewmodel.detail.ItemChange
 import app.kanap.viewmodel.detail.ShowAction
 import app.kanap.viewmodel.detail.ShowState
 import app.kanap.viewmodel.detail.ShowViewModel
@@ -56,7 +57,7 @@ fun ShowScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadShow(showId) }
+    LaunchedEffect(true) { viewModel.load(showId) }
 
     ShowScreenLayout(
         state = state,
@@ -64,9 +65,9 @@ fun ShowScreen(
             when (action) {
                 is ShowAction.Play -> navigateToPlayer(showId)
                 is ShowAction.NavigateToItem -> navigateToSeason(action.item.id)
+                is ItemChange -> viewModel.change(action)
                 else -> Unit
             }
-            viewModel.onAction(action)
         },
     )
 }
@@ -108,19 +109,8 @@ private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
                                 director = state.director,
                                 writers = state.writers,
                                 focusRequester = focusRequester,
-                                onPlayClick = { onAction(ShowAction.Play()) },
-                                onPlayedClick = {
-                                    onAction(
-                                        if (show.played) ShowAction.UnmarkAsPlayed
-                                        else ShowAction.MarkAsPlayed,
-                                    )
-                                },
-                                onFavoriteClick = {
-                                    onAction(
-                                        if (show.favorite) ShowAction.UnmarkAsFavorite
-                                        else ShowAction.MarkAsFavorite,
-                                    )
-                                },
+                                onPlayClick = { onAction(ShowAction.Play) },
+                                onChange = onAction,
                             )
                             Spacer(modifier = Modifier.height(Space.S32))
                             Text(

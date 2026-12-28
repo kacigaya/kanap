@@ -3,7 +3,6 @@ package app.kanap.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.kanap.data.model.Server
 import app.kanap.data.model.User
 import app.kanap.kanap
 import app.kit.theme.ThemeMode
@@ -20,24 +19,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(MainState())
     val state = _state.asStateFlow()
 
-    private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
-    val uiState = _uiState.asStateFlow()
-
-    sealed class UiState {
-        data class Normal(val server: Server?, val user: User?) : UiState()
-
-        data object Loading : UiState()
-    }
+    private val _user = MutableStateFlow<User?>(null)
+    val user = _user.asStateFlow()
 
     init {
         check()
     }
 
-    fun loadServerAndUser() {
+    fun loadUser() {
         viewModelScope.launch {
             val serverId = appPreferences.getValue(appPreferences.currentServer) ?: return@launch
             val data = database.getServerWithAddressAndUser(serverId) ?: return@launch
-            _uiState.emit(UiState.Normal(data.server, data.user))
+            _user.emit(data.user)
         }
     }
 

@@ -30,6 +30,7 @@ import app.kanap.ui.components.openedItem
 import app.kanap.ui.components.rememberSafePadding
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.ui.theme.rememberArtworkColor
+import app.kanap.viewmodel.detail.ItemChange
 import app.kanap.viewmodel.detail.SeasonAction
 import app.kanap.viewmodel.detail.SeasonState
 import app.kanap.viewmodel.detail.SeasonViewModel
@@ -47,7 +48,7 @@ fun SeasonScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadSeason(seasonId = seasonId) }
+    LaunchedEffect(true) { viewModel.load(seasonId) }
 
     SeasonScreenLayout(
         state = state.copy(season = state.season ?: openedItem<KanapSeason>(seasonId)),
@@ -57,9 +58,8 @@ fun SeasonScreen(
                 is SeasonAction.OnHomeClick -> navigateHome()
                 is SeasonAction.NavigateToItem -> navigateToItem(action.item)
                 is SeasonAction.NavigateToSeries -> navigateToSeries(action.seriesId)
-                else -> Unit
+                is ItemChange -> viewModel.change(action)
             }
-            viewModel.onAction(action)
         },
     )
 }
@@ -106,18 +106,7 @@ internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> 
                     ) {
                         ItemButtonsBar(
                             item = season,
-                            onPlayedChange = { played ->
-                                onAction(
-                                    if (played) SeasonAction.MarkAsPlayed
-                                    else SeasonAction.UnmarkAsPlayed,
-                                )
-                            },
-                            onFavoriteChange = { favorite ->
-                                onAction(
-                                    if (favorite) SeasonAction.MarkAsFavorite
-                                    else SeasonAction.UnmarkAsFavorite,
-                                )
-                            },
+                            onChange = onAction,
                             modifier = Modifier.padding(safePadding.sides),
                             canPlay = state.episodes.isNotEmpty(),
                         )

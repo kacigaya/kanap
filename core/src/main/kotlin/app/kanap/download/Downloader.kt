@@ -33,7 +33,6 @@ import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapMovie
 import app.kanap.data.model.KanapSource
-import app.kanap.data.model.KanapSources
 import app.kanap.data.model.KanapTrickplayInfo
 import app.kanap.data.model.UiText
 import app.kanap.kanap
@@ -41,7 +40,6 @@ import app.kanap.util.launchAsync
 import java.io.File
 import java.util.UUID
 import kotlin.Exception
-import kotlin.math.ceil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,42 +61,28 @@ data class DownloadProgress(
             }
 }
 
-interface Downloader {
-    suspend fun downloadItem(
-        item: KanapItem,
-        sourceId: String,
-        storageIndex: Int = 0,
-    ): Pair<Long, UiText?>
-
-    suspend fun cancelDownload(item: KanapItem, downloadId: Long)
-
-    suspend fun deleteItem(item: KanapItem, source: KanapSource)
-
-    suspend fun getProgress(downloadId: Long?): DownloadProgress
-}
-
-class DownloaderImpl(
+class Downloader(
     private val context: Context,
     private val database: ServerDatabaseDao,
     private val jellyfinRepository: JellyfinRepository,
     private val appPreferences: AppPreferences,
     private val workManager: WorkManager,
-) : Downloader {
+) {
     private val downloadManager = context.getSystemService(DownloadManager::class.java)
 
     // TODO: We should probably move most (if not all) code to a worker.
     //  At this moment it is possible that some things are not downloaded due to the user leaving
     //  the current screen
-    override suspend fun downloadItem(
+    suspend fun downloadItem(
         item: KanapItem,
         sourceId: String,
-        storageIndex: Int,
+        storageIndex: Int = 0,
     ): Pair<Long, UiText?> = coroutineScope {
         try {
             val source =
                 jellyfinRepository.getMediaSources(item.id, true).first { it.id == sourceId }
             val segments = jellyfinRepository.getSegments(item.id)
-            val trickplayInfo = (item as? KanapSources)?.trickplayInfo?.get(sourceId)
+            val trickplayInfo = item.trickplayInfo?.get(sourceId)
             val storageLocation = context.getExternalFilesDirs(null)[storageIndex]
             if (
                 storageLocation == null ||
@@ -175,7 +159,7 @@ class DownloaderImpl(
         }
     }
 
-    override suspend fun cancelDownload(item: KanapItem, downloadId: Long) {
+    suspend fun cancelDownload(item: KanapItem, downloadId: Long) {
         val source = database.getSourceByDownloadId(downloadId)?.toKanapSource(database) ?: return
         if (source.downloadId != null) {
             downloadManager.remove(source.downloadId!!)
@@ -183,7 +167,7 @@ class DownloaderImpl(
         deleteItem(item, source)
     }
 
-    override suspend fun deleteItem(item: KanapItem, source: KanapSource) {
+    suspend fun deleteItem(item: KanapItem, source: KanapSource) {
         when (item) {
             is KanapMovie -> database.deleteMovie(item.id)
             is KanapEpisode -> {
@@ -216,7 +200,7 @@ class DownloaderImpl(
         File(context.filesDir, "images/$itemId").deleteRecursively()
     }
 
-    override suspend fun getProgress(downloadId: Long?): DownloadProgress =
+    suspend fun getProgress(downloadId: Long?): DownloadProgress =
         withContext(Dispatchers.IO) {
             if (downloadId == null) return@withContext DownloadProgress(status = -1)
             val query = DownloadManager.Query().setFilterById(downloadId)
@@ -276,15 +260,8 @@ class DownloaderImpl(
         sourceId: String,
         trickplayInfo: KanapTrickplayInfo,
     ) {
-        val maxIndex =
-            ceil(
-                    trickplayInfo.thumbnailCount
-                        .toDouble()
-                        .div(trickplayInfo.tileWidth * trickplayInfo.tileHeight),
-                )
-                .toInt()
         val byteArrays =
-            (0..maxIndex).mapNotNull {
+            trickplayInfo.tileIndices.mapNotNull {
                 jellyfinRepository.getTrickplayData(itemId, trickplayInfo.width, it)
             }
         val directory = File(context.filesDir, "trickplay/$itemId/$sourceId")

@@ -20,7 +20,6 @@ import app.kanap.viewmodel.detail.ShowViewModel
 import app.kanap.viewmodel.downloads.DownloaderViewModel
 import app.kanap.viewmodel.downloads.DownloadsViewModel
 import app.kanap.viewmodel.library.CollectionViewModel
-import app.kanap.viewmodel.library.FavoritesViewModel
 import app.kanap.viewmodel.library.LibraryViewModel
 import app.kanap.viewmodel.library.MediaViewModel
 import app.kanap.viewmodel.settings.SettingsFileEditViewModel
@@ -58,7 +57,6 @@ class ViewModelTest {
                 DownloaderViewModel::class.java,
                 DownloadsViewModel::class.java,
                 EpisodeViewModel::class.java,
-                FavoritesViewModel::class.java,
                 HomeViewModel::class.java,
                 ItemActionsViewModel::class.java,
                 LibraryViewModel::class.java,

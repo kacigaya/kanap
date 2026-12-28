@@ -20,6 +20,7 @@ import app.kanap.ui.components.openedItem
 import app.kanap.ui.components.runtimeText
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.util.getShowDateString
+import app.kanap.viewmodel.detail.ItemChange
 import app.kanap.viewmodel.detail.ShowAction
 import app.kanap.viewmodel.detail.ShowState
 import app.kanap.viewmodel.detail.ShowViewModel
@@ -37,7 +38,7 @@ fun ShowScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadShow(showId = showId) }
+    LaunchedEffect(true) { viewModel.load(showId) }
 
     ShowScreenLayout(
         state = state.copy(show = state.show ?: openedItem<KanapShow>(showId)),
@@ -47,9 +48,9 @@ fun ShowScreen(
                 is ShowAction.OnHomeClick -> navigateHome()
                 is ShowAction.NavigateToItem -> navigateToItem(action.item)
                 is ShowAction.NavigateToPerson -> navigateToPerson(action.personId)
+                is ItemChange -> viewModel.change(action)
                 else -> Unit
             }
-            viewModel.onAction(action)
         },
     )
 }
@@ -88,14 +89,7 @@ internal fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) 
             ItemButtonsBar(
                 item = show,
                 nextUp = state.nextUp,
-                onPlayedChange = { played ->
-                    onAction(if (played) ShowAction.MarkAsPlayed else ShowAction.UnmarkAsPlayed)
-                },
-                onFavoriteChange = { favorite ->
-                    onAction(
-                        if (favorite) ShowAction.MarkAsFavorite else ShowAction.UnmarkAsFavorite,
-                    )
-                },
+                onChange = onAction,
                 canPlay = state.seasons.isNotEmpty(),
             )
         },

@@ -8,7 +8,6 @@ import app.kanap.data.jellyfin.JellyfinRepository
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapSourceType
-import app.kanap.data.model.KanapSources
 import java.util.Locale
 import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -147,7 +146,6 @@ class PlaylistManager(private val repository: JellyfinRepository) {
         return PlayerItem(
             name = name,
             itemId = id,
-            mediaSourceId = mediaSource.id,
             mediaSourceUri = mediaSource.path,
             playbackPosition = playbackPosition,
             parentIndexNumber = if (this is KanapEpisode) parentIndexNumber else null,
@@ -155,7 +153,7 @@ class PlaylistManager(private val repository: JellyfinRepository) {
             indexNumberEnd = if (this is KanapEpisode) indexNumberEnd else null,
             externalSubtitles = externalSubtitles,
             chapters = chapters,
-            trickplayInfo = (this as? KanapSources)?.trickplayInfo?.get(mediaSource.id),
+            trickplayInfo = trickplayInfo?.get(mediaSource.id),
             seriesName = if (this is KanapEpisode) seriesName else null,
             logo = if (this is KanapEpisode) images.showLogo else images.logo,
             image = if (this is KanapEpisode) images.primary else images.backdrop,

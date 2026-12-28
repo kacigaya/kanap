@@ -18,9 +18,9 @@ import androidx.media3.ui.PlayerView
 import app.kanap.PlayerActivity
 import app.kanap.core.R as CoreR
 import app.kanap.data.AppPreferences
+import app.kanap.data.model.KanapChapter
 import app.kanap.isControlsLocked
 import app.kanap.playback.MPVPlayer
-import app.kanap.playback.PlayerChapter
 import app.kanap.playback.Trickplay
 import app.kanap.util.Constants
 import app.kanap.util.dip
@@ -180,7 +180,7 @@ class PlayerGestureHelper(
         }
     }
 
-    private fun displayChapter(chapter: PlayerChapter) {
+    private fun displayChapter(chapter: KanapChapter) {
         val duration = playerView.player?.duration ?: 0
         showMessage(
             PlayerMessage(

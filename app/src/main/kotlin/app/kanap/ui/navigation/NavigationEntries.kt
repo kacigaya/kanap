@@ -1,6 +1,7 @@
 package app.kanap.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -50,7 +51,6 @@ import app.kanap.ui.explore.ExploreListScreen
 import app.kanap.ui.explore.SeerrConnectScreen
 import app.kanap.ui.home.HomeScreen
 import app.kanap.ui.library.CollectionScreen
-import app.kanap.ui.library.FavoritesScreen
 import app.kanap.ui.library.LibraryScreen
 import app.kanap.ui.library.MediaScreen
 import app.kanap.ui.search.SearchScreen
@@ -227,7 +227,9 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
         )
     }
     entry<FavoritesRoute> {
-        FavoritesScreen(
+        CollectionScreen(
+            collectionId = null,
+            collectionName = stringResource(CoreR.string.title_favorite),
             onItemClick = navigator.openItem(),
             navigateBack = dropUnlessResumed { navigator.goBack() },
         )

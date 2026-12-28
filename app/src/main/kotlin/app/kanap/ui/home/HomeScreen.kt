@@ -52,7 +52,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
-import app.kanap.data.model.HomeItem
+import app.kanap.data.model.HomeSection
 import app.kanap.data.model.KanapCollection
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapImages
@@ -107,9 +107,8 @@ fun HomeScreen(
                 is HomeAction.OnLibraryClick -> onLibraryClick(action.library)
                 is HomeAction.OnSettingsClick -> onSettingsClick()
                 is HomeAction.OnManageServers -> onManageServers()
-                else -> Unit
+                is HomeAction.OnRetryClick -> viewModel.loadData()
             }
-            viewModel.onAction(action)
         },
     )
 }
@@ -167,12 +166,12 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                         )
                     }
                 }
-                fun section(section: HomeItem.Section?, resumable: Boolean) {
-                    val home = section?.homeSection ?: return
-                    item(key = home.id) {
-                        HomeSection(
-                            title = home.name.asString(),
-                            items = home.items,
+                fun section(section: HomeSection?, resumable: Boolean) {
+                    if (section == null) return
+                    item(key = section.id) {
+                        HomeRow(
+                            title = section.name.asString(),
+                            items = section.items,
                             itemsPadding = itemsPadding,
                             onAction = onAction,
                             modifier = Modifier.animateItem(),
@@ -192,8 +191,8 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                     }
                 }
                 section(state.nextUpSection, resumable = false)
-                items(state.views, key = { it.id }) { (library) ->
-                    HomeSection(
+                items(state.views, key = { it.id }) { library ->
+                    HomeRow(
                         title = stringResource(CoreR.string.latest_library, library.name),
                         items = library.items,
                         itemsPadding = itemsPadding,
@@ -323,7 +322,7 @@ private fun HomeHeaderLoadingPreview() {
 }
 
 @Composable
-private fun HomeSection(
+private fun HomeRow(
     title: String,
     items: List<KanapItem>,
     itemsPadding: PaddingValues,

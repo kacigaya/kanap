@@ -46,8 +46,6 @@ sealed interface ExploreAction {
 
     data class OnListClick(val list: ExploreList) : ExploreAction
 
-    data object OnBackClick : ExploreAction
-
     data object OnRefresh : ExploreAction
 
     data class OnMediaClick(val media: SeerrMedia) : ExploreAction
@@ -293,8 +291,7 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
                 if (list == null) loadLists() else loadPage(1)
                 if (query.isNotBlank()) search(query)
             }
-            is ExploreAction.OnListClick,
-            is ExploreAction.OnBackClick -> Unit
+            is ExploreAction.OnListClick -> Unit
             is ExploreAction.OnMediaClick -> openSheet(action.media)
             is ExploreAction.OnRequestClick -> request(action.media, action.seasons)
             is ExploreAction.OnSheetDismiss -> {

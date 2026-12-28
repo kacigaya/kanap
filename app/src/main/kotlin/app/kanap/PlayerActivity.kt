@@ -279,7 +279,7 @@ class PlayerActivity : AppCompatActivity() {
                 logo = item?.logo,
                 isReady = uiState.fileLoaded,
                 canPip = isPipSupported,
-                chapters = uiState.currentChapters,
+                chapters = uiState.currentItem?.chapters.orEmpty(),
                 showChapterMarkers = appPreferences.getValue(appPreferences.playerChapterMarkers),
                 trickplay =
                     uiState.currentTrickplay.takeIf {

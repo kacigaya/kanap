@@ -9,14 +9,13 @@ import java.util.UUID
 data class PlayerItem(
     val name: String,
     val itemId: UUID,
-    val mediaSourceId: String,
     val playbackPosition: Long,
     val mediaSourceUri: String = "",
     val parentIndexNumber: Int? = null,
     val indexNumber: Int? = null,
     val indexNumberEnd: Int? = null,
     val externalSubtitles: List<ExternalSubtitle> = emptyList(),
-    val chapters: List<PlayerChapter> = emptyList(),
+    val chapters: List<KanapChapter> = emptyList(),
     val trickplayInfo: KanapTrickplayInfo? = null,
     val seriesName: String? = null,
     val logo: Uri? = null,
@@ -29,8 +28,6 @@ class ExternalSubtitle(
     val uri: Uri,
     val mimeType: String,
 )
-
-typealias PlayerChapter = KanapChapter
 
 data class Track(
     val id: Int,

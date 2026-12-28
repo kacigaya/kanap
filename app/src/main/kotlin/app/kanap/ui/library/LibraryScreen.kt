@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -26,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -50,9 +46,9 @@ import app.kanap.ui.components.ErrorBanner
 import app.kanap.ui.components.ErrorDialog
 import app.kanap.ui.components.ErrorMessage
 import app.kanap.ui.components.GridCellsAdaptiveWithMinColumns
+import app.kanap.ui.components.IconAction
 import app.kanap.ui.components.ItemCard
 import app.kanap.ui.theme.KanapTheme
-import app.kanap.viewmodel.library.LibraryAction
 import app.kanap.viewmodel.library.LibraryState
 import app.kanap.viewmodel.library.LibraryViewModel
 import app.kit.theme.Space
@@ -86,14 +82,9 @@ fun LibraryScreen(
     LibraryScreenLayout(
         libraryName = libraryName,
         state = state,
-        onAction = { action ->
-            when (action) {
-                is LibraryAction.OnItemClick -> onItemClick(action.item)
-                is LibraryAction.OnBackClick -> navigateBack()
-                else -> Unit
-            }
-            viewModel.onAction(action)
-        },
+        onItemClick = onItemClick,
+        onBack = navigateBack,
+        onSortingChange = viewModel::changeSorting,
     )
 }
 
@@ -102,7 +93,9 @@ fun LibraryScreen(
 internal fun LibraryScreenLayout(
     libraryName: String,
     state: LibraryState,
-    onAction: (LibraryAction) -> Unit,
+    onItemClick: (KanapItem) -> Unit,
+    onBack: () -> Unit,
+    onSortingChange: (SortBy, SortOrder) -> Unit,
 ) {
     val items = state.items.collectAsLazyPagingItems()
 
@@ -116,15 +109,13 @@ internal fun LibraryScreenLayout(
         topBar = {
             CollapsingTopBar(
                 title = libraryName,
-                onBack = { onAction(LibraryAction.OnBackClick) },
+                onBack = onBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
                     SortMenu(
                         sortBy = state.sortBy,
                         sortOrder = state.sortOrder,
-                        onUpdate = { sortBy, sortOrder ->
-                            onAction(LibraryAction.ChangeSorting(sortBy, sortOrder))
-                        },
+                        onUpdate = onSortingChange,
                     )
                 },
             )
@@ -149,7 +140,7 @@ internal fun LibraryScreenLayout(
                         ItemCard(
                             item = item,
                             direction = Direction.VERTICAL,
-                            onClick = { onAction(LibraryAction.OnItemClick(item)) },
+                            onClick = { onItemClick(item) },
                             modifier = Modifier.animateItem(),
                         )
                     }
@@ -201,7 +192,9 @@ private fun LibraryScreenLayoutPreview() {
         LibraryScreenLayout(
             libraryName = "Movies",
             state = LibraryState(items = items),
-            onAction = {},
+            onItemClick = {},
+            onBack = {},
+            onSortingChange = { _, _ -> },
         )
     }
 }
@@ -217,12 +210,11 @@ private fun SortMenu(
     val orders = SortOrder.entries.zip(stringArrayResource(CoreR.array.sort_order_options))
 
     Box {
-        IconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_arrow_down_up),
-                contentDescription = stringResource(CoreR.string.sort_by),
-            )
-        }
+        IconAction(
+            icon = CoreR.drawable.ic_arrow_down_up,
+            label = stringResource(CoreR.string.sort_by),
+            onClick = { expanded = true },
+        )
         ChoiceMenu(
             expanded = expanded,
             onDismiss = { expanded = false },

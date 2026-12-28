@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpRect
@@ -47,9 +48,9 @@ import androidx.tv.material3.TabRow
 import androidx.tv.material3.TabRowDefaults
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
-import app.kanap.data.jellyfin.JellyfinApi
 import app.kanap.data.model.CollectionType
 import app.kanap.data.model.User
+import app.kanap.kanap
 import app.kanap.preview.dummyUser
 import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
@@ -70,12 +71,12 @@ fun MainScreen(
     navigateToPlayer: (itemId: UUID, itemKind: BaseItemKind) -> Unit,
     mainViewModel: MainViewModel = viewModel(),
 ) {
-    val uiState by mainViewModel.uiState.collectAsState()
+    val user by mainViewModel.user.collectAsState()
 
-    LaunchedEffect(true) { mainViewModel.loadServerAndUser() }
+    LaunchedEffect(true) { mainViewModel.loadUser() }
 
     MainScreenLayout(
-        user = (uiState as? MainViewModel.UiState.Normal)?.user,
+        user = user,
         navigateToSettings = navigateToSettings,
         navigateToLibrary = navigateToLibrary,
         navigateToMovie = navigateToMovie,
@@ -240,7 +241,8 @@ fun PillBorderIndicator(currentTabPosition: DpRect, doesTabRowHaveFocus: Boolean
 fun ProfileButton(user: User?, onClick: () -> Unit) {
     UserAvatar(
         user = user,
-        baseUrl = JellyfinApi.getInstance(LocalContext.current).api.baseUrl,
+        baseUrl =
+            if (LocalInspectionMode.current) null else LocalContext.current.kanap.api.api.baseUrl,
         iconSize = 16.dp,
         onClick = onClick,
         modifier = Modifier.width(32.dp),

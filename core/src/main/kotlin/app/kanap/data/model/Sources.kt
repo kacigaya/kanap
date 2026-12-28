@@ -1,14 +1,9 @@
 package app.kanap.data.model
 
+import kotlin.math.ceil
 import kotlinx.serialization.Serializable
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.VideoRangeType
-
-interface KanapSources {
-    val sources: List<KanapSource>
-    val runtimeTicks: Long
-    val trickplayInfo: Map<String, KanapTrickplayInfo>?
-}
 
 data class KanapSource(
     val id: String,
@@ -67,4 +62,7 @@ data class KanapTrickplayInfo(
     val thumbnailCount: Int,
     val interval: Int,
     val bandwidth: Int,
-)
+) {
+    val tileIndices: IntRange
+        get() = 0..ceil(thumbnailCount.toDouble() / (tileWidth * tileHeight)).toInt()
+}

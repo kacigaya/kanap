@@ -45,6 +45,7 @@ import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapItemPerson
 import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.Yellow
+import app.kanap.viewmodel.detail.ItemChange
 import app.kit.theme.Space
 import coil3.compose.AsyncImage
 
@@ -92,8 +93,7 @@ fun DetailHeader(
     writers: List<KanapItemPerson>,
     focusRequester: FocusRequester,
     onPlayClick: () -> Unit,
-    onPlayedClick: () -> Unit,
-    onFavoriteClick: () -> Unit,
+    onChange: (ItemChange) -> Unit,
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -156,13 +156,13 @@ fun DetailHeader(
             )
         }
         DetailButton(
-            onClick = onPlayedClick,
+            onClick = { onChange(ItemChange(played = !item.played)) },
             icon = CoreR.drawable.ic_check,
             text = if (item.played) CoreR.string.unmark_as_played else CoreR.string.mark_as_played,
             active = item.played,
         )
         DetailButton(
-            onClick = onFavoriteClick,
+            onClick = { onChange(ItemChange(favorite = !item.favorite)) },
             icon = if (item.favorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
             text =
                 if (item.favorite) CoreR.string.remove_from_favorites

@@ -24,7 +24,7 @@ import app.kanap.preview.dummyMovie
 import app.kanap.preview.dummyVideoMetadata
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.util.format
-import app.kanap.viewmodel.detail.MovieAction
+import app.kanap.viewmodel.detail.ItemChange
 import app.kanap.viewmodel.detail.MovieState
 import app.kanap.viewmodel.detail.MovieViewModel
 import app.kit.theme.Space
@@ -38,19 +38,21 @@ fun MovieScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadMovie(movieId = movieId) }
+    LaunchedEffect(true) { viewModel.load(movieId) }
 
     MovieScreenLayout(
         state = state,
-        onAction = { action ->
-            if (action is MovieAction.Play) navigateToPlayer(movieId)
-            viewModel.onAction(action)
-        },
+        onPlayClick = { navigateToPlayer(movieId) },
+        onChange = viewModel::change,
     )
 }
 
 @Composable
-private fun MovieScreenLayout(state: MovieState, onAction: (MovieAction) -> Unit) {
+private fun MovieScreenLayout(
+    state: MovieState,
+    onPlayClick: () -> Unit,
+    onChange: (ItemChange) -> Unit,
+) {
     val focusRequester = remember { FocusRequester() }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -68,19 +70,8 @@ private fun MovieScreenLayout(state: MovieState, onAction: (MovieAction) -> Unit
                         director = state.director,
                         writers = state.writers,
                         focusRequester = focusRequester,
-                        onPlayClick = { onAction(MovieAction.Play()) },
-                        onPlayedClick = {
-                            onAction(
-                                if (movie.played) MovieAction.UnmarkAsPlayed
-                                else MovieAction.MarkAsPlayed,
-                            )
-                        },
-                        onFavoriteClick = {
-                            onAction(
-                                if (movie.favorite) MovieAction.UnmarkAsFavorite
-                                else MovieAction.MarkAsFavorite,
-                            )
-                        },
+                        onPlayClick = onPlayClick,
+                        onChange = onChange,
                     )
                 }
             }
@@ -96,7 +87,8 @@ private fun MovieScreenLayoutPreview() {
     KanapTheme {
         MovieScreenLayout(
             state = MovieState(movie = dummyMovie, videoMetadata = dummyVideoMetadata),
-            onAction = {},
+            onPlayClick = {},
+            onChange = {},
         )
     }
 }

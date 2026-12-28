@@ -1,6 +1,5 @@
 package app.kanap.tv.ui.player
 
-import android.os.Parcelable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,17 +22,11 @@ import app.kanap.playback.Track
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.tv.ui.components.OptionItem
 import app.kit.theme.Space
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
-data class VideoPlayerTrackSelectorDialogResult(val trackType: @C.TrackType Int, val index: Int) :
-    Parcelable
 
 @Composable
 fun VideoPlayerTrackSelectorDialog(
     trackType: @C.TrackType Int,
     tracks: Array<Track>,
-    // resultNavigator: ResultBackNavigator<VideoPlayerTrackSelectorDialogResult>,
 ) {
     val dialogTitle =
         when (trackType) {
@@ -58,10 +51,7 @@ fun VideoPlayerTrackSelectorDialog(
                             listOfNotNull(track.label, track.language, track.codec)
                                 .joinToString(" - ")
                                 .ifEmpty { stringResource(id = CoreR.string.none) },
-                        onClick = {
-                            // resultNavigator.navigateBack(result =
-                            // VideoPlayerTrackSelectorDialogResult(trackType, track.id))
-                        },
+                        onClick = {},
                         enabled = track.supported,
                         control = {
                             RadioButton(selected = track.selected, onClick = null, enabled = true)

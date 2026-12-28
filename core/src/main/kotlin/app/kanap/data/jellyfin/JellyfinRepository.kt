@@ -79,11 +79,7 @@ abstract class JellyfinRepository(
 
     open suspend fun getPerson(personId: UUID): KanapPerson = TODO("Not yet implemented")
 
-    open suspend fun getPersonItems(
-        personIds: List<UUID>,
-        includeTypes: List<BaseItemKind>? = null,
-        recursive: Boolean = true,
-    ): List<KanapItem> = TODO("Not yet implemented")
+    open suspend fun getPersonItems(personId: UUID): List<KanapItem> = TODO("Not yet implemented")
 
     open suspend fun getFavoriteItems(): List<KanapItem> = TODO("Not yet implemented")
 

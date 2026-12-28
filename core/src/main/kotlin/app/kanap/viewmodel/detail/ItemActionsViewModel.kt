@@ -19,7 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 
-data class ItemChange(val played: Boolean? = null, val favorite: Boolean? = null)
+data class ItemChange(val played: Boolean? = null, val favorite: Boolean? = null) :
+    MovieAction, ShowAction, SeasonAction, EpisodeAction
 
 class ItemActionsViewModel(application: Application) : AndroidViewModel(application) {
     private val kanap = application.kanap
@@ -31,8 +32,7 @@ class ItemActionsViewModel(application: Application) : AndroidViewModel(applicat
     val messages = messageChannel.receiveAsFlow()
 
     fun setFavorite(item: KanapItem, favorite: Boolean) = launchWithMessage {
-        if (favorite) kanap.repository.markAsFavorite(item.id)
-        else kanap.repository.unmarkAsFavorite(item.id)
+        kanap.repository.change(item.id, ItemChange(favorite = favorite))
         change(item.id) { it.copy(favorite = favorite) }
         messageChannel.send(
             UiText.StringResource(
@@ -42,8 +42,7 @@ class ItemActionsViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun setPlayed(item: KanapItem, played: Boolean) = launchWithMessage {
-        if (played) kanap.repository.markAsPlayed(item.id)
-        else kanap.repository.markAsUnplayed(item.id)
+        kanap.repository.change(item.id, ItemChange(played = played))
         change(item.id) { it.copy(played = played) }
         messageChannel.send(
             UiText.StringResource(

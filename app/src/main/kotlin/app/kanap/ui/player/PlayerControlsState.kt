@@ -8,7 +8,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
-import app.kanap.playback.PlayerChapter
+import app.kanap.data.model.KanapChapter
 import app.kanap.playback.Trickplay
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -25,7 +25,7 @@ data class PlayerControlsState(
     val canForward: Boolean = false,
     val canNext: Boolean = false,
     val canPip: Boolean = false,
-    val chapters: List<PlayerChapter> = emptyList(),
+    val chapters: List<KanapChapter> = emptyList(),
     val showChapterMarkers: Boolean = true,
     val trickplay: Trickplay? = null,
     val episode: String? = null,

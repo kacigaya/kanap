@@ -12,6 +12,7 @@ import app.kanap.preview.dummyVideoMetadata
 import app.kanap.ui.components.openedItem
 import app.kanap.ui.components.runtimeText
 import app.kanap.ui.theme.KanapTheme
+import app.kanap.viewmodel.detail.ItemChange
 import app.kanap.viewmodel.detail.MovieAction
 import app.kanap.viewmodel.detail.MovieState
 import app.kanap.viewmodel.detail.MovieViewModel
@@ -32,13 +33,13 @@ fun MovieScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloaderState by downloaderViewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadMovie(movieId = movieId) }
+    LaunchedEffect(true) { viewModel.load(movieId) }
 
     DownloaderEffects(
         viewModel = downloaderViewModel,
         item = state.movie,
         navigateBack = navigateBack,
-        reload = { viewModel.loadMovie(movieId = movieId) },
+        reload = { viewModel.load(movieId) },
     )
 
     MovieScreenLayout(
@@ -49,9 +50,8 @@ fun MovieScreen(
                 is MovieAction.OnBackClick -> navigateBack()
                 is MovieAction.OnHomeClick -> navigateHome()
                 is MovieAction.NavigateToPerson -> navigateToPerson(action.personId)
-                else -> Unit
+                is ItemChange -> viewModel.change(action)
             }
-            viewModel.onAction(action)
         },
         onDownloaderAction = { action -> downloaderViewModel.onAction(action) },
     )
@@ -86,14 +86,7 @@ internal fun MovieScreenLayout(
             ItemButtonsBar(
                 item = movie,
                 downloaderState = downloaderState,
-                onPlayedChange = { played ->
-                    onAction(if (played) MovieAction.MarkAsPlayed else MovieAction.UnmarkAsPlayed)
-                },
-                onFavoriteChange = { favorite ->
-                    onAction(
-                        if (favorite) MovieAction.MarkAsFavorite else MovieAction.UnmarkAsFavorite,
-                    )
-                },
+                onChange = onAction,
                 onDownloaderAction = onDownloaderAction,
             )
         },

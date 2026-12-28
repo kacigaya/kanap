@@ -6,7 +6,6 @@ import app.kanap.data.model.KanapMovie
 import app.kanap.data.model.KanapPerson
 import app.kanap.data.model.KanapShow
 import java.util.UUID
-import org.jellyfin.sdk.model.api.BaseItemKind
 
 sealed interface PersonAction {
     data object NavigateBack : PersonAction
@@ -24,16 +23,9 @@ data class PersonState(
 
 class PersonViewModel(application: Application) :
     ItemViewModel<PersonState>(application, PersonState()) {
-    fun loadPerson(personId: UUID) = load(personId)
-
     override suspend fun fetch(itemId: UUID): PersonState {
         val person = repository.getPerson(itemId)
-        val items =
-            repository.getPersonItems(
-                personIds = listOf(itemId),
-                includeTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
-                recursive = true,
-            )
+        val items = repository.getPersonItems(itemId)
         return PersonState(
             person = person,
             starredInMovies = items.filterIsInstance<KanapMovie>(),

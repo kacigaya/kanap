@@ -35,11 +35,11 @@ import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapItem
-import app.kanap.data.model.KanapMovie
 import app.kanap.data.model.KanapSeason
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyMovie
 import app.kanap.preview.dummyShow
+import app.kanap.util.artwork
 import app.kit.theme.Space
 import coil3.compose.AsyncImage
 
@@ -195,22 +195,12 @@ private fun EpisodeCardPreview() {
     KanapTheme { EpisodeCard(episode = dummyEpisode, onClick = {}) }
 }
 
-enum class Direction {
-    HORIZONTAL,
-    VERTICAL,
-}
+typealias Direction = app.kanap.util.Direction
 
 @Composable
 fun ItemPoster(item: KanapItem, direction: Direction, modifier: Modifier = Modifier) {
-    val imageUri =
-        when {
-            direction == Direction.HORIZONTAL && item is KanapMovie -> item.images.backdrop
-            direction == Direction.VERTICAL && item is KanapEpisode -> item.images.showPrimary
-            else -> item.images.primary
-        }
-
     AsyncImage(
-        model = imageUri,
+        model = item.artwork(direction),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier =
