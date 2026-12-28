@@ -33,7 +33,7 @@ Kanap: a third-party native Android client for Jellyfin (phone and TV apps), wit
 
 CI (`.github/workflows/ci.yml`) runs all of them. One Gradle call with `--parallel` does the same locally.
 
-To record the screenshots again after an intended visual change, run `./gradlew :app:testDebugUnitTest --tests 'app.kanap.ui.ScreenshotTest' -Proborazzi.test.record=true`. Never record them to hide an unexplained failure.
+To record the screenshots again after an intended visual change, run `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest' -Proborazzi.test.record=true`. Never record them to hide an unexplained failure.
 
 To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow run ci.yml --ref <branch> -f record=true` and copy the images from the `screenshots` artifact. On a pull request, a failed run uploads each new image in the `reports` artifact as `<name>_actual.png`.
 

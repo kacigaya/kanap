@@ -1,4 +1,4 @@
-package app.kanap.ui
+package app.kanap.ui.settings
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
@@ -10,9 +10,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import app.kanap.KanapApp
 import app.kanap.R
-import app.kanap.ui.settings.LicenseTextPage
-import app.kanap.ui.settings.LicensesPage
-import app.kanap.ui.settings.byLicense
+import app.kanap.ui.LicenseRoute
 import app.kanap.ui.theme.KanapTheme
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.util.withJson

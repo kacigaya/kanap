@@ -29,7 +29,7 @@ Run the same checks as CI:
 To record new screenshots after an intended visual change:
 
 ```sh
-./gradlew :app:testDebugUnitTest --tests 'app.kanap.ui.ScreenshotTest' -Proborazzi.test.record=true
+./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest' -Proborazzi.test.record=true
 ```
 
 Then run the normal checks again. Never record screenshots to hide an unexplained failure.
