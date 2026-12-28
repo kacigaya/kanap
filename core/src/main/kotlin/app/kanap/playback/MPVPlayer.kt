@@ -713,9 +713,7 @@ class MPVPlayer(
     override fun getMaxSeekToPreviousPosition(): Long = C.DEFAULT_MAX_SEEK_TO_PREVIOUS_POSITION_MS
 
     override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {
-        if (getPlaybackParameters().speed != playbackParameters.speed) {
-            mpv.setPropertyDouble("speed", playbackParameters.speed.toDouble())
-        }
+        mpv.setPropertyDouble("speed", playbackParameters.speed.toDouble())
     }
 
     override fun getPlaybackParameters(): PlaybackParameters = playbackParameters
