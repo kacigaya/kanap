@@ -5,7 +5,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
@@ -243,7 +242,8 @@ private fun NavTabs(
                     )
                 val container by
                     animateColorAsState(
-                        targetValue = if (selected) scheme.primaryContainer else Color.Transparent,
+                        targetValue =
+                            scheme.primaryContainer.copy(alpha = if (selected) 1f else 0f),
                         animationSpec = motion.fastEffectsSpec(),
                         label = "tab container",
                     )
@@ -265,8 +265,7 @@ private fun NavTabs(
                                 onClick = { onSelect(item) },
                             )
                             .semantics { contentDescription = description }
-                            .padding(horizontal = padding.coerceAtLeast(0.dp))
-                            .animateContentSize(motion.fastSpatialSpec()),
+                            .padding(horizontal = padding.coerceAtLeast(0.dp)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(

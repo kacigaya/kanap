@@ -35,7 +35,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,7 +100,8 @@ fun ItemCard(
     val onLift: () -> Unit = {
         val coordinates = poster[0]
         if (coordinates != null && coordinates.isAttached) {
-            lift?.lifted = Lifted(item, direction, token, coordinates.boundsInWindow())
+            val bounds = coordinates.boundsInWindow(clipBounds = false)
+            lift?.lifted = Lifted(item, direction, token, bounds)
         }
     }
     Column(
@@ -122,7 +123,7 @@ fun ItemCard(
     ) {
         Box(
             modifier =
-                Modifier.onGloballyPositioned { poster[0] = it }
+                Modifier.onPlaced { poster[0] = it }
                     .graphicsLayer { alpha = if (lift?.lifted?.token == token) 0f else 1f },
         ) {
             ItemPoster(

@@ -120,7 +120,7 @@ class JellyfinRepositoryImpl(
         sortOrder: SortOrder,
     ): Flow<PagingData<KanapItem>> =
         Pager(
-                config = PagingConfig(pageSize = 10, enablePlaceholders = false),
+                config = PagingConfig(pageSize = 30, enablePlaceholders = false),
                 pagingSourceFactory = {
                     ItemsPagingSource(this, parentId, includeTypes, recursive, sortBy, sortOrder)
                 },

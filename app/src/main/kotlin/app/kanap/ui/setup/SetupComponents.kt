@@ -48,9 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -245,19 +243,11 @@ fun ServerItem(
     onClick: () -> Unit = {},
     onLongClick: () -> Unit = {},
 ) {
-    val haptics = LocalHapticFeedback.current
-
     OutlinedCard(
         modifier =
             modifier
                 .clip(CardDefaults.outlinedShape)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onLongClick()
-                    },
-                ),
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Row(modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
             Icon(
@@ -295,7 +285,6 @@ fun UserItem(
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
-    val haptics = LocalHapticFeedback.current
     val shape =
         when (index % 3) {
             0 -> MaterialShapes.Cookie9Sided
@@ -311,16 +300,7 @@ fun UserItem(
         modifier =
             modifier
                 .clip(MaterialTheme.shapes.large)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick =
-                        onLongClick?.let {
-                            {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                it()
-                            }
-                        },
-                ),
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Text(
             text = name.take(1).uppercase(),

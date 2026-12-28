@@ -28,6 +28,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,6 +130,10 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     val contentPaddingTop = safePadding.top + 88.dp
 
     val listState = rememberLazyListState()
+    SideEffect {
+        val scrolled = listState.firstVisibleItemIndex + listState.firstVisibleItemScrollOffset
+        if (scrolled == 0) listState.requestScrollToItem(0)
+    }
     RevealErrorBanner(
         hasError = state.error != null,
         firstVisibleItem = { listState.firstVisibleItemIndex },

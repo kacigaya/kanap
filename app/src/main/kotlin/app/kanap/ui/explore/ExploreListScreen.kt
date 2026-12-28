@@ -119,7 +119,7 @@ fun ExploreListScreen(
         topBar = { PageTopBar(title = stringResource(list.title), onBack = navigateBack) },
     ) { innerPadding ->
         RefreshBox(
-            refreshing = state.isLoading,
+            refreshing = state.isLoading || state.isSearching,
             onRefresh = { viewModel.onAction(ExploreAction.OnRefresh) },
             modifier = Modifier.padding(innerPadding).fillMaxSize(),
         ) {
