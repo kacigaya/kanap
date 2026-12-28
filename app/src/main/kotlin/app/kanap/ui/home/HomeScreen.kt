@@ -141,6 +141,10 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     )
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(state.isLoading) { if (!state.isLoading) pulled = false }
+    val refresh = {
+        pulled = true
+        onAction(HomeAction.OnRetryClick)
+    }
     val showServerSelectionSheetState =
         rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -149,13 +153,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     var showServerSelectionBottomSheet by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
-        RefreshBox(
-            refreshing = pulled && state.isLoading,
-            onRefresh = {
-                pulled = true
-                onAction(HomeAction.OnRetryClick)
-            },
-        ) {
+        RefreshBox(refreshing = pulled && state.isLoading, onRefresh = refresh) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().semantics { traversalIndex = 1f },
                 state = listState,
@@ -166,7 +164,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                     item(key = "error") {
                         ErrorBanner(
                             text = error.localizedMessage,
-                            onRetryClick = { onAction(HomeAction.OnRetryClick) },
+                            onRetryClick = refresh,
                             modifier = Modifier.padding(itemsPadding).animateItem(),
                         )
                     }
@@ -214,7 +212,8 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     }
 
     HomeHeader(
-        isLoading = state.isLoading && !pulled,
+        isLoading =
+            !pulled && state.copy(error = null) == HomeState(state.server, isLoading = true),
         onServerClick = { showServerSelectionBottomSheet = true },
         onUserClick = { onAction(HomeAction.OnSettingsClick) },
         modifier = Modifier.padding(start = paddingStart, top = paddingTop, end = paddingEnd),
@@ -224,7 +223,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
         ServerSelectionBottomSheet(
             currentServerId = state.server?.id ?: "",
             onUpdate = {
-                onAction(HomeAction.OnRetryClick)
+                refresh()
                 scope
                     .launch { showServerSelectionSheetState.hide() }
                     .invokeOnCompletion {

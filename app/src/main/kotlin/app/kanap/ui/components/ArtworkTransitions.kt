@@ -1,7 +1,10 @@
 package app.kanap.ui.components
 
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -13,6 +16,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import app.kanap.data.model.KanapItem
 import java.util.UUID
@@ -48,20 +52,16 @@ internal fun Modifier.artworkTarget(itemId: UUID, direction: Direction, shape: S
 
 @Composable
 private fun Modifier.sharedArtwork(key: String, shape: Shape): Modifier {
-    val transitions = LocalArtworkTransitions.current ?: return this
-    if (transitions.backGesture) return this
-    val content = LocalNavAnimatedContentScope.current
+    val transitions = LocalArtworkTransitions.current?.takeUnless { it.backGesture } ?: return this
+    val page = LocalNavAnimatedContentScope.current
     return with(transitions.scope) {
-        this@sharedArtwork.sharedElement(
+        this@sharedArtwork.sharedBounds(
             sharedContentState = rememberSharedContentState(key),
-            animatedVisibilityScope = content,
-            boundsTransform = { _, _ ->
-                spring(
-                    dampingRatio = 0.85f,
-                    stiffness = 380f,
-                    visibilityThreshold = Rect(1f, 1f, 1f, 1f),
-                )
-            },
+            animatedVisibilityScope = page,
+            exit = fadeOut(tween(200, delayMillis = 200)),
+            boundsTransform = { _, _ -> spring(0.85f, 380f, Rect(1f, 1f, 1f, 1f)) },
+            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop),
+            renderInOverlayDuringTransition = page.transition.targetState != EnterExitState.Visible,
             clipInOverlayDuringTransition = OverlayClip(shape),
         )
     }
