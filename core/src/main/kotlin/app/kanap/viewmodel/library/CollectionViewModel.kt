@@ -44,40 +44,7 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
             try {
                 val items = repository.getItems(parentId = parentId, sortBy = SortBy.RELEASE_DATE)
 
-                val sections = mutableListOf<CollectionSection>()
-
-                withContext(Dispatchers.Default) {
-                    CollectionSection(
-                            Constants.FAVORITE_TYPE_MOVIES,
-                            UiText.StringResource(R.string.movies_label),
-                            items.filterIsInstance<KanapMovie>(),
-                        )
-                        .let {
-                            if (it.items.isNotEmpty()) {
-                                sections.add(it)
-                            }
-                        }
-                    CollectionSection(
-                            Constants.FAVORITE_TYPE_SHOWS,
-                            UiText.StringResource(R.string.shows_label),
-                            items.filterIsInstance<KanapShow>(),
-                        )
-                        .let {
-                            if (it.items.isNotEmpty()) {
-                                sections.add(it)
-                            }
-                        }
-                    CollectionSection(
-                            Constants.FAVORITE_TYPE_EPISODES,
-                            UiText.StringResource(R.string.episodes_label),
-                            items.filterIsInstance<KanapEpisode>(),
-                        )
-                        .let {
-                            if (it.items.isNotEmpty()) {
-                                sections.add(it)
-                            }
-                        }
-                }
+                val sections = withContext(Dispatchers.Default) { items.toSections() }
 
                 _state.emit(_state.value.copy(isLoading = false, sections = sections))
             } catch (e: Exception) {
@@ -86,3 +53,23 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 }
+
+internal fun List<KanapItem>.toSections() =
+    listOf(
+            CollectionSection(
+                Constants.FAVORITE_TYPE_MOVIES,
+                UiText.StringResource(R.string.movies_label),
+                filterIsInstance<KanapMovie>(),
+            ),
+            CollectionSection(
+                Constants.FAVORITE_TYPE_SHOWS,
+                UiText.StringResource(R.string.shows_label),
+                filterIsInstance<KanapShow>(),
+            ),
+            CollectionSection(
+                Constants.FAVORITE_TYPE_EPISODES,
+                UiText.StringResource(R.string.episodes_label),
+                filterIsInstance<KanapEpisode>(),
+            ),
+        )
+        .filter { it.items.isNotEmpty() }

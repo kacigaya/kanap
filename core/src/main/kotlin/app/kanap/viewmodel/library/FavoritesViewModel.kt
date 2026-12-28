@@ -3,14 +3,7 @@ package app.kanap.viewmodel.library
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.kanap.core.R
-import app.kanap.data.model.CollectionSection
-import app.kanap.data.model.KanapEpisode
-import app.kanap.data.model.KanapMovie
-import app.kanap.data.model.KanapShow
-import app.kanap.data.model.UiText
 import app.kanap.kanap
-import app.kanap.util.Constants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,40 +22,7 @@ class FavoritesViewModel(application: Application) : AndroidViewModel(applicatio
             try {
                 val items = repository.getFavoriteItems()
 
-                val sections = mutableListOf<CollectionSection>()
-
-                withContext(Dispatchers.Default) {
-                    CollectionSection(
-                            Constants.FAVORITE_TYPE_MOVIES,
-                            UiText.StringResource(R.string.movies_label),
-                            items.filterIsInstance<KanapMovie>(),
-                        )
-                        .let {
-                            if (it.items.isNotEmpty()) {
-                                sections.add(it)
-                            }
-                        }
-                    CollectionSection(
-                            Constants.FAVORITE_TYPE_SHOWS,
-                            UiText.StringResource(R.string.shows_label),
-                            items.filterIsInstance<KanapShow>(),
-                        )
-                        .let {
-                            if (it.items.isNotEmpty()) {
-                                sections.add(it)
-                            }
-                        }
-                    CollectionSection(
-                            Constants.FAVORITE_TYPE_EPISODES,
-                            UiText.StringResource(R.string.episodes_label),
-                            items.filterIsInstance<KanapEpisode>(),
-                        )
-                        .let {
-                            if (it.items.isNotEmpty()) {
-                                sections.add(it)
-                            }
-                        }
-                }
+                val sections = withContext(Dispatchers.Default) { items.toSections() }
 
                 _state.emit(_state.value.copy(isLoading = false, sections = sections))
             } catch (e: Exception) {
