@@ -168,16 +168,19 @@ internal fun PlayerControls(
                 return@BoxWithConstraints
             }
             PlayerScrim(pane, progress)
-            val cutoutRight =
-                WindowInsets.displayCutout
-                    .asPaddingValues()
-                    .calculateRightPadding(LocalLayoutDirection.current)
-            val cutoutTop = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
-            val belowPicture = (maxHeight - cutoutTop) / 2 - SeekBarSpace - TimeRowHeight / 2
+            val cutout = WindowInsets.displayCutout.asPaddingValues()
+            val direction = LocalLayoutDirection.current
+            val cutoutRight = cutout.calculateRightPadding(direction)
+            val paneLeft = (PaneMargin - cutout.calculateLeftPadding(direction)).coerceAtLeast(0.dp)
+            val belowPicture =
+                (maxHeight - cutout.calculateTopPadding()) / 2 - SeekBarSpace - TimeRowHeight / 2
             Box(
                 modifier =
                     Modifier.fillMaxSize()
-                        .absolutePadding(right = lerp(cutoutRight, pane?.end ?: 0.dp, progress))
+                        .absolutePadding(
+                            left = paneLeft * progress,
+                            right = lerp(cutoutRight, pane?.end ?: 0.dp, progress),
+                        )
                         .windowInsetsPadding(
                             WindowInsets.displayCutout.only(
                                 WindowInsetsSides.Left + WindowInsetsSides.Top,
