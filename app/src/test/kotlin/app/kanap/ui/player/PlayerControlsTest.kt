@@ -2,6 +2,7 @@ package app.kanap.ui.player
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toRect
 import org.junit.Assert.assertEquals
@@ -27,6 +28,15 @@ class PlayerControlsTest {
 
         assertEquals(picture.toRect(), pane.pictureAt(0f))
         assertEquals(Rect(110f, 10f, 430f, 190f), pane.pictureAt(1f))
+    }
+
+    @Test
+    fun mpvPictureLeavesOutTheBarsThatMpvDraws() {
+        val view = IntRect(0, 0, 2400, 1080)
+
+        assertEquals(IntRect(240, 0, 2160, 1080), view.fit(IntSize(1920, 1080)))
+        assertEquals(IntRect(0, 40, 2400, 1040), view.fit(IntSize(1200, 500)))
+        assertEquals(view, view.fit(IntSize.Zero))
     }
 
     @Test

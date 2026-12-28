@@ -163,6 +163,11 @@ internal fun PlayerSeekBar(
                 image = state.trickplay?.imageAt(position),
             )
         } else {
+            val fitTime =
+                TextAutoSize.StepBased(
+                    minFontSize = 8.sp,
+                    maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                )
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = TimeRowHeight),
                 horizontalArrangement = Arrangement.spacedBy(Space.S16),
@@ -179,13 +184,7 @@ internal fun PlayerSeekBar(
                             }
                         },
                     modifier = Modifier.weight(1f),
-                    autoSize =
-                        if (showTools) null
-                        else
-                            TextAutoSize.StepBased(
-                                minFontSize = 8.sp,
-                                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
-                            ),
+                    autoSize = if (showTools) null else fitTime,
                     maxLines = 1,
                     overflow = if (showTools) TextOverflow.Ellipsis else TextOverflow.Clip,
                     style = MaterialTheme.typography.labelLarge,
@@ -197,11 +196,7 @@ internal fun PlayerSeekBar(
                     Text(
                         text = total,
                         modifier = Modifier.weight(1f),
-                        autoSize =
-                            TextAutoSize.StepBased(
-                                minFontSize = 8.sp,
-                                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
-                            ),
+                        autoSize = fitTime,
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         style = MaterialTheme.typography.labelLarge,

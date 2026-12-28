@@ -188,6 +188,8 @@ class MPVPlayer(
                 Property("time-pos", MpvFormat.MPV_FORMAT_INT64),
                 Property("duration", MpvFormat.MPV_FORMAT_INT64),
                 Property("demuxer-cache-time", MpvFormat.MPV_FORMAT_INT64),
+                Property("dwidth", MpvFormat.MPV_FORMAT_INT64),
+                Property("dheight", MpvFormat.MPV_FORMAT_INT64),
                 Property("speed", MpvFormat.MPV_FORMAT_DOUBLE),
                 Property("playlist-count", MpvFormat.MPV_FORMAT_INT64),
                 Property("playlist-current-pos", MpvFormat.MPV_FORMAT_INT64),
@@ -291,6 +293,7 @@ class MPVPlayer(
     private var released: Boolean = false
     private var currentSurfaceView: SurfaceView? = null
     private var currentSurfaceSize: Size = Size.UNKNOWN
+    private var currentVideoSize: VideoSize = VideoSize.UNKNOWN
     private var isSeekable: Boolean = false
     private var currentMediaItemIndex: Int = 0
     private var currentPositionMs: Long? = null
@@ -349,6 +352,8 @@ class MPVPlayer(
                 "time-pos" -> currentPositionMs = value * C.MILLIS_PER_SECOND
                 "duration" -> currentDurationMs = value * C.MILLIS_PER_SECOND
                 "demuxer-cache-time" -> currentCacheDurationMs = value * C.MILLIS_PER_SECOND
+                "dwidth" -> currentVideoSize = VideoSize(value.toInt(), currentVideoSize.height)
+                "dheight" -> currentVideoSize = VideoSize(currentVideoSize.width, value.toInt())
                 "playlist-count" -> {
                     listeners.sendEvent(EVENT_TIMELINE_CHANGED) { listener ->
                         listener.onTimelineChanged(
@@ -830,12 +835,7 @@ class MPVPlayer(
     override fun clearVideoTextureView(textureView: TextureView?): Unit =
         TODO("Not yet implemented")
 
-    override fun getVideoSize(): VideoSize {
-        val width = mpv.getPropertyInt("width")
-        val height = mpv.getPropertyInt("height")
-        if (width == null || height == null) return VideoSize.UNKNOWN
-        return VideoSize(width, height)
-    }
+    override fun getVideoSize(): VideoSize = currentVideoSize
 
     override fun getSurfaceSize(): Size {
         // Cached from surfaceChanged: the values are its arguments, and a read from mpv could

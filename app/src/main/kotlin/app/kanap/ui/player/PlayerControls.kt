@@ -60,6 +60,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.times
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -73,11 +75,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toIntRect
 import androidx.compose.ui.unit.toRect
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import app.kanap.core.R as CoreR
 import app.kanap.playback.PlayerItem
@@ -109,6 +115,14 @@ internal class PlayerPane(area: Rect, val picture: IntRect, val end: Dp) {
             frame.topLeft * scaleAt(progress) + offsetAt(progress),
             frame.size * scaleAt(progress),
         )
+}
+
+internal fun IntRect.fit(video: IntSize): IntRect {
+    if (video.width == 0 || video.height == 0) return this
+    val source = video.toSize()
+    val scale = ContentScale.Fit.computeScaleFactor(source, size.toSize())
+    val fitted = (source * scale).roundToIntSize()
+    return IntRect(topLeft + Alignment.Center.align(fitted, size, LayoutDirection.Ltr), fitted)
 }
 
 @Composable

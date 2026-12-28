@@ -45,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -65,6 +66,7 @@ import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapSeason
 import app.kanap.data.model.KanapShow
 import app.kanap.databinding.ActivityPlayerBinding
+import app.kanap.playback.MPVPlayer
 import app.kanap.ui.player.NextEpisodeCard
 import app.kanap.ui.player.PaneControlsHeight
 import app.kanap.ui.player.PlayerControls
@@ -83,6 +85,7 @@ import app.kanap.ui.player.PlayerPanelContent
 import app.kanap.ui.player.PlayerPanelHost
 import app.kanap.ui.player.SkipButton
 import app.kanap.ui.player.episodeCode
+import app.kanap.ui.player.fit
 import app.kanap.ui.player.onControlsAction
 import app.kanap.ui.player.rememberPlayerControlsState
 import app.kanap.ui.player.rememberPlayerOptionsState
@@ -293,7 +296,7 @@ class PlayerActivity : AppCompatActivity() {
 
     @Composable
     private fun Controls() = PlayerTheme {
-        val pane = rememberPlayerPane(pictureBounds)
+        val pane = rememberPlayerPane(visiblePicture())
         val isPaneOpen = overlayState.panel != null && pane != null
         val progress by
             animateFloatAsState(
@@ -442,6 +445,13 @@ class PlayerActivity : AppCompatActivity() {
 
     private val contentFrame: View?
         get() = binding.playerView.findViewById(Media3R.id.exo_content_frame)
+
+    private fun visiblePicture(): IntRect? {
+        val player = viewModel.player
+        val isZoomed = playerGestureHelper?.isZoomEnabled == true
+        if (player !is MPVPlayer || isZoomed) return pictureBounds
+        return pictureBounds?.fit(player.videoSize.run { IntSize(width, height) })
+    }
 
     private fun movePicture(scale: Float, offset: Offset) {
         pictureScale = scale
