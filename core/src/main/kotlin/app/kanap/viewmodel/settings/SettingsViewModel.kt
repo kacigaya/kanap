@@ -13,12 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-sealed interface SettingsAction {
-    data object OnBackClick : SettingsAction
-
-    data class OnUpdate(val preference: PreferenceItem) : SettingsAction
-}
-
 sealed interface SettingsEvent {
     data object NavigateToUsers : SettingsEvent
 
@@ -104,20 +98,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun PreferenceItem.save() {
-        when (this) {
-            is PreferenceSwitch -> appPreferences.setValue(backendPreference, value)
-            is PreferenceSelect -> appPreferences.setValue(backendPreference, value)
-            is PreferenceMultiSelect -> appPreferences.setValue(backendPreference, value)
-            is PreferenceIntInput -> appPreferences.setValue(backendPreference, value)
-            is PreferenceLongInput -> appPreferences.setValue(backendPreference, value)
-        }
-    }
-
-    fun onAction(action: SettingsAction) {
-        when (action) {
-            is SettingsAction.OnUpdate -> action.preference.save()
-            else -> Unit
+    fun save(item: PreferenceItem) {
+        when (item) {
+            is PreferenceSwitch -> appPreferences.setValue(item.backendPreference, item.value)
+            is PreferenceSelect -> appPreferences.setValue(item.backendPreference, item.value)
+            is PreferenceMultiSelect -> appPreferences.setValue(item.backendPreference, item.value)
+            is PreferenceIntInput -> appPreferences.setValue(item.backendPreference, item.value)
+            is PreferenceLongInput -> appPreferences.setValue(item.backendPreference, item.value)
         }
     }
 }

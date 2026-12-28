@@ -108,8 +108,8 @@ private fun HomeScreenLayout(state: HomeState, onItemClick: (KanapItem) -> Unit)
         listOfNotNull(state.resumeSection, state.nextUpSection).forEach { section ->
             item(key = section.id) {
                 HomeRow(
-                    title = section.homeSection.name.asString(),
-                    items = section.homeSection.items,
+                    title = section.name.asString(),
+                    items = section.items,
                     direction = Direction.HORIZONTAL,
                     itemsPadding = itemsPadding,
                     onItemClick = onItemClick,
@@ -119,8 +119,8 @@ private fun HomeScreenLayout(state: HomeState, onItemClick: (KanapItem) -> Unit)
         }
         items(state.views, key = { it.id }) { view ->
             HomeRow(
-                title = stringResource(id = CoreR.string.latest_library, view.view.name),
-                items = view.view.items,
+                title = stringResource(id = CoreR.string.latest_library, view.name),
+                items = view.items,
                 direction = Direction.VERTICAL,
                 itemsPadding = itemsPadding,
                 onItemClick = onItemClick,

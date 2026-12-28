@@ -19,7 +19,6 @@ import app.kanap.data.jellyfin.SetupRepository
 import app.kanap.data.seerr.SeerrClient
 import app.kanap.data.seerr.SeerrRepository
 import app.kanap.download.Downloader
-import app.kanap.download.DownloaderImpl
 import app.kanap.util.ReleaseTree
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -60,7 +59,7 @@ open class KanapApp : Application(), Configuration.Provider, SingletonImageLoade
     val setup: SetupRepository by lazy { SetupRepository(api, database, preferences) }
     val seerr by lazy { SeerrRepository(SeerrClient(seerrHttpClient()), api, preferences) }
     val downloader: Downloader by lazy {
-        DownloaderImpl(this, database, repository, preferences, WorkManager.getInstance(this))
+        Downloader(this, database, repository, preferences, WorkManager.getInstance(this))
     }
 
     private val onlineRepository by lazy {
@@ -101,8 +100,8 @@ open class KanapApp : Application(), Configuration.Provider, SingletonImageLoade
 
     private fun createApi(): JellyfinApi {
         val api =
-            JellyfinApi.getInstance(
-                context = this,
+            JellyfinApi(
+                androidContext = this,
                 requestTimeout = preferences.getValue(preferences.requestTimeout),
                 connectTimeout = preferences.getValue(preferences.connectTimeout),
                 socketTimeout = preferences.getValue(preferences.socketTimeout),

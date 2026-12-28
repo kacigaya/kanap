@@ -18,16 +18,15 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import app.kanap.core.R
 import app.kanap.data.Constants
+import app.kanap.data.model.KanapChapter
 import app.kanap.data.model.KanapSegment
 import app.kanap.data.model.KanapSegmentType
 import app.kanap.kanap
 import app.kanap.playback.MPVPlayer
-import app.kanap.playback.PlayerChapter
 import app.kanap.playback.PlayerItem
 import app.kanap.playback.PlaylistManager
 import app.kanap.playback.Trickplay
 import java.util.UUID
-import kotlin.math.ceil
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -62,7 +61,6 @@ class PlayerViewModel(
         val currentSegment: KanapSegment? = null,
         val currentSkipButtonStringRes: Int = R.string.player_controls_skip_intro,
         val currentTrickplay: Trickplay? = null,
-        val currentChapters: List<PlayerChapter> = emptyList(),
         val fileLoaded: Boolean = false,
         val currentItem: PlayerItem? = null,
         val nextItem: PlayerItem? = null,
@@ -322,7 +320,6 @@ class PlayerViewModel(
                             it.copy(
                                 currentItemTitle = itemTitle,
                                 currentSegment = null,
-                                currentChapters = item.chapters,
                                 fileLoaded = false,
                                 currentItem = item,
                                 nextItem = null,
@@ -440,16 +437,9 @@ class PlayerViewModel(
         Timber.d("Trickplay Resolution: ${trickplayInfo.width}")
 
         withContext(Dispatchers.Default) {
-            val maxIndex =
-                ceil(
-                        trickplayInfo.thumbnailCount
-                            .toDouble()
-                            .div(trickplayInfo.tileWidth * trickplayInfo.tileHeight),
-                    )
-                    .toInt()
             val bitmaps = mutableListOf<Bitmap>()
 
-            for (i in 0..maxIndex) {
+            for (i in trickplayInfo.tileIndices) {
                 repository.getTrickplayData(item.itemId, trickplayInfo.width, i)?.let { byteArray ->
                     val fullBitmap = BitmapFactory.decodeByteArray(byteArray, 0, byteArray.size)
                     for (offsetY in
@@ -509,18 +499,18 @@ class PlayerViewModel(
         }
 
     private val chapters
-        get() = uiState.value.currentChapters
+        get() = uiState.value.currentItem?.chapters.orEmpty()
 
     private fun getCurrentChapterIndex(): Int? =
         chapters.indexOfLast { it.startPosition < player.currentPosition }.takeIf { it >= 0 }
 
     fun isLastChapter(): Boolean = getCurrentChapterIndex() == chapters.size - 1
 
-    private fun seekToChapter(chapterIndex: Int): PlayerChapter? =
+    private fun seekToChapter(chapterIndex: Int): KanapChapter? =
         chapters.getOrNull(chapterIndex)?.also { player.seekTo(it.startPosition) }
 
     /** Seeks to the next chapter and returns it. */
-    fun seekToNextChapter(): PlayerChapter? {
+    fun seekToNextChapter(): KanapChapter? {
         val currentChapterIndex = getCurrentChapterIndex() ?: return null
         return seekToChapter(minOf(chapters.size - 1, currentChapterIndex + 1))
     }
@@ -529,7 +519,7 @@ class PlayerViewModel(
      * Seeks to the previous chapter and returns it. Seeks to the start of the current chapter if
      * the player position is more than 5 seconds past it.
      */
-    fun seekToPreviousChapter(): PlayerChapter? {
+    fun seekToPreviousChapter(): KanapChapter? {
         val currentChapterIndex = getCurrentChapterIndex() ?: return null
         if (player.currentPosition > chapters[currentChapterIndex].startPosition + 5000L) {
             return seekToChapter(currentChapterIndex)

@@ -6,8 +6,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import app.kanap.core.R as CoreR
-import app.kanap.data.model.HomeItem
 import app.kanap.data.model.HomeSection
+import app.kanap.data.model.HomeSuggestions
 import app.kanap.data.model.UiText
 import app.kanap.fixtures.ScreenshotTestBase
 import app.kanap.fixtures.startedEpisode
@@ -75,14 +75,12 @@ class HomeScreenshotTest : ScreenshotTestBase("home") {
             state =
                 HomeState(
                     server = dummyServer,
-                    suggestionsSection = HomeItem.Suggestions(dummyMovie.id, suggestions),
+                    suggestionsSection = HomeSuggestions(dummyMovie.id, suggestions),
                     resumeSection =
-                        HomeItem.Section(
-                            HomeSection(
-                                dummyShow.id,
-                                UiText.StringResource(CoreR.string.continue_watching),
-                                listOf(startedMovie, startedEpisode),
-                            ),
+                        HomeSection(
+                            dummyShow.id,
+                            UiText.StringResource(CoreR.string.continue_watching),
+                            listOf(startedMovie, startedEpisode),
                         ),
                     views = listOf(dummyHomeView),
                     error = error,

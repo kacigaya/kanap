@@ -7,12 +7,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-sealed interface SettingsFileEditAction {
-    data object OnBackClick : SettingsFileEditAction
-
-    data class OnSave(val text: String) : SettingsFileEditAction
-}
-
 data class SettingsFileEditState(val initialText: String = "")
 
 class SettingsFileEditViewModel(private val application: Application) :
@@ -30,15 +24,10 @@ class SettingsFileEditViewModel(private val application: Application) :
         _state.update { it.copy(initialText = text) }
     }
 
-    fun onAction(action: SettingsFileEditAction) {
-        when (action) {
-            is SettingsFileEditAction.OnSave -> {
-                val file = File(application.filesDir, filePath)
-                file.parentFile?.mkdirs()
-                file.writeText(action.text)
-                _state.update { it.copy(initialText = action.text) }
-            }
-            else -> Unit
-        }
+    fun save(text: String) {
+        val file = File(application.filesDir, filePath)
+        file.parentFile?.mkdirs()
+        file.writeText(text)
+        _state.update { it.copy(initialText = text) }
     }
 }

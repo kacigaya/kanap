@@ -26,15 +26,17 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _state = MutableStateFlow(CollectionState())
     val state = _state.asStateFlow()
 
-    fun loadItems(parentId: UUID) {
+    fun loadItems(parentId: UUID?) {
         launchCatching {
-            val items = repository.getItems(parentId = parentId, sortBy = SortBy.RELEASE_DATE)
+            val items =
+                if (parentId == null) repository.getFavoriteItems()
+                else repository.getItems(parentId = parentId, sortBy = SortBy.RELEASE_DATE)
             _state.emit(CollectionState(items.toSections()))
         }
     }
 }
 
-internal suspend fun List<KanapItem>.toSections() =
+private suspend fun List<KanapItem>.toSections() =
     withContext(Dispatchers.Default) {
         listOf(
                 section<KanapMovie>(Constants.FAVORITE_TYPE_MOVIES, R.string.movies_label),

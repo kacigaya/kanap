@@ -47,25 +47,4 @@ class JellyfinApi(
     var userId: UUID? = null
 
     val systemApi = api.systemApi
-
-    companion object {
-        @Volatile private var INSTANCE: JellyfinApi? = null
-
-        fun getInstance(
-            context: Context,
-            requestTimeout: Long = Constants.NETWORK_DEFAULT_REQUEST_TIMEOUT,
-            connectTimeout: Long = Constants.NETWORK_DEFAULT_CONNECT_TIMEOUT,
-            socketTimeout: Long = Constants.NETWORK_DEFAULT_SOCKET_TIMEOUT,
-        ): JellyfinApi =
-            synchronized(this) {
-                INSTANCE
-                    ?: JellyfinApi(
-                            androidContext = context.applicationContext,
-                            requestTimeout = requestTimeout,
-                            connectTimeout = connectTimeout,
-                            socketTimeout = socketTimeout,
-                        )
-                        .also { INSTANCE = it }
-            }
-    }
 }

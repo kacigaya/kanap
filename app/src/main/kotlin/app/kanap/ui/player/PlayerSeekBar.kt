@@ -58,7 +58,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
-import app.kanap.playback.PlayerChapter
+import app.kanap.data.model.KanapChapter
 import app.kanap.playback.Trickplay
 import app.kanap.ui.navigation.barColor
 import app.kanap.ui.navigation.barEdge
@@ -358,11 +358,11 @@ internal fun Trickplay.imageAt(position: Long): Bitmap? =
     images.getOrNull((position / interval).toInt())
 
 @Composable
-internal fun chapterTitle(chapters: List<PlayerChapter>, index: Int): String =
+internal fun chapterTitle(chapters: List<KanapChapter>, index: Int): String =
     chapters[index].name?.ifBlank { null } ?: stringResource(CoreR.string.player_chapter, index + 1)
 
 @Composable
-private fun chapterName(chapters: List<PlayerChapter>, position: Long): String? {
+private fun chapterName(chapters: List<KanapChapter>, position: Long): String? {
     val index = chapters.indexOfLast { it.startPosition <= position }
     return if (index < 0) null else chapterTitle(chapters, index)
 }

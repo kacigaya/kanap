@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import app.kanap.core.R as CoreR
 import app.kanap.data.Preference
+import app.kanap.data.model.KanapChapter
 import app.kanap.data.model.KanapItem
 import app.kanap.data.model.SortBy
 import app.kanap.data.model.SortOrder
@@ -38,7 +39,6 @@ import app.kanap.data.seerr.SeerrMediaType
 import app.kanap.data.seerr.SeerrRequest
 import app.kanap.data.seerr.SeerrSession
 import app.kanap.data.seerr.SeerrStatus
-import app.kanap.playback.PlayerChapter
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyHomeSection
 import app.kanap.preview.dummyHomeSuggestions
@@ -75,7 +75,6 @@ import app.kanap.viewmodel.SearchState
 import app.kanap.viewmodel.downloads.DownloadsAction
 import app.kanap.viewmodel.downloads.DownloadsState
 import app.kanap.viewmodel.downloads.ReadyDownload
-import app.kanap.viewmodel.library.LibraryAction
 import app.kanap.viewmodel.library.LibraryState
 import app.kanap.viewmodel.settings.PreferenceMultiSelect
 import app.kanap.viewmodel.settings.PreferenceSelect
@@ -188,7 +187,7 @@ class InteractionTest {
                     PlayerControlsState(
                         isReady = true,
                         duration = 100_000,
-                        chapters = listOf(PlayerChapter(0, "Opening")),
+                        chapters = listOf(KanapChapter(0, "Opening")),
                         showChapterMarkers = false,
                     ),
                 onAction = {},
@@ -201,7 +200,7 @@ class InteractionTest {
 
     @Test
     fun sortMenuChangesOneSettingAtATime() {
-        val actions = mutableListOf<LibraryAction>()
+        val actions = mutableListOf<Pair<SortBy, SortOrder>>()
         show {
             LibraryScreenLayout(
                 libraryName = "Movies",
@@ -211,7 +210,9 @@ class InteractionTest {
                         sortBy = SortBy.NAME,
                         sortOrder = SortOrder.DESCENDING,
                     ),
-                onAction = actions::add,
+                onItemClick = {},
+                onBack = {},
+                onSortingChange = { sortBy, sortOrder -> actions += sortBy to sortOrder },
             )
         }
 
@@ -221,9 +222,7 @@ class InteractionTest {
 
         rule.runOnIdle {
             assertEquals(
-                listOf<LibraryAction>(
-                    LibraryAction.ChangeSorting(SortBy.RELEASE_DATE, SortOrder.DESCENDING),
-                ),
+                listOf(SortBy.RELEASE_DATE to SortOrder.DESCENDING),
                 actions,
             )
         }

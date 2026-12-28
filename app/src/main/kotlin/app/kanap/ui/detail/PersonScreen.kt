@@ -61,7 +61,7 @@ fun PersonScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadPerson(personId) }
+    LaunchedEffect(true) { viewModel.load(personId) }
 
     PersonScreenLayout(
         state = state,

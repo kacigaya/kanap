@@ -9,14 +9,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-sealed interface MediaAction {
-    data class OnItemClick(val item: KanapCollection) : MediaAction
-
-    data object OnFavoritesClick : MediaAction
-
-    data object OnRetryClick : MediaAction
-}
-
 data class MediaState(
     val libraries: List<KanapCollection> = emptyList(),
     val isLoading: Boolean = false,
@@ -38,13 +30,6 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
                 _state.emit(_state.value.copy(error = e))
             }
             _state.emit(_state.value.copy(isLoading = false))
-        }
-    }
-
-    fun onAction(action: MediaAction) {
-        when (action) {
-            is MediaAction.OnRetryClick -> loadData()
-            else -> Unit
         }
     }
 }

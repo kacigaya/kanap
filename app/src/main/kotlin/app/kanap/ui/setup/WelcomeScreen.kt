@@ -13,31 +13,18 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
 import app.kanap.ui.theme.KanapTheme
-import app.kanap.viewmodel.setup.WelcomeAction
 
 @Composable
 fun WelcomeScreen(onContinueClick: () -> Unit) {
     val uriHandler = LocalUriHandler.current
 
-    WelcomeScreenLayout(
-        onAction = { action ->
-            when (action) {
-                is WelcomeAction.OnContinueClick -> onContinueClick()
-                is WelcomeAction.OnLearnMoreClick -> uriHandler.openUri("https://jellyfin.org/")
-            }
-        },
-    )
-}
-
-@Composable
-internal fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
     SetupMessage(
         title = stringResource(CoreR.string.welcome),
         text = stringResource(CoreR.string.welcome_text),
         secondaryLabel = stringResource(CoreR.string.welcome_btn_learn_more),
-        onSecondaryClick = { onAction(WelcomeAction.OnLearnMoreClick) },
+        onSecondaryClick = { uriHandler.openUri("https://jellyfin.org/") },
         primaryLabel = stringResource(CoreR.string.welcome_btn_continue),
-        onPrimaryClick = { onAction(WelcomeAction.OnContinueClick) },
+        onPrimaryClick = onContinueClick,
     ) {
         Image(
             painter = painterResource(id = CoreR.drawable.ic_banner),
@@ -50,6 +37,6 @@ internal fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
 
 @PreviewScreenSizes
 @Composable
-private fun WelcomeScreenLayoutPreview() {
-    KanapTheme { WelcomeScreenLayout(onAction = {}) }
+private fun WelcomeScreenPreview() {
+    KanapTheme { WelcomeScreen(onContinueClick = {}) }
 }

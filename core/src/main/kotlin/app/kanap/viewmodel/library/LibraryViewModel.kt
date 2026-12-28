@@ -19,14 +19,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemKind
 
-sealed interface LibraryAction {
-    data class OnItemClick(val item: KanapItem) : LibraryAction
-
-    data object OnBackClick : LibraryAction
-
-    data class ChangeSorting(val sortBy: SortBy, val sortOrder: SortOrder) : LibraryAction
-}
-
 data class LibraryState(
     val items: Flow<PagingData<KanapItem>> = emptyFlow(),
     val sortBy: SortBy = SortBy.NAME,
@@ -92,7 +84,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun setSorting(sortBy: SortBy, sortOrder: SortOrder) {
+    fun changeSorting(sortBy: SortBy, sortOrder: SortOrder) {
+        if (sortBy == this.sortBy && sortOrder == this.sortOrder) return
         this.sortBy = sortBy
         this.sortOrder = sortOrder
         viewModelScope.launch {
@@ -100,17 +93,6 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             appPreferences.setValue(appPreferences.sortBy, sortBy.toString())
             appPreferences.setValue(appPreferences.sortOrder, sortOrder.toString())
         }
-    }
-
-    fun onAction(action: LibraryAction) {
-        when (action) {
-            is LibraryAction.ChangeSorting -> {
-                if (action.sortBy != this.sortBy || action.sortOrder != this.sortOrder) {
-                    setSorting(sortBy = action.sortBy, sortOrder = action.sortOrder)
-                    loadItems()
-                }
-            }
-            else -> Unit
-        }
+        loadItems()
     }
 }

@@ -39,7 +39,6 @@ import app.kanap.preview.dummyServerAddress
 import app.kanap.ui.components.BaseDialog
 import app.kanap.ui.components.IconAction
 import app.kanap.ui.theme.KanapTheme
-import app.kanap.viewmodel.setup.ServerAddressesAction
 import app.kanap.viewmodel.setup.ServerAddressesState
 import app.kanap.viewmodel.setup.ServerAddressesViewModel
 import app.kit.theme.Space
@@ -47,6 +46,7 @@ import app.kit.ui.ConfirmDialog
 import app.kit.ui.KitScreen
 import app.kit.ui.SettingsGroup
 import app.kit.ui.SettingsRow
+import java.util.UUID
 
 @Composable
 fun ServerAddressesScreen(
@@ -60,15 +60,19 @@ fun ServerAddressesScreen(
 
     ServerAddressesLayout(
         state = state,
-        onAction = { action ->
-            if (action is ServerAddressesAction.OnBackClick) navigateBack()
-            viewModel.onAction(action)
-        },
+        onBack = navigateBack,
+        onAdd = viewModel::addAddress,
+        onDelete = viewModel::deleteAddress,
     )
 }
 
 @Composable
-fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddressesAction) -> Unit) {
+fun ServerAddressesLayout(
+    state: ServerAddressesState,
+    onBack: () -> Unit,
+    onAdd: (address: String) -> Unit,
+    onDelete: (addressId: UUID) -> Unit,
+) {
     var selectedAddress by remember { mutableStateOf<ServerAddress?>(null) }
     var openAddDialog by remember { mutableStateOf(false) }
 
@@ -77,7 +81,7 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
             title = stringResource(CoreR.string.addresses),
             backIcon = painterResource(CoreR.drawable.ic_arrow_left),
             backLabel = stringResource(CoreR.string.back),
-            onBack = { onAction(ServerAddressesAction.OnBackClick) },
+            onBack = onBack,
             contentPadding =
                 PaddingValues(
                     start = Space.ScreenMargin,
@@ -118,7 +122,7 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
     if (openAddDialog) {
         AddServerAddressDialog(
             onAdd = { address ->
-                onAction(ServerAddressesAction.AddAddress(address))
+                onAdd(address)
                 openAddDialog = false
             },
             onDismiss = { openAddDialog = false },
@@ -133,7 +137,7 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
             cancelLabel = stringResource(CoreR.string.cancel),
             onConfirm = {
                 selectedAddress = null
-                onAction(ServerAddressesAction.DeleteAddress(address.id))
+                onDelete(address.id)
             },
             onDismiss = { selectedAddress = null },
         )
@@ -146,7 +150,9 @@ private fun ServerAddressesLayoutPreview() {
     KanapTheme {
         ServerAddressesLayout(
             state = ServerAddressesState(addresses = listOf(dummyServerAddress)),
-            onAction = {},
+            onBack = {},
+            onAdd = {},
+            onDelete = {},
         )
     }
 }

@@ -42,6 +42,9 @@ interface KanapItem {
     val images: KanapImages
     val chapters: List<KanapChapter>
         get() = emptyList()
+
+    val trickplayInfo: Map<String, KanapTrickplayInfo>?
+        get() = null
 }
 
 fun KanapItem.isDownloading(): Boolean = sources.any {
@@ -76,15 +79,13 @@ data class KanapMovie(
     override val images: KanapImages,
     override val chapters: List<KanapChapter>,
     override val trickplayInfo: Map<String, KanapTrickplayInfo>?,
-) : KanapItem, KanapSources
+) : KanapItem
 
 data class KanapShow(
     override val id: UUID,
     override val name: String,
     override val originalTitle: String?,
     override val overview: String,
-    override val sources: List<KanapSource>,
-    val seasons: List<KanapSeason>,
     override val played: Boolean,
     override val favorite: Boolean,
     override val canPlay: Boolean,
@@ -109,9 +110,7 @@ data class KanapSeason(
     val seriesName: String,
     override val originalTitle: String?,
     override val overview: String,
-    override val sources: List<KanapSource>,
     val indexNumber: Int,
-    val episodes: Collection<KanapEpisode>,
     override val played: Boolean,
     override val favorite: Boolean,
     override val canPlay: Boolean,
@@ -146,7 +145,7 @@ data class KanapEpisode(
     override val images: KanapImages,
     override val chapters: List<KanapChapter>,
     override val trickplayInfo: Map<String, KanapTrickplayInfo>?,
-) : KanapItem, KanapSources
+) : KanapItem
 
 data class KanapBoxSet(
     override val id: UUID,

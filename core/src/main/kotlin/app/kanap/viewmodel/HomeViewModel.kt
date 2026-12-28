@@ -6,12 +6,13 @@ import androidx.lifecycle.viewModelScope
 import app.kanap.core.R
 import app.kanap.data.Preference
 import app.kanap.data.model.CollectionType
-import app.kanap.data.model.HomeItem
 import app.kanap.data.model.HomeSection
+import app.kanap.data.model.HomeSuggestions
 import app.kanap.data.model.KanapCollection
 import app.kanap.data.model.KanapItem
 import app.kanap.data.model.Server
 import app.kanap.data.model.UiText
+import app.kanap.data.model.View
 import app.kanap.kanap
 import app.kanap.util.toView
 import java.util.UUID
@@ -38,10 +39,10 @@ sealed interface HomeAction {
 
 data class HomeState(
     val server: Server? = null,
-    val suggestionsSection: HomeItem.Suggestions? = null,
-    val resumeSection: HomeItem.Section? = null,
-    val nextUpSection: HomeItem.Section? = null,
-    val views: List<HomeItem.ViewItem> = emptyList(),
+    val suggestionsSection: HomeSuggestions? = null,
+    val resumeSection: HomeSection? = null,
+    val nextUpSection: HomeSection? = null,
+    val views: List<View> = emptyList(),
     val isLoading: Boolean = false,
     val error: Exception? = null,
 )
@@ -96,7 +97,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         Timber.i("Loading suggestions")
         val section =
             ifEnabled(appPreferences.homeSuggestions) { repository.getSuggestions() }
-                ?.let { HomeItem.Suggestions(id = uuidSuggestions, items = it) }
+                ?.let { HomeSuggestions(id = uuidSuggestions, items = it) }
         _state.emit(_state.value.copy(suggestionsSection = section))
     }
 
@@ -105,7 +106,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val section =
             ifEnabled(appPreferences.homeContinueWatching) { repository.getResumeItems() }
                 ?.let { HomeSection(uuidContinueWatching, uiTextContinueWatching, it) }
-                ?.let(HomeItem::Section)
         _state.emit(_state.value.copy(resumeSection = section))
     }
 
@@ -114,7 +114,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val section =
             ifEnabled(appPreferences.homeNextUp) { repository.getNextUp() }
                 ?.let { HomeSection(uuidNextUp, uiTextNextUp, it) }
-                ?.let(HomeItem::Section)
         _state.emit(_state.value.copy(nextUpSection = section))
     }
 
@@ -129,7 +128,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 .map { view -> view to repository.getLatestMedia(view.id) }
                 .filter { (_, latest) -> latest.isNotEmpty() }
-                .map { (view, latest) -> HomeItem.ViewItem(view.toView(latest)) }
+                .map { (view, latest) -> view.toView(latest) }
         _state.emit(_state.value.copy(views = items))
     }
 
@@ -138,11 +137,4 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         load: suspend () -> List<T>,
     ): List<T>? =
         if (appPreferences.getValue(preference)) load().takeIf { it.isNotEmpty() } else null
-
-    fun onAction(action: HomeAction) {
-        when (action) {
-            is HomeAction.OnRetryClick -> loadData()
-            else -> Unit
-        }
-    }
 }

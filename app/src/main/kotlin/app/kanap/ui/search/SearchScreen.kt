@@ -10,9 +10,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -28,7 +25,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +37,7 @@ import app.kanap.core.R as CoreR
 import app.kanap.data.model.KanapItem
 import app.kanap.startPlayer
 import app.kanap.ui.SearchFilter
+import app.kanap.ui.components.IconAction
 import app.kanap.ui.components.Segment
 import app.kanap.ui.components.SegmentedChoice
 import app.kanap.ui.components.rememberSafePadding
@@ -208,29 +205,24 @@ private fun SearchInput(
             },
         placeholder = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_arrow_left),
-                    contentDescription = stringResource(CoreR.string.back),
-                )
-            }
+            IconAction(
+                icon = CoreR.drawable.ic_arrow_left,
+                label = stringResource(CoreR.string.back),
+                onClick = onBack,
+            )
         },
         trailingIcon =
             if (query.isEmpty()) null
             else {
                 {
-                    IconButton(
+                    IconAction(
+                        icon = CoreR.drawable.ic_x,
+                        label = stringResource(CoreR.string.seerr_clear_search),
                         onClick = {
                             onQueryChange("")
                             focusRequester.requestFocus()
                         },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_x),
-                            contentDescription = stringResource(CoreR.string.seerr_clear_search),
-                        )
-                    }
+                    )
                 }
             },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

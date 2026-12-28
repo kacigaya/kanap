@@ -9,15 +9,7 @@ import app.kanap.data.model.KanapShow
 import java.util.UUID
 
 sealed interface ShowAction {
-    data class Play(val startFromBeginning: Boolean = false) : ShowAction
-
-    data object MarkAsPlayed : ShowAction
-
-    data object UnmarkAsPlayed : ShowAction
-
-    data object MarkAsFavorite : ShowAction
-
-    data object UnmarkAsFavorite : ShowAction
+    data object Play : ShowAction
 
     data object OnBackClick : ShowAction
 
@@ -38,8 +30,6 @@ data class ShowState(
 )
 
 class ShowViewModel(application: Application) : ItemViewModel<ShowState>(application, ShowState()) {
-    fun loadShow(showId: UUID) = load(showId)
-
     override suspend fun fetch(itemId: UUID): ShowState {
         val show = repository.getShow(itemId)
         return ShowState(
@@ -50,15 +40,5 @@ class ShowViewModel(application: Application) : ItemViewModel<ShowState>(applica
             director = show.people.director(),
             writers = show.people.writers(),
         )
-    }
-
-    fun onAction(action: ShowAction) {
-        when (action) {
-            is ShowAction.MarkAsPlayed -> change { markAsPlayed(it) }
-            is ShowAction.UnmarkAsPlayed -> change { markAsUnplayed(it) }
-            is ShowAction.MarkAsFavorite -> change { markAsFavorite(it) }
-            is ShowAction.UnmarkAsFavorite -> change { unmarkAsFavorite(it) }
-            else -> Unit
-        }
     }
 }

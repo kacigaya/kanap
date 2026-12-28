@@ -24,6 +24,7 @@ import app.kanap.util.format
 import app.kanap.viewmodel.detail.EpisodeAction
 import app.kanap.viewmodel.detail.EpisodeState
 import app.kanap.viewmodel.detail.EpisodeViewModel
+import app.kanap.viewmodel.detail.ItemChange
 import app.kanap.viewmodel.downloads.DownloaderAction
 import app.kanap.viewmodel.downloads.DownloaderState
 import app.kanap.viewmodel.downloads.DownloaderViewModel
@@ -42,13 +43,13 @@ fun EpisodeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloaderState by downloaderViewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(true) { viewModel.loadEpisode(episodeId = episodeId) }
+    LaunchedEffect(true) { viewModel.load(episodeId) }
 
     DownloaderEffects(
         viewModel = downloaderViewModel,
         item = state.episode,
         navigateBack = navigateBack,
-        reload = { viewModel.loadEpisode(episodeId = episodeId) },
+        reload = { viewModel.load(episodeId) },
     )
 
     EpisodeScreenLayout(
@@ -60,9 +61,8 @@ fun EpisodeScreen(
                 is EpisodeAction.OnHomeClick -> navigateHome()
                 is EpisodeAction.NavigateToPerson -> navigateToPerson(action.personId)
                 is EpisodeAction.NavigateToSeason -> navigateToSeason(action.seasonId)
-                else -> Unit
+                is ItemChange -> viewModel.change(action)
             }
-            viewModel.onAction(action)
         },
         onDownloaderAction = { action -> downloaderViewModel.onAction(action) },
     )
@@ -111,17 +111,7 @@ private fun EpisodeScreenLayout(
             ItemButtonsBar(
                 item = episode,
                 downloaderState = downloaderState,
-                onPlayedChange = { played ->
-                    onAction(
-                        if (played) EpisodeAction.MarkAsPlayed else EpisodeAction.UnmarkAsPlayed,
-                    )
-                },
-                onFavoriteChange = { favorite ->
-                    onAction(
-                        if (favorite) EpisodeAction.MarkAsFavorite
-                        else EpisodeAction.UnmarkAsFavorite,
-                    )
-                },
+                onChange = onAction,
                 onDownloaderAction = onDownloaderAction,
             )
         },

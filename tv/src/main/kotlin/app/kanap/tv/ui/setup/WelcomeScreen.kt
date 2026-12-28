@@ -32,14 +32,6 @@ import app.kit.theme.Space
 fun WelcomeScreen(onContinueClick: () -> Unit) {
     val uriHandler = LocalUriHandler.current
 
-    WelcomeScreenLayout(
-        onContinueClick = onContinueClick,
-        onLearnMoreClick = { uriHandler.openUri("https://jellyfin.org/") },
-    )
-}
-
-@Composable
-private fun WelcomeScreenLayout(onContinueClick: () -> Unit, onLearnMoreClick: () -> Unit) {
     val focusRequester = remember { FocusRequester() }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -64,7 +56,7 @@ private fun WelcomeScreenLayout(onContinueClick: () -> Unit, onLearnMoreClick: (
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(Space.S32))
-            OutlinedButton(onClick = onLearnMoreClick) {
+            OutlinedButton(onClick = { uriHandler.openUri("https://jellyfin.org/") }) {
                 Text(text = stringResource(CoreR.string.welcome_btn_learn_more))
             }
             Spacer(modifier = Modifier.height(Space.S16))
@@ -82,6 +74,6 @@ private fun WelcomeScreenLayout(onContinueClick: () -> Unit, onLearnMoreClick: (
 
 @Preview(device = "id:tv_1080p")
 @Composable
-private fun WelcomeScreenLayoutPreview() {
-    KanapTheme { WelcomeScreenLayout(onContinueClick = {}, onLearnMoreClick = {}) }
+private fun WelcomeScreenPreview() {
+    KanapTheme { WelcomeScreen(onContinueClick = {}) }
 }

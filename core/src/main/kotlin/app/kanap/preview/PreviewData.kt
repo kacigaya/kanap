@@ -5,8 +5,8 @@ import app.kanap.data.model.AudioCodec
 import app.kanap.data.model.CollectionType
 import app.kanap.data.model.DiscoveredServer
 import app.kanap.data.model.DisplayProfile
-import app.kanap.data.model.HomeItem
 import app.kanap.data.model.HomeSection
+import app.kanap.data.model.HomeSuggestions
 import app.kanap.data.model.KanapCollection
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapImages
@@ -128,25 +128,21 @@ val dummyMovie =
 
 val dummyMovies = listOf(dummyMovie)
 
-val dummyHomeSuggestions = HomeItem.Suggestions(id = UUID.randomUUID(), items = dummyMovies)
+val dummyHomeSuggestions = HomeSuggestions(id = UUID.randomUUID(), items = dummyMovies)
 
 val dummyHomeSection =
-    HomeItem.Section(
-        HomeSection(
-            id = UUID.randomUUID(),
-            name = UiText.DynamicString("Continue watching"),
-            items = dummyMovies + dummyEpisodes,
-        ),
+    HomeSection(
+        id = UUID.randomUUID(),
+        name = UiText.DynamicString("Continue watching"),
+        items = dummyMovies + dummyEpisodes,
     )
 
 val dummyHomeView =
-    HomeItem.ViewItem(
-        View(
-            id = UUID.randomUUID(),
-            name = "Movies",
-            items = dummyMovies,
-            type = CollectionType.Movies,
-        ),
+    View(
+        id = UUID.randomUUID(),
+        name = "Movies",
+        items = dummyMovies,
+        type = CollectionType.Movies,
     )
 
 val dummyPerson =
@@ -175,9 +171,7 @@ val dummySeason =
         seriesName = "Attack on Titan",
         originalTitle = null,
         overview = "",
-        sources = emptyList(),
         indexNumber = 0,
-        episodes = emptyList(),
         played = false,
         favorite = false,
         canPlay = true,
@@ -211,7 +205,6 @@ val dummyShow =
         originalTitle = null,
         overview =
             "After his hometown is destroyed and his mother is killed, young Eren Yeager vows to cleanse the earth of the giant humanoid Titans that have brought humanity to the brink of extinction.",
-        sources = emptyList(),
         played = false,
         favorite = false,
         canPlay = true,
@@ -224,7 +217,6 @@ val dummyShow =
         officialRating = "TV-MA",
         people = emptyList(),
         productionYear = 2013,
-        seasons = emptyList(),
         status = "Ended",
         trailer = null,
         unplayedItemCount = 20,
@@ -245,5 +237,4 @@ val dummyVideoMetadata =
         displayProfiles = listOf(DisplayProfile.HDR10),
         audioChannels = listOf(AudioChannel.CH_5_1),
         audioCodecs = listOf(AudioCodec.OPUS),
-        isAtmos = listOf(false),
     )

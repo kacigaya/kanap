@@ -14,16 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-sealed interface ServerAddressesAction {
-    data class OnServerClick(val addressId: UUID) : ServerAddressesAction
-
-    data class AddAddress(val address: String) : ServerAddressesAction
-
-    data class DeleteAddress(val addressId: UUID) : ServerAddressesAction
-
-    data object OnBackClick : ServerAddressesAction
-}
-
 data class ServerAddressesState(val addresses: List<ServerAddress> = emptyList())
 
 class ServerAddressesViewModel(private val application: Application) :
@@ -65,14 +55,6 @@ class ServerAddressesViewModel(private val application: Application) :
             val serverAddress = ServerAddress(UUID.randomUUID(), currentServerId, address)
             database.insertServerAddress(serverAddress)
             loadAddresses(currentServerId)
-        }
-    }
-
-    fun onAction(action: ServerAddressesAction) {
-        when (action) {
-            is ServerAddressesAction.AddAddress -> addAddress(action.address)
-            is ServerAddressesAction.DeleteAddress -> deleteAddress(action.addressId)
-            else -> Unit
         }
     }
 }

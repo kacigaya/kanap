@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,12 +27,11 @@ import app.kanap.ui.components.CollectionGrid
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.viewmodel.library.CollectionState
 import app.kanap.viewmodel.library.CollectionViewModel
-import app.kanap.viewmodel.library.FavoritesViewModel
 import java.util.UUID
 
 @Composable
 fun CollectionScreen(
-    collectionId: UUID,
+    collectionId: UUID?,
     collectionName: String,
     onItemClick: (item: KanapItem) -> Unit,
     navigateBack: () -> Unit,
@@ -104,24 +102,6 @@ private fun CollectionScreenLayoutPreview() {
             navigateBack = {},
         )
     }
-}
-
-@Composable
-fun FavoritesScreen(
-    onItemClick: (item: KanapItem) -> Unit,
-    navigateBack: () -> Unit,
-    viewModel: FavoritesViewModel = viewModel(),
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-    LaunchedEffect(true) { viewModel.loadItems() }
-
-    CollectionScreenLayout(
-        collectionName = stringResource(CoreR.string.title_favorite),
-        state = state,
-        onItemClick = onItemClick,
-        navigateBack = navigateBack,
-    )
 }
 
 @PreviewScreenSizes

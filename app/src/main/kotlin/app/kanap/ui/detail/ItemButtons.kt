@@ -87,6 +87,7 @@ import app.kanap.ui.components.storageLocations
 import app.kanap.ui.components.timeLeftText
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.util.ObserveAsEvents
+import app.kanap.viewmodel.detail.ItemChange
 import app.kanap.viewmodel.downloads.DownloaderAction
 import app.kanap.viewmodel.downloads.DownloaderEvent
 import app.kanap.viewmodel.downloads.DownloaderState
@@ -117,8 +118,7 @@ internal fun DownloaderEffects(
 @Composable
 fun ItemButtonsBar(
     item: KanapItem,
-    onPlayedChange: (Boolean) -> Unit,
-    onFavoriteChange: (Boolean) -> Unit,
+    onChange: (ItemChange) -> Unit,
     modifier: Modifier = Modifier,
     nextUp: KanapEpisode? = null,
     downloaderState: DownloaderState? = null,
@@ -130,7 +130,7 @@ fun ItemButtonsBar(
     val uriHandler = LocalUriHandler.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
-    val currentOnPlayedChange by rememberUpdatedState(onPlayedChange)
+    val currentOnChange by rememberUpdatedState(onChange)
 
     var storageSelectionDialogOpen by remember { mutableStateOf(false) }
     var cancelDownloadDialogOpen by remember { mutableStateOf(false) }
@@ -157,7 +157,7 @@ fun ItemButtonsBar(
                 icon =
                     if (item.favorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
                 checked = item.favorite,
-                onClick = { onFavoriteChange(!item.favorite) },
+                onClick = { onChange(ItemChange(favorite = !item.favorite)) },
             ),
             ItemAction(
                 label = CoreR.string.action_watched,
@@ -165,7 +165,7 @@ fun ItemButtonsBar(
                 checked = item.played,
                 onClick = {
                     val played = !item.played
-                    onPlayedChange(played)
+                    onChange(ItemChange(played = played))
                     scope.launch {
                         val result =
                             snackbar.showSnackbar(
@@ -177,7 +177,9 @@ fun ItemButtonsBar(
                                 actionLabel = resources.getString(CoreR.string.undo),
                                 duration = SnackbarDuration.Short,
                             )
-                        if (result == SnackbarResult.ActionPerformed) currentOnPlayedChange(!played)
+                        if (result == SnackbarResult.ActionPerformed) {
+                            currentOnChange(ItemChange(played = !played))
+                        }
                     }
                 },
             ),
@@ -362,8 +364,7 @@ private fun ItemButtonsBarPreview() {
     KanapTheme {
         ItemButtonsBar(
             item = dummyEpisode,
-            onPlayedChange = {},
-            onFavoriteChange = {},
+            onChange = {},
         )
     }
 }
@@ -381,8 +382,7 @@ private fun ItemButtonsBarDownloadingPreview() {
                     downloadedBytes = 1_260_000_000,
                     totalBytes = 4_200_000_000,
                 ),
-            onPlayedChange = {},
-            onFavoriteChange = {},
+            onChange = {},
         )
     }
 }

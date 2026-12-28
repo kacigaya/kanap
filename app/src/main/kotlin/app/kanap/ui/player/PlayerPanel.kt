@@ -35,8 +35,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -66,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
+import app.kanap.ui.components.IconAction
 import app.kanap.ui.components.SectionHeader
 import app.kanap.ui.components.Segment
 import app.kanap.ui.components.SegmentedChoice
@@ -156,12 +155,11 @@ internal fun PlayerPanelContent(
                 modifier = Modifier.weight(1f),
                 iconsOnly = true,
             )
-            IconButton(onClick = actions.onClose, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_x),
-                    contentDescription = stringResource(CoreR.string.close),
-                )
-            }
+            IconAction(
+                icon = CoreR.drawable.ic_x,
+                label = stringResource(CoreR.string.close),
+                onClick = actions.onClose,
+            )
         }
         SectionHeader(title = stringResource(panel.title))
         if (panel == PlayerPanel.CHAPTERS) {

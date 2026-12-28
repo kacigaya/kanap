@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import app.kanap.core.R as CoreR
 import app.kanap.data.Preference
+import app.kanap.preview.dummyAudioPreference
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.viewmodel.settings.PreferenceMultiSelect
 import app.kanap.viewmodel.settings.PreferenceSelect
@@ -96,14 +97,7 @@ fun SettingsSelectCard(
 private fun SettingsSelectCardPreview() {
     KanapTheme {
         SettingsSelectCard(
-            preference =
-                PreferenceSelect(
-                    nameStringResource = CoreR.string.settings_preferred_audio_language,
-                    iconDrawableId = CoreR.drawable.ic_speaker,
-                    backendPreference = Preference("", ""),
-                    options = CoreR.array.languages,
-                    optionValues = CoreR.array.languages_values,
-                ),
+            preference = dummyAudioPreference,
             onUpdate = {},
         )
     }
@@ -218,14 +212,7 @@ private fun OptionsSheet(
 private fun SettingsSelectSheetPreview() {
     KanapTheme {
         SettingsSelectSheet(
-            preference =
-                PreferenceSelect(
-                    nameStringResource = CoreR.string.settings_preferred_audio_language,
-                    iconDrawableId = CoreR.drawable.ic_speaker,
-                    backendPreference = Preference("", ""),
-                    options = CoreR.array.languages,
-                    optionValues = CoreR.array.languages_values,
-                ),
+            preference = dummyAudioPreference,
             options = listOf("a" to "Option A", "b" to "Option B", "c" to "Option C"),
             onUpdate = {},
             onDismissRequest = {},

@@ -66,7 +66,6 @@ import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.Direction
 import app.kanap.tv.ui.components.ItemCard
 import app.kanap.tv.ui.components.KanapTheme
-import app.kanap.viewmodel.library.LibraryAction
 import app.kanap.viewmodel.library.LibraryState
 import app.kanap.viewmodel.library.LibraryViewModel
 import app.kit.theme.Space
@@ -106,7 +105,7 @@ fun LibraryScreen(
                 is KanapFolder -> navigateToLibrary(item.id, item.name, libraryType)
             }
         },
-        onAction = viewModel::onAction,
+        onSortingChange = viewModel::changeSorting,
     )
 }
 
@@ -115,7 +114,7 @@ private fun LibraryScreenLayout(
     libraryName: String,
     state: LibraryState,
     onItemClick: (KanapItem) -> Unit,
-    onAction: (LibraryAction) -> Unit,
+    onSortingChange: (SortBy, SortOrder) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -162,9 +161,7 @@ private fun LibraryScreenLayout(
         SortByDialog(
             currentSortBy = state.sortBy,
             currentSortOrder = state.sortOrder,
-            onUpdate = { sortBy, sortOrder ->
-                onAction(LibraryAction.ChangeSorting(sortBy, sortOrder))
-            },
+            onUpdate = onSortingChange,
             onDismissRequest = { showSortByDialog = false },
         )
     }
@@ -185,7 +182,7 @@ private fun LibraryScreenLayoutPreview() {
             libraryName = "Movies",
             state = LibraryState(items = items),
             onItemClick = {},
-            onAction = {},
+            onSortingChange = { _, _ -> },
         )
     }
 }

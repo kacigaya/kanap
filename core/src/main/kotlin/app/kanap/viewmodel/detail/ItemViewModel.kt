@@ -25,17 +25,22 @@ abstract class ItemViewModel<S>(application: Application, initialState: S) :
 
     protected abstract suspend fun fetch(itemId: UUID): S
 
-    protected fun load(itemId: UUID) {
+    fun load(itemId: UUID) {
         this.itemId = itemId
         launchCatching { _state.emit(fetch(itemId)) }
     }
 
-    protected fun change(mark: suspend JellyfinRepository.(UUID) -> Unit) {
+    fun change(change: ItemChange) {
         viewModelScope.launch {
-            repository.mark(itemId)
+            repository.change(itemId, change)
             load(itemId)
         }
     }
+}
+
+internal suspend fun JellyfinRepository.change(itemId: UUID, change: ItemChange) {
+    change.played?.let { if (it) markAsPlayed(itemId) else markAsUnplayed(itemId) }
+    change.favorite?.let { if (it) markAsFavorite(itemId) else unmarkAsFavorite(itemId) }
 }
 
 internal suspend fun List<KanapItemPerson>.actors() =

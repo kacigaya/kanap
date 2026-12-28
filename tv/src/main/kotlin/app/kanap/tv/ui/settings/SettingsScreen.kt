@@ -32,17 +32,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
-import app.kanap.data.Preference
+import app.kanap.preview.dummyHwdecPreference
+import app.kanap.preview.dummySettings
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.util.ObserveAsEvents
 import app.kanap.util.restart
 import app.kanap.viewmodel.settings.DeviceType
-import app.kanap.viewmodel.settings.PreferenceCategory
 import app.kanap.viewmodel.settings.PreferenceGroup
 import app.kanap.viewmodel.settings.PreferenceItem
 import app.kanap.viewmodel.settings.PreferenceMultiSelect
 import app.kanap.viewmodel.settings.PreferenceSelect
-import app.kanap.viewmodel.settings.SettingsAction
 import app.kanap.viewmodel.settings.SettingsEvent
 import app.kanap.viewmodel.settings.SettingsState
 import app.kanap.viewmodel.settings.SettingsViewModel
@@ -88,7 +87,7 @@ fun SettingsScreen(
     }
 
     val onUpdate: (PreferenceItem) -> Unit = { preference ->
-        viewModel.onAction(SettingsAction.OnUpdate(preference))
+        viewModel.save(preference)
         viewModel.loadPreferences(indexes, DeviceType.TV)
     }
 
@@ -128,34 +127,7 @@ private fun SettingsScreenLayout(state: SettingsState, onUpdate: (PreferenceItem
 private fun SettingsScreenLayoutPreview() {
     KanapTheme {
         SettingsScreenLayout(
-            state =
-                SettingsState(
-                    preferenceGroups =
-                        listOf(
-                            PreferenceGroup(
-                                nameStringResource = null,
-                                preferences =
-                                    listOf(
-                                        PreferenceCategory(
-                                            nameStringResource =
-                                                CoreR.string.settings_category_language,
-                                            iconDrawableId = CoreR.drawable.ic_languages,
-                                        ),
-                                    ),
-                            ),
-                            PreferenceGroup(
-                                nameStringResource = null,
-                                preferences =
-                                    listOf(
-                                        PreferenceCategory(
-                                            nameStringResource =
-                                                CoreR.string.settings_category_appearance,
-                                            iconDrawableId = CoreR.drawable.ic_palette,
-                                        ),
-                                    ),
-                            ),
-                        ),
-                ),
+            state = dummySettings(CoreR.string.settings_category_appearance),
             onUpdate = {},
         )
     }
@@ -235,22 +207,7 @@ private fun SettingsSubScreenLayoutPreview() {
         SettingsSubScreenLayout(
             title = CoreR.string.title_settings,
             state =
-                SettingsState(
-                    preferenceGroups =
-                        listOf(
-                            PreferenceGroup(
-                                preferences =
-                                    listOf(
-                                        PreferenceSelect(
-                                            nameStringResource = CoreR.string.pref_player_mpv_hwdec,
-                                            backendPreference = Preference("", ""),
-                                            options = CoreR.array.mpv_hwdec,
-                                            optionValues = CoreR.array.mpv_hwdec,
-                                        ),
-                                    ),
-                            ),
-                        ),
-                ),
+                SettingsState(listOf(PreferenceGroup(preferences = listOf(dummyHwdecPreference)))),
             onUpdate = {},
         )
     }

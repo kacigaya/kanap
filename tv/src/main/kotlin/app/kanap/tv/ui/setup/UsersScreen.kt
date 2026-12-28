@@ -26,12 +26,11 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
-import app.kanap.data.jellyfin.JellyfinApi
+import app.kanap.kanap
 import app.kanap.preview.dummyUsers
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.util.ObserveAsEvents
 import app.kanap.viewmodel.setup.UsersAction
-import app.kanap.viewmodel.setup.UsersEvent
 import app.kanap.viewmodel.setup.UsersState
 import app.kanap.viewmodel.setup.UsersViewModel
 import app.kit.theme.Space
@@ -43,17 +42,12 @@ fun UsersScreen(
     onPublicUserClick: (String) -> Unit,
     viewModel: UsersViewModel = viewModel(),
 ) {
-    val context = LocalContext.current
-    val api = JellyfinApi.getInstance(context)
+    val api = LocalContext.current.kanap.api
     val state by viewModel.state.collectAsState()
 
     LaunchedEffect(true) { viewModel.loadUsers() }
 
-    ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            is UsersEvent.NavigateToHome -> navigateToHome()
-        }
-    }
+    ObserveAsEvents(viewModel.events) { navigateToHome() }
 
     UsersScreenLayout(
         state = state,

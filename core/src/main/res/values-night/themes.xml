@@ -16,13 +16,4 @@
         <item name="android:colorBackground">@color/neutral_1000</item>
         <item name="colorSurface">@color/neutral_900</item>
     </style>
-
-    <style name="ThemeOverlay.Kanap.Amoled" parent="">
-        <!-- Surface -->
-        <item name="android:colorBackground">@android:color/black</item>
-        <item name="colorSurface">@android:color/black</item>
-        <item name="colorSurfaceContainer">?attr/colorSurface</item>
-        <item name="colorSurfaceContainerLow">?attr/colorSurface</item>
-        <item name="colorSurfaceContainerHigh">?attr/colorSurface</item>
-    </style>
 </resources>

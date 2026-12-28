@@ -46,7 +46,9 @@ class LibraryScreenshotTest : ScreenshotTestBase("library") {
         LibraryScreenLayout(
             libraryName = "Movies",
             state = LibraryState(items = flowOf(PagingData.from<KanapItem>(suggestions))),
-            onAction = {},
+            onItemClick = {},
+            onBack = {},
+            onSortingChange = { _, _ -> },
         )
 
     @Composable
@@ -54,7 +56,9 @@ class LibraryScreenshotTest : ScreenshotTestBase("library") {
         MediaScreenLayout(
             state = state,
             exploreState = exploreState,
-            onAction = {},
+            onItemClick = {},
+            onFavoritesClick = {},
+            onRetryClick = {},
             onExploreAction = {},
             onConnectClick = {},
         )

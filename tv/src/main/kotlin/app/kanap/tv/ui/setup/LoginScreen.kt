@@ -46,7 +46,6 @@ import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.util.ObserveAsEvents
 import app.kanap.viewmodel.setup.LoginAction
-import app.kanap.viewmodel.setup.LoginEvent
 import app.kanap.viewmodel.setup.LoginState
 import app.kanap.viewmodel.setup.LoginViewModel
 import app.kit.theme.Space
@@ -66,11 +65,7 @@ fun LoginScreen(
         viewModel.loadQuickConnectEnabled()
     }
 
-    ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            is LoginEvent.Success -> onSuccess()
-        }
-    }
+    ObserveAsEvents(viewModel.events) { onSuccess() }
 
     LoginScreenLayout(
         state = state,
