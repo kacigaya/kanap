@@ -2,12 +2,14 @@ package app.kanap
 
 import android.content.Intent
 import android.provider.Settings
-import android.view.View
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.R as Media3R
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -57,9 +59,14 @@ class PlayerActivityTest {
     fun panelChangesTheSpeedBesideASmallerPicture() {
         launch().use { scenario ->
             scenario.onActivity { it.openPanel(PlayerPanel.SPEED) }
-            rule.onNodeWithText("1×").assertIsSelected()
-            rule.onNodeWithText("1.5×").performClick()
-            rule.onNodeWithText("1.5×").assertIsSelected()
+            rule.onNodeWithContentDescription("Faster").performClick()
+            rule.onNodeWithText("1.25×").assertIsDisplayed()
+            rule.onNodeWithContentDescription("Speed").performSemanticsAction(
+                SemanticsActions.SetProgress,
+            ) {
+                it(1.5f)
+            }
+            rule.onNodeWithText("1.5×").assertIsDisplayed()
             scenario.onActivity {
                 assertEquals(1.5f, it.viewModel.player.playbackParameters.speed)
                 assertTrue(it.picture.scaleX < 0.7f)
@@ -79,12 +86,12 @@ class PlayerActivityTest {
     fun lockClosesThePanel() {
         launch().use { scenario ->
             scenario.onActivity { it.openPanel(PlayerPanel.SPEED) }
-            rule.onNodeWithText("1.5×").assertExists()
+            rule.onNodeWithText("1×").assertExists()
 
             scenario.onActivity { it.setLocked(true) }
             rule.waitForIdle()
 
-            rule.onNodeWithText("1.5×").assertDoesNotExist()
+            rule.onNodeWithText("1×").assertDoesNotExist()
             scenario.onActivity {
                 assertTrue(isControlsLocked)
                 assertEquals(1f, it.picture.scaleX)
@@ -92,6 +99,26 @@ class PlayerActivityTest {
         }
     }
 
-    private val PlayerActivity.picture: View
+    @Test
+    fun panelKeepsSubtitlesInsideAWidePicture() {
+        launch().use { scenario ->
+            scenario.onActivity { it.picture.setAspectRatio(4f) }
+            rule.waitForIdle()
+            scenario.onActivity { it.openPanel(PlayerPanel.SUBTITLES) }
+            rule.waitForIdle()
+            scenario.onActivity {
+                assertEquals(it.picture.top, it.subtitles.paddingTop)
+                assertTrue(it.subtitles.paddingTop > 0)
+                it.closePanel()
+            }
+            rule.waitForIdle()
+            scenario.onActivity { assertEquals(0, it.subtitles.paddingTop) }
+        }
+    }
+
+    private val PlayerActivity.subtitles
+        get() = binding.playerView.subtitleView!!
+
+    private val PlayerActivity.picture: AspectRatioFrameLayout
         get() = binding.playerView.findViewById(Media3R.id.exo_content_frame)
 }

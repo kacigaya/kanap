@@ -43,10 +43,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -66,7 +66,9 @@ import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapSeason
 import app.kanap.data.model.KanapShow
 import app.kanap.databinding.ActivityPlayerBinding
+import app.kanap.playback.MPVPlayer
 import app.kanap.ui.player.NextEpisodeCard
+import app.kanap.ui.player.PaneControlsHeight
 import app.kanap.ui.player.PlayerControls
 import app.kanap.ui.player.PlayerControlsAction
 import app.kanap.ui.player.PlayerControlsState
@@ -83,6 +85,7 @@ import app.kanap.ui.player.PlayerPanelContent
 import app.kanap.ui.player.PlayerPanelHost
 import app.kanap.ui.player.SkipButton
 import app.kanap.ui.player.episodeCode
+import app.kanap.ui.player.fit
 import app.kanap.ui.player.onControlsAction
 import app.kanap.ui.player.rememberPlayerControlsState
 import app.kanap.ui.player.rememberPlayerOptionsState
@@ -133,6 +136,7 @@ class PlayerActivity : AppCompatActivity() {
     private var wasPip: Boolean = false
     private var pictureScale = 1f
     private var pictureOffset = Offset.Zero
+    private var pictureBounds by mutableStateOf<IntRect?>(null)
 
     private val isPipSupported by lazy {
         // Check if device has PiP feature
@@ -184,7 +188,8 @@ class PlayerActivity : AppCompatActivity() {
                 )
         }
 
-        contentFrame?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        contentFrame?.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+            pictureBounds = IntRect(left, top, right, bottom)
             movePicture(pictureScale, pictureOffset)
         }
         binding.playerView.findViewById<ComposeView>(R.id.player_controls).setContent {
@@ -291,18 +296,18 @@ class PlayerActivity : AppCompatActivity() {
 
     @Composable
     private fun Controls() = PlayerTheme {
-        val pane = rememberPlayerPane()
+        val pane = rememberPlayerPane(visiblePicture())
+        val isPaneOpen = overlayState.panel != null && pane != null
         val progress by
             animateFloatAsState(
-                targetValue = if (overlayState.panel != null && pane != null) 1f else 0f,
+                targetValue = if (isPaneOpen) 1f else 0f,
                 animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                 label = "pane",
             )
-        val density = LocalDensity.current
         SideEffect {
-            val amount = if (pane == null) 0f else progress.coerceIn(0f, 1f)
-            val target = with(density) { Offset(pane?.left?.toPx() ?: 0f, pane?.top?.toPx() ?: 0f) }
-            movePicture(lerp(1f, pane?.scale ?: 1f, amount), target * amount)
+            val amount = progress.coerceIn(0f, 1f)
+            movePicture(pane?.scaleAt(amount) ?: 1f, pane?.offsetAt(amount) ?: Offset.Zero)
+            keepSubtitlesInside(if (isPaneOpen) pane?.picture else null)
         }
         PlayerControls(
             state = controlsState(),
@@ -350,7 +355,7 @@ class PlayerActivity : AppCompatActivity() {
             PlayerPanelHost(
                 panel = overlayState.panel,
                 pane = pane,
-                content = { panel, modifier ->
+                content = { panel, isPane ->
                     PlayerPanelContent(
                         panel = panel,
                         options = rememberPlayerOptionsState(viewModel.player),
@@ -368,7 +373,7 @@ class PlayerActivity : AppCompatActivity() {
                                 },
                                 onClose = ::closePanel,
                             ),
-                        modifier = modifier,
+                        isPane = isPane,
                     )
                 },
                 onClose = ::closePanel,
@@ -403,13 +408,18 @@ class PlayerActivity : AppCompatActivity() {
                 overlayState.panel == null &&
                 (pane != null || !controlsVisible)
         SideEffect { overlayState.isCardVisible = showCard }
+        val end = if (overlayState.panel != null) pane?.end ?: 0.dp else 0.dp
         val bottom by
             animateDpAsState(
-                targetValue = if (controlsVisible) 124.dp else 24.dp,
+                targetValue =
+                    when {
+                        !controlsVisible -> 24.dp
+                        end > 0.dp -> PaneControlsHeight + 12.dp
+                        else -> 124.dp
+                    },
                 animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                 label = "skip",
             )
-        val end = if (overlayState.panel != null) pane?.end ?: 0.dp else 0.dp
         val place =
             Modifier.align(Alignment.BottomEnd)
                 .windowInsetsPadding(WindowInsets.displayCutout)
@@ -436,6 +446,13 @@ class PlayerActivity : AppCompatActivity() {
     private val contentFrame: View?
         get() = binding.playerView.findViewById(Media3R.id.exo_content_frame)
 
+    private fun visiblePicture(): IntRect? {
+        val player = viewModel.player
+        val isZoomed = playerGestureHelper?.isZoomEnabled == true
+        if (player !is MPVPlayer || isZoomed) return pictureBounds
+        return pictureBounds?.fit(player.videoSize.run { IntSize(width, height) })
+    }
+
     private fun movePicture(scale: Float, offset: Offset) {
         pictureScale = scale
         pictureOffset = offset
@@ -447,6 +464,17 @@ class PlayerActivity : AppCompatActivity() {
             view.translationX = offset.x
             view.translationY = offset.y
         }
+    }
+
+    private fun keepSubtitlesInside(picture: IntRect?) {
+        val view = binding.playerView.subtitleView ?: return
+        val inside = picture ?: IntRect(0, 0, view.width, view.height)
+        view.setPadding(
+            inside.left,
+            inside.top,
+            (view.width - inside.right).coerceAtLeast(0),
+            (view.height - inside.bottom).coerceAtLeast(0),
+        )
     }
 
     private fun placeSubtitles() {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -53,10 +55,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.KanapChapter
 import app.kanap.playback.Trickplay
@@ -79,7 +83,7 @@ private fun PlayerTools(
         shadowElevation = 6.dp,
     ) {
         Row(
-            modifier = Modifier.height(56.dp).padding(horizontal = Space.S4),
+            modifier = Modifier.height(TimeRowHeight).padding(horizontal = Space.S4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerIconButton(
@@ -95,37 +99,30 @@ private fun PlayerTools(
                 enabled = state.canNext,
             )
             VerticalDivider(modifier = Modifier.height(Space.S24).padding(horizontal = Space.S4))
-            PlayerPanel.entries
-                .filter { it != PlayerPanel.CHAPTERS || state.chapters.isNotEmpty() }
-                .forEach { panel ->
-                    val open = { onAction(PlayerControlsAction.OpenPanel(panel)) }
-                    if (panel == PlayerPanel.SPEED) {
-                        SpeedButton(speed = state.speed, enabled = state.isReady, onClick = open)
-                    } else {
-                        PlayerIconButton(
-                            icon = panel.icon,
-                            label = panel.title,
-                            onClick = open,
-                            enabled = state.isReady,
-                        )
-                    }
+            state.panels.forEach { panel ->
+                val open = { onAction(PlayerControlsAction.OpenPanel(panel)) }
+                if (panel == PlayerPanel.SPEED) {
+                    SpeedButton(speed = state.speed, enabled = state.isReady, onClick = open)
+                } else {
+                    PlayerIconButton(
+                        icon = panel.icon,
+                        label = panel.title,
+                        onClick = open,
+                        enabled = state.isReady,
+                    )
                 }
+            }
         }
     }
 }
 
 @Composable
 private fun SpeedButton(speed: Float, enabled: Boolean, onClick: () -> Unit) {
-    val label = stringResource(CoreR.string.player_speed)
     val text = speedText(speed)
     TextButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
-        modifier =
-            Modifier.heightIn(min = 48.dp).semantics {
-                contentDescription = label
-                stateDescription = text
-            },
+        modifier = Modifier.heightIn(min = 48.dp).speedSemantics(text),
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
         contentPadding = PaddingValues(horizontal = Space.S12),
@@ -166,8 +163,13 @@ internal fun PlayerSeekBar(
                 image = state.trickplay?.imageAt(position),
             )
         } else {
+            val fitTime =
+                TextAutoSize.StepBased(
+                    minFontSize = 8.sp,
+                    maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                )
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = TimeRowHeight),
                 horizontalArrangement = Arrangement.spacedBy(Space.S16),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -175,17 +177,32 @@ internal fun PlayerSeekBar(
                     text =
                         buildAnnotatedString {
                             append(time)
+                            if (!showTools) return@buildAnnotatedString
                             withStyle(SpanStyle(fontWeight = FontWeight.Medium)) {
                                 append(" / $total")
                                 chapter?.let { append(" · $it") }
                             }
                         },
                     modifier = Modifier.weight(1f),
+                    autoSize = if (showTools) null else fitTime,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = if (showTools) TextOverflow.Ellipsis else TextOverflow.Clip,
                     style = MaterialTheme.typography.labelLarge,
                 )
-                if (showTools) PlayerTools(state = state, onAction = onAction)
+                if (showTools) {
+                    PlayerTools(state = state, onAction = onAction)
+                } else {
+                    Spacer(Modifier.width(PaneButtonsWidth - Space.S16))
+                    Text(
+                        text = total,
+                        modifier = Modifier.weight(1f),
+                        autoSize = fitTime,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
             }
         }
         Slider(
@@ -199,9 +216,7 @@ internal fun PlayerSeekBar(
                 sliderState.value = it
             },
             onValueChangeFinished = {
-                onAction(
-                    PlayerControlsAction.Seek((sliderState.value * state.duration).toLong()),
-                )
+                onAction(PlayerControlsAction.Seek((sliderState.value * state.duration).toLong()))
                 isDragging = false
                 onDraggingChange(false)
             },

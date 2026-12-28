@@ -54,13 +54,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.times
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -73,10 +74,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toIntRect
+import androidx.compose.ui.unit.toRect
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import app.kanap.core.R as CoreR
 import app.kanap.playback.PlayerItem
@@ -86,32 +93,57 @@ import app.kanap.ui.navigation.barEdge
 import app.kit.theme.Space
 
 internal val PlayerPanelWidth = 320.dp
+internal val TimeRowHeight = 56.dp
+internal val PaneButtonsWidth = 192.dp
 private val PaneMargin = 12.dp
 private val PaneMinWidth = 720.dp
+private val SeekBarSpace = 56.dp
+internal val PaneControlsHeight = SeekBarSpace + TimeRowHeight + Space.S8
 
-internal class PlayerPane(val left: Dp, val top: Dp, val scale: Float, private val window: DpSize) {
-    val width = window.width * scale
-    val height = window.height * scale
-    val end = window.width - left - width
+internal class PlayerPane(area: Rect, val picture: IntRect, val end: Dp) {
+    private val frame = picture.toRect()
+    private val scale =
+        minOf(area.width / frame.width, area.height / frame.height).coerceAtLeast(0f)
+    private val offset = area.center - frame.center * scale
+
+    fun scaleAt(progress: Float): Float = lerp(1f, scale, progress)
+
+    fun offsetAt(progress: Float): Offset = offset * progress
+
+    fun pictureAt(progress: Float): Rect =
+        Rect(
+            frame.topLeft * scaleAt(progress) + offsetAt(progress),
+            frame.size * scaleAt(progress),
+        )
+}
+
+internal fun IntRect.fit(video: IntSize): IntRect {
+    if (video.width == 0 || video.height == 0) return this
+    val source = video.toSize()
+    val scale = ContentScale.Fit.computeScaleFactor(source, size.toSize())
+    val fitted = (source * scale).roundToIntSize()
+    return IntRect(topLeft + Alignment.Center.align(fitted, size, LayoutDirection.Ltr), fitted)
 }
 
 @Composable
-internal fun rememberPlayerPane(): PlayerPane? {
-    val density = LocalDensity.current
-    val container = LocalWindowInfo.current.containerSize
+internal fun rememberPlayerPane(picture: IntRect? = null): PlayerPane? {
+    val window = LocalWindowInfo.current.containerSize.toIntRect()
     val direction = LocalLayoutDirection.current
     val cutout = WindowInsets.displayCutout.asPaddingValues()
-    val window = with(density) { DpSize(container.width.toDp(), container.height.toDp()) }
-    if (window.width < PaneMinWidth) return null
-    val left = maxOf(PaneMargin, cutout.calculateLeftPadding(direction))
-    val right = maxOf(PaneMargin, cutout.calculateRightPadding(direction))
-    val width = window.width - left - PaneMargin - PlayerPanelWidth - right
-    return PlayerPane(
-        left = left,
-        top = maxOf(PaneMargin, cutout.calculateTopPadding()),
-        scale = width / window.width,
-        window = window,
-    )
+    with(LocalDensity.current) {
+        if (window.width.toDp() < PaneMinWidth) return null
+        val right = maxOf(PaneMargin, cutout.calculateRightPadding(direction))
+        val end = PaneMargin + PlayerPanelWidth + right
+        val area =
+            Rect(
+                left = maxOf(PaneMargin, cutout.calculateLeftPadding(direction)).toPx(),
+                top = maxOf(PaneMargin, cutout.calculateTopPadding()).toPx(),
+                right = window.right - end.toPx(),
+                bottom = window.bottom - PaneControlsHeight.toPx(),
+            )
+        val visible = picture?.intersect(window)?.takeUnless { it.isEmpty } ?: window
+        return PlayerPane(area = area, picture = visible, end = end)
+    }
 }
 
 @Composable
@@ -150,37 +182,43 @@ internal fun PlayerControls(
                 return@BoxWithConstraints
             }
             PlayerScrim(pane, progress)
-            val cutoutRight =
-                WindowInsets.displayCutout
-                    .asPaddingValues()
-                    .calculateRightPadding(LocalLayoutDirection.current)
-            val paneCenter = pane?.let { it.top + it.height / 2 - maxHeight / 2 } ?: 0.dp
+            val cutout = WindowInsets.displayCutout.asPaddingValues()
+            val direction = LocalLayoutDirection.current
+            val cutoutRight = cutout.calculateRightPadding(direction)
+            val paneLeft = (PaneMargin - cutout.calculateLeftPadding(direction)).coerceAtLeast(0.dp)
+            val belowPicture =
+                (maxHeight - cutout.calculateTopPadding()) / 2 - SeekBarSpace - TimeRowHeight / 2
             Box(
                 modifier =
                     Modifier.fillMaxSize()
-                        .absolutePadding(right = lerp(cutoutRight, pane?.end ?: 0.dp, progress))
+                        .absolutePadding(
+                            left = paneLeft * progress,
+                            right = lerp(cutoutRight, pane?.end ?: 0.dp, progress),
+                        )
                         .windowInsetsPadding(
                             WindowInsets.displayCutout.only(
                                 WindowInsetsSides.Left + WindowInsetsSides.Top,
                             ),
                         ),
             ) {
-                PlayerTopBar(
-                    state = state,
-                    onAction = onAction,
-                    modifier =
-                        Modifier.align(Alignment.TopCenter)
-                            .padding(horizontal = Space.S16, vertical = Space.S8)
-                            .padding(top = Space.S8 * progress, start = Space.S8 * progress)
-                            .graphicsLayer { alpha = chrome },
-                )
+                if (progress < 1f) {
+                    PlayerTopBar(
+                        state = state,
+                        onAction = onAction,
+                        modifier =
+                            Modifier.align(Alignment.TopCenter)
+                                .padding(horizontal = Space.S16, vertical = Space.S8)
+                                .graphicsLayer { alpha = chrome * (1f - progress) },
+                    )
+                }
                 PlayerButtons(
                     state = state,
+                    paneProgress = progress,
                     onAction = onAction,
                     modifier =
                         Modifier.align(Alignment.Center)
                             .padding(end = cardSpace.coerceAtLeast(0.dp) * (1f - progress))
-                            .offset(y = lerp(-Space.S16, paneCenter, progress))
+                            .offset(y = lerp(-Space.S16, belowPicture, progress))
                             .graphicsLayer { alpha = chrome },
                 )
                 PlayerSeekBar(
@@ -220,36 +258,16 @@ private fun DrawScope.drawScrims(alpha: Float) {
 @Composable
 private fun PlayerScrim(pane: PlayerPane?, progress: Float) {
     Canvas(modifier = Modifier.fillMaxSize()) {
-        if (pane == null || progress == 0f) {
-            drawScrims(1f)
-            return@Canvas
-        }
-        val left = pane.left.toPx() * progress
-        val top = pane.top.toPx() * progress
-        val scale = lerp(1f, pane.scale, progress)
-        val picture = Rect(Offset(left, top), size * scale)
+        drawScrims(1f - progress)
+        if (pane == null || progress == 0f) return@Canvas
         val outside =
             Path().apply {
                 fillType = PathFillType.EvenOdd
                 addRect(Rect(Offset.Zero, size))
-                addRoundRect(
-                    RoundRect(picture, CornerRadius(PaneCorner.toPx() * progress)),
-                )
+                val radius = CornerRadius(PaneCorner.toPx() * progress)
+                addRoundRect(RoundRect(pane.pictureAt(progress), radius))
             }
-        drawScrims(1f - progress)
         drawPath(outside, Color.Black)
-        drawRect(
-            brush =
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.72f),
-                    1f to Color.Transparent,
-                    startY = picture.top,
-                    endY = picture.top + picture.height / 2,
-                ),
-            topLeft = picture.topLeft,
-            size = Size(picture.width, picture.height / 2),
-            alpha = progress,
-        )
     }
 }
 
@@ -351,6 +369,7 @@ internal fun PlayerIconButton(
 @Composable
 private fun PlayerButtons(
     state: PlayerControlsState,
+    paneProgress: Float,
     onAction: (PlayerControlsAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -363,12 +382,20 @@ private fun PlayerButtons(
     val forward = (state.seekForward / 1000).toInt()
     val backLabel = pluralStringResource(CoreR.plurals.player_jump_back, back, back)
     val forwardLabel = pluralStringResource(CoreR.plurals.player_jump_forward, forward, forward)
+    val isSmall = paneProgress >= 0.5f
+    val playSize =
+        lerp(
+            IconButtonDefaults.largeContainerSize(IconButtonWidthOption.Wide),
+            IconButtonDefaults.mediumContainerSize(IconButtonWidthOption.Wide),
+            paneProgress,
+        )
+    val playIconSize = lerp(48.dp, SmallIconSize, paneProgress)
     ButtonGroup(
         overflowIndicator = { menuState ->
             ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
         },
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(Space.S32),
+        horizontalArrangement = Arrangement.spacedBy(lerp(Space.S32, Space.S12, paneProgress)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         jumpButton(
@@ -376,6 +403,7 @@ private fun PlayerButtons(
             seconds = back,
             label = backLabel,
             enabled = state.canRewind,
+            paneProgress = paneProgress,
             onClick = { onAction(PlayerControlsAction.Rewind) },
         )
         customItem(
@@ -386,15 +414,14 @@ private fun PlayerButtons(
                     onCheckedChange = { onAction(PlayerControlsAction.PlayPause) },
                     shapes =
                         IconButtonDefaults.toggleableShapes(
-                            shape = IconButtonDefaults.largeRoundShape,
-                            pressedShape = IconButtonDefaults.largePressedShape,
-                            checkedShape = IconButtonDefaults.largeSelectedRoundShape,
+                            pressedShape =
+                                if (isSmall) IconButtonDefaults.mediumPressedShape
+                                else IconButtonDefaults.largePressedShape,
+                            checkedShape =
+                                if (isSmall) IconButtonDefaults.mediumSelectedRoundShape
+                                else IconButtonDefaults.largeSelectedRoundShape,
                         ),
-                    modifier =
-                        Modifier.size(
-                                IconButtonDefaults.largeContainerSize(IconButtonWidthOption.Wide),
-                            )
-                            .animateWidth(interactionSource),
+                    modifier = Modifier.size(playSize).animateWidth(interactionSource),
                     colors =
                         IconButtonDefaults.filledIconToggleButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -406,7 +433,7 @@ private fun PlayerButtons(
                     if (state.isBuffering) {
                         LoadingIndicator(
                             modifier =
-                                Modifier.size(PlayIconSize).semantics {
+                                Modifier.size(playIconSize).semantics {
                                     contentDescription = playLabel
                                 },
                             color = MaterialTheme.colorScheme.onPrimary,
@@ -419,7 +446,7 @@ private fun PlayerButtons(
                                     else CoreR.drawable.ic_pause,
                                 ),
                             contentDescription = playLabel,
-                            modifier = Modifier.size(PlayIconSize),
+                            modifier = Modifier.size(playIconSize),
                         )
                     }
                 }
@@ -439,19 +466,20 @@ private fun PlayerButtons(
             seconds = forward,
             label = forwardLabel,
             enabled = state.canForward,
+            paneProgress = paneProgress,
             onClick = { onAction(PlayerControlsAction.Forward) },
         )
     }
 }
 
-private val PlayIconSize = 48.dp
-private val JumpButtonSize = 64.dp
+private val SmallIconSize = 28.dp
 
 private fun ButtonGroupScope.jumpButton(
     @DrawableRes icon: Int,
     seconds: Int,
     label: String,
     enabled: Boolean,
+    paneProgress: Float,
     onClick: () -> Unit,
 ) {
     customItem(
@@ -464,7 +492,8 @@ private fun ButtonGroupScope.jumpButton(
                         shape = IconButtonDefaults.mediumRoundShape,
                         pressedShape = IconButtonDefaults.mediumPressedShape,
                     ),
-                modifier = Modifier.size(JumpButtonSize).animateWidth(interactionSource),
+                modifier =
+                    Modifier.size(lerp(64.dp, 48.dp, paneProgress)).animateWidth(interactionSource),
                 enabled = enabled,
                 colors =
                     IconButtonDefaults.filledTonalIconButtonColors(
@@ -478,14 +507,14 @@ private fun ButtonGroupScope.jumpButton(
                     Icon(
                         painter = painterResource(icon),
                         contentDescription = label,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(lerp(36.dp, SmallIconSize, paneProgress)),
                     )
                     Text(
                         text = "$seconds",
                         modifier = Modifier.clearAndSetSemantics {},
                         fontSize =
                             with(LocalDensity.current) {
-                                (if (seconds < 100) 12.dp else 9.dp).toSp()
+                                ((if (seconds < 100) 12.dp else 9.dp) - 2.dp * paneProgress).toSp()
                             },
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.sp,
