@@ -49,8 +49,10 @@ val LocalOfflineMode = compositionLocalOf<Boolean> { error("Offline mode not def
 
 fun Modifier.parallaxLayoutModifier(scroll: () -> Int, rate: Int) =
     layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) { placeable.place(0, scroll() / rate) }
+        val height = constraints.maxHeight
+        val shift = scroll().coerceAtMost(height) / rate
+        val placeable = measurable.measure(constraints.copy(maxHeight = height - shift))
+        layout(placeable.width, height) { placeable.place(0, shift) }
     }
 
 data class SafePadding(val start: Dp, val top: Dp, val end: Dp, val bottom: Dp) {
