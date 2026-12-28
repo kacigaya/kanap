@@ -1,9 +1,7 @@
 package app.kanap.ui.detail
 
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,12 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import app.kanap.PlayerActivity
 import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapSeason
 import app.kanap.preview.dummySeason
@@ -39,7 +35,6 @@ import app.kanap.viewmodel.detail.SeasonState
 import app.kanap.viewmodel.detail.SeasonViewModel
 import app.kit.theme.Space
 import java.util.UUID
-import org.jellyfin.sdk.model.api.BaseItemKind
 
 @Composable
 fun SeasonScreen(
@@ -50,7 +45,6 @@ fun SeasonScreen(
     navigateToSeries: (seriesId: UUID) -> Unit,
     viewModel: SeasonViewModel = viewModel(),
 ) {
-    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(true) { viewModel.loadSeason(seasonId = seasonId) }
@@ -59,12 +53,6 @@ fun SeasonScreen(
         state = state.copy(season = state.season ?: openedItem<KanapSeason>(seasonId)),
         onAction = { action ->
             when (action) {
-                is SeasonAction.Play -> {
-                    val intent = Intent(context, PlayerActivity::class.java)
-                    intent.putExtra("itemId", seasonId.toString())
-                    intent.putExtra("itemKind", BaseItemKind.SEASON.serialName)
-                    context.startActivity(intent)
-                }
                 is SeasonAction.OnBackClick -> navigateBack()
                 is SeasonAction.OnHomeClick -> navigateHome()
                 is SeasonAction.NavigateToItem -> navigateToItem(action.item)
@@ -81,10 +69,6 @@ fun SeasonScreen(
 internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> Unit) {
     val safePadding = rememberSafePadding()
 
-    val paddingStart = safePadding.start + Space.S24
-    val paddingEnd = safePadding.end + Space.S24
-    val paddingBottom = safePadding.bottom + Space.S24
-
     val lazyListState = rememberLazyListState()
     val scroll = {
         if (lazyListState.firstVisibleItemIndex > 0) Int.MAX_VALUE
@@ -97,7 +81,7 @@ internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> 
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
                 state = lazyListState,
-                contentPadding = PaddingValues(bottom = paddingBottom),
+                contentPadding = PaddingValues(bottom = safePadding.bottom + Space.S24),
                 verticalArrangement = Arrangement.spacedBy(Space.S24),
             ) {
                 item {
@@ -105,15 +89,9 @@ internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> 
                         item = season,
                         scroll = scroll,
                         onColor = { color.value = it },
-                        content = {
-                            Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
-                                HeaderTitle(
-                                    title = season.seriesName,
-                                    logo = season.images.showLogo,
-                                )
-                            }
-                        },
-                    )
+                    ) {
+                        HeaderTitle(title = season.seriesName, logo = season.images.showLogo)
+                    }
                     ItemSheet(
                         item = season,
                         color = color.value,
@@ -128,9 +106,6 @@ internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> 
                     ) {
                         ItemButtonsBar(
                             item = season,
-                            onPlayClick = { startFromBeginning ->
-                                onAction(SeasonAction.Play(startFromBeginning = startFromBeginning))
-                            },
                             onPlayedChange = { played ->
                                 onAction(
                                     if (played) SeasonAction.MarkAsPlayed
@@ -143,9 +118,7 @@ internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> 
                                     else SeasonAction.UnmarkAsFavorite,
                                 )
                             },
-                            modifier =
-                                Modifier.padding(start = paddingStart, end = paddingEnd)
-                                    .fillMaxWidth(),
+                            modifier = Modifier.padding(safePadding.sides),
                             canPlay = state.episodes.isNotEmpty(),
                         )
                     }
@@ -154,7 +127,7 @@ internal fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> 
                     EpisodeCard(
                         episode = episode,
                         onClick = { onAction(SeasonAction.NavigateToItem(episode)) },
-                        modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
+                        modifier = Modifier.padding(safePadding.sides),
                     )
                 }
             }

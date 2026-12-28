@@ -106,7 +106,6 @@ fun KanapRoot(
                 entryDecorators = entryDecorators,
                 isOfflineMode = LocalOfflineMode.current,
                 permissionViewModel = permissionViewModel,
-                permissionApplicable = permissionState.currentRequest != null,
             )
         }
     } else {
@@ -114,7 +113,6 @@ fun KanapRoot(
             backStack = setupBackStack,
             entryDecorators = entryDecorators,
             permissionViewModel = permissionViewModel,
-            permissionApplicable = permissionState.currentRequest != null,
         )
     }
 }
@@ -141,21 +139,17 @@ private fun SetupNavigation(
     backStack: NavBackStack<NavKey>,
     entryDecorators: List<NavEntryDecorator<NavKey>>,
     permissionViewModel: PermissionViewModel,
-    permissionApplicable: Boolean,
 ) {
-    val navigate: (NavKey) -> Unit = backStack::add
     val goBack: () -> Unit = { backStack.removeLastOrNull() }
-    val navigateOrReuse: (NavKey) -> Unit = backStack::navigateOrReuse
 
     val entryProvider = entryProvider {
         setupEntries(
-            navigate = navigate,
+            navigate = backStack::add,
             goBack = goBack,
-            navigateOrReuse = navigateOrReuse,
+            navigateOrReuse = backStack::navigateOrReuse,
             showBack = backStack.size > 1,
             onSetupComplete = {},
             permissionViewModel = permissionViewModel,
-            permissionApplicable = permissionApplicable,
         )
     }
 

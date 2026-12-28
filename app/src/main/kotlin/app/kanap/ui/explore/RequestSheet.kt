@@ -1,13 +1,11 @@
 package app.kanap.ui.explore
 
 import android.net.Uri
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -44,14 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -72,39 +67,28 @@ import app.kanap.viewmodel.ExploreAction
 import app.kanap.viewmodel.ExploreState
 import app.kanap.viewmodel.RequestSheetState
 import app.kit.theme.Space
-import coil3.compose.AsyncImage
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ExploreSheet(state: ExploreState, onAction: (ExploreAction) -> Unit) {
     state.sheet?.let { sheet ->
         RecedePage()
-        RequestSheet(
-            state = sheet,
-            onRequest = { seasons ->
-                onAction(ExploreAction.OnRequestClick(sheet.media, seasons))
-            },
-            onDismiss = { onAction(ExploreAction.OnSheetDismiss) },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun RequestSheet(
-    state: RequestSheetState,
-    onRequest: (seasons: List<Int>) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        dragHandle = null,
-    ) {
-        RequestSheetContent(state = state, onRequest = onRequest)
+        ModalBottomSheet(
+            onDismissRequest = { onAction(ExploreAction.OnSheetDismiss) },
+            sheetState =
+                rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
+            dragHandle = null,
+        ) {
+            RequestSheetContent(
+                state = sheet,
+                onRequest = { seasons ->
+                    onAction(ExploreAction.OnRequestClick(sheet.media, seasons))
+                },
+            )
+        }
     }
 }
 
@@ -119,29 +103,16 @@ private val SheetPosterSink = 73.dp
 private fun RequestSheetHeader(media: SeerrMedia, logo: Uri?) {
     val textStart = Space.S24 + SheetPosterWidth + Space.S16
     Box(modifier = Modifier.fillMaxWidth().height(SheetBackdropHeight)) {
-        AsyncImage(
-            model = media.backdropUrl ?: media.posterUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        Artwork(
+            url = media.backdropUrl ?: media.posterUrl,
+            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
         )
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.45f),
-                    0.4f to Color.Transparent,
-                ),
-            )
-            drawRect(
-                Brush.verticalGradient(
-                    0.25f to Color.Transparent,
-                    0.56f to Color.Black.copy(alpha = 0.62f),
-                    1f to Color.Black.copy(alpha = 0.7f),
-                ),
-            )
-        }
+        Scrim(0f to Color.Black.copy(alpha = 0.45f), 0.4f to Color.Transparent)
+        Scrim(
+            0.25f to Color.Transparent,
+            0.56f to Color.Black.copy(alpha = 0.62f),
+            1f to Color.Black.copy(alpha = 0.7f),
+        )
         Box(
             modifier =
                 Modifier.align(Alignment.TopCenter)
@@ -189,10 +160,8 @@ private fun RequestSheetHeader(media: SeerrMedia, logo: Uri?) {
                     .height(SheetPosterSink - Space.S12)
                     .wrapContentHeight(Alignment.Bottom, unbounded = true),
         ) {
-            AsyncImage(
-                model = media.posterUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            Artwork(
+                url = media.posterUrl,
                 modifier =
                     Modifier.fillMaxWidth()
                         .height(SheetPosterRise + SheetPosterSink)

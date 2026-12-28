@@ -209,10 +209,8 @@ fun SettingsFileEditScreen(
         fileName = filePath.split("/").last(),
         initialText = state.initialText,
         onAction = { action ->
-            when (action) {
-                is SettingsFileEditAction.OnBackClick -> navigateBack()
-                else -> viewModel.onAction(action)
-            }
+            if (action is SettingsFileEditAction.OnBackClick) navigateBack()
+            else viewModel.onAction(action)
         },
     )
 }

@@ -56,23 +56,16 @@ import app.kanap.preview.dummyMovie
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.ui.theme.rememberArtworkColor
 import app.kanap.ui.theme.rememberArtworkColorReader
-import app.kanap.viewmodel.library.CollectionAction
 import app.kit.theme.Space
 import coil3.compose.AsyncImage
 
 private val StackColorFallback = Color(0xFF8A8580)
 
-internal fun Modifier.posterStack(color: Color?, surface: Color): Modifier =
-    posterStack(color, surface, scale = 1f)
-
-internal fun Modifier.scaledPosterStack(color: Color?, surface: Color): Modifier =
-    posterStack(color, surface, scale = 0.7f)
-
 private class StackLayer(val rise: Dp, val inset: Dp, val mix: Float)
 
 private val StackLayers = listOf(StackLayer(10.dp, 14.dp, 0.34f), StackLayer(5.dp, 7.dp, 0.62f))
 
-private fun Modifier.posterStack(color: Color?, surface: Color, scale: Float): Modifier =
+internal fun Modifier.posterStack(color: Color?, surface: Color, scale: Float = 1f): Modifier =
     drawBehind {
         StackLayers.forEach { layer ->
             val inset = layer.inset.toPx() * scale
@@ -132,51 +125,44 @@ fun ItemCard(
                 Modifier.onGloballyPositioned { poster[0] = it }
                     .graphicsLayer { alpha = if (lift?.lifted?.token == token) 0f else 1f },
         ) {
-            Box {
-                ItemPoster(
+            ItemPoster(
+                item = item,
+                direction = direction,
+                modifier = Modifier.artworkSource(token, direction, shape).clip(shape),
+                onColor = if (grouped) ({ artwork.value = it }) else null,
+            )
+            Row(
+                modifier = Modifier.align(Alignment.TopEnd).padding(Space.S8),
+                horizontalArrangement = Arrangement.spacedBy(Space.S8),
+            ) {
+                if (item.isDownloaded()) DownloadedBadge()
+                if (change?.played ?: item.played) PlayedBadge()
+                item.unplayedItemCount
+                    ?.takeIf { it > 0 && change?.played == null }
+                    ?.let { ItemCountBadge(it) }
+            }
+            if (direction == Direction.HORIZONTAL) {
+                ProgressBar(
                     item = item,
-                    direction = direction,
-                    modifier = Modifier.artworkSource(token, direction, shape).clip(shape),
-                    onColor = if (grouped) ({ artwork.value = it }) else null,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(Space.S8),
                 )
-                Row(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(Space.S8),
-                    horizontalArrangement = Arrangement.spacedBy(Space.S8),
-                ) {
-                    if (item.isDownloaded()) DownloadedBadge()
-                    if (change?.played ?: item.played) PlayedBadge()
-                    item.unplayedItemCount
-                        ?.takeIf { it > 0 && change?.played == null }
-                        ?.let { ItemCountBadge(it) }
-                }
-                if (direction == Direction.HORIZONTAL) {
-                    ProgressBar(
-                        item = item,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(Space.S8),
-                    )
-                }
             }
         }
         Spacer(modifier = Modifier.height(Space.S4))
-        val title =
-            when (item) {
-                is KanapEpisode -> item.seriesName
-                is KanapSeason -> if (showSeriesName) item.seriesName else item.name
-                else -> item.name
-            }
-        val subtitle =
-            details
-                ?: when (item) {
-                    is KanapEpisode ->
+        val (title, itemDetails) =
+            when {
+                item is KanapEpisode ->
+                    item.seriesName to
                         stringResource(
                             id = CoreR.string.episode_name_extended,
                             item.parentIndexNumber,
                             item.indexNumber,
                             item.name,
                         )
-                    is KanapSeason -> if (showSeriesName) item.name else null
-                    else -> null
-                }
+                item is KanapSeason && showSeriesName -> item.seriesName to item.name
+                else -> item.name to null
+            }
+        val subtitle = details ?: itemDetails
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
@@ -236,26 +222,18 @@ fun ItemPoster(
     modifier: Modifier = Modifier,
     onColor: ((Color) -> Unit)? = null,
 ) {
-    val readColor = onColor?.let { rememberArtworkColorReader(it) }
-    val context = LocalContext.current
-    var imageUri = item.images.primary
-
-    when (direction) {
-        Direction.HORIZONTAL -> {
-            if (item is KanapMovie) imageUri = item.images.backdrop
+    val imageUri =
+        when {
+            direction == Direction.HORIZONTAL && item is KanapMovie -> item.images.backdrop
+            direction == Direction.VERTICAL && item is KanapEpisode -> item.images.showPrimary
+            else -> item.images.primary
         }
-        Direction.VERTICAL -> {
-            when (item) {
-                is KanapEpisode -> imageUri = item.images.showPrimary
-            }
-        }
-    }
 
     AsyncImage(
-        model = context.localImage(imageUri),
+        model = LocalContext.current.localImage(imageUri),
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        onSuccess = readColor,
+        onSuccess = onColor?.let { rememberArtworkColorReader(it) },
         modifier =
             modifier
                 .aspectRatio(if (direction == Direction.HORIZONTAL) 1.77f else 0.66f)
@@ -267,7 +245,7 @@ fun ItemPoster(
 fun CollectionGrid(
     sections: List<CollectionSection>,
     innerPadding: PaddingValues,
-    onAction: (CollectionAction) -> Unit,
+    onItemClick: (KanapItem) -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCellsAdaptiveWithMinColumns(minSize = 160.dp, minColumns = 2),
@@ -285,7 +263,7 @@ fun CollectionGrid(
                     item = item,
                     direction =
                         if (item is KanapEpisode) Direction.HORIZONTAL else Direction.VERTICAL,
-                    onClick = { onAction(CollectionAction.OnItemClick(item)) },
+                    onClick = { onItemClick(item) },
                     modifier = Modifier.animateItem(),
                 )
             }

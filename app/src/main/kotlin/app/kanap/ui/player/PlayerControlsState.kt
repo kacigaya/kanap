@@ -3,12 +3,7 @@ package app.kanap.ui.player
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -70,24 +65,14 @@ sealed interface PlayerControlsAction {
 @OptIn(UnstableApi::class)
 @Composable
 fun rememberPlayerControlsState(player: Player): PlayerControlsState {
-    var state by remember(player) { mutableStateOf(player.controlsState()) }
-    DisposableEffect(player) {
-        val listener =
-            object : Player.Listener {
-                override fun onEvents(player: Player, events: Player.Events) {
-                    state = player.controlsState()
-                }
-            }
-        player.addListener(listener)
-        onDispose { player.removeListener(listener) }
-    }
+    val state = rememberPlayerState(player) { controlsState() }
     LaunchedEffect(player) {
         while (true) {
-            state = player.controlsState()
+            state.value = player.controlsState()
             delay(250.milliseconds)
         }
     }
-    return state
+    return state.value
 }
 
 @OptIn(UnstableApi::class)

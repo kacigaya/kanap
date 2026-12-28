@@ -52,11 +52,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.KanapBoxSet
+import app.kanap.data.model.KanapCollection
 import app.kanap.data.model.KanapEpisode
+import app.kanap.data.model.KanapFolder
 import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapMovie
-import app.kanap.data.model.KanapSeason
-import app.kanap.data.model.KanapShow
 import app.kanap.data.model.isDownloaded
 import app.kanap.data.model.isDownloading
 import app.kanap.viewmodel.detail.ItemChange
@@ -101,12 +101,7 @@ internal val LocalLift = staticCompositionLocalOf<LiftState?> { null }
 internal val LocalItemChanges = staticCompositionLocalOf<Map<UUID, ItemChange>> { emptyMap() }
 
 internal val KanapItem.canLift: Boolean
-    get() =
-        this is KanapMovie ||
-            this is KanapShow ||
-            this is KanapSeason ||
-            this is KanapEpisode ||
-            this is KanapBoxSet
+    get() = this !is KanapCollection && this !is KanapFolder
 
 private class LiftAction(val label: Int, val icon: Int, val onClick: () -> Unit)
 
@@ -127,41 +122,30 @@ internal fun LiftMenu(
     val favorite = change?.favorite ?: item.favorite
     val played = change?.played ?: item.played
     val offline = LocalOfflineMode.current
-    val actions = buildList {
-        if (item !is KanapBoxSet) {
-            add(
-                LiftAction(
-                    if (item.playbackPositionTicks > 0) CoreR.string.resume else CoreR.string.play,
-                    CoreR.drawable.ic_play,
-                    onPlay,
-                ),
-            )
-        }
-        add(
+    val canDownload =
+        !offline &&
+            (item is KanapMovie || item is KanapEpisode) &&
+            !item.isDownloaded() &&
+            !item.isDownloading()
+    val playLabel = if (item.playbackPositionTicks > 0) CoreR.string.resume else CoreR.string.play
+    val actions =
+        listOfNotNull(
+            LiftAction(playLabel, CoreR.drawable.ic_play, onPlay).takeIf { item !is KanapBoxSet },
             LiftAction(
                 if (favorite) CoreR.string.remove_from_favorites else CoreR.string.add_to_favorites,
                 if (favorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
             ) {
                 onFavorite(!favorite)
             },
-        )
-        add(
             LiftAction(
                 if (played) CoreR.string.mark_as_not_watched else CoreR.string.mark_as_watched,
                 if (played) CoreR.drawable.ic_x else CoreR.drawable.ic_check,
             ) {
                 onPlayed(!played)
             },
+            LiftAction(CoreR.string.action_download, CoreR.drawable.ic_download, onDownload)
+                .takeIf { canDownload },
         )
-        if (
-            !offline &&
-                (item is KanapMovie || item is KanapEpisode) &&
-                !item.isDownloaded() &&
-                !item.isDownloading()
-        ) {
-            add(LiftAction(CoreR.string.action_download, CoreR.drawable.ic_download, onDownload))
-        }
-    }
 
     RecedePage()
     val scope = rememberCoroutineScope()

@@ -1,6 +1,7 @@
 package app.kanap.ui.setup
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -8,7 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,16 +19,22 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -39,36 +46,132 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
-import app.kanap.ui.components.plus
+import app.kanap.ui.components.IconAction
 import app.kanap.ui.components.rememberSafePadding
 import app.kanap.ui.theme.KanapTheme
 import app.kit.theme.Space
 import coil3.compose.AsyncImage
 
 @Composable
-fun RootLayout(padding: PaddingValues = PaddingValues(), content: @Composable BoxScope.() -> Unit) {
+fun RootLayout(content: @Composable BoxScope.() -> Unit) {
     val safePadding = rememberSafePadding()
 
-    val safePaddingValues =
-        PaddingValues(
-            start = safePadding.start,
-            top = safePadding.top,
-            end = safePadding.end,
-            bottom = safePadding.bottom,
-        )
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .padding(
+                    start = safePadding.start,
+                    top = safePadding.top,
+                    end = safePadding.end,
+                    bottom = safePadding.bottom,
+                ),
+        content = content,
+    )
+}
 
-    Box(modifier = Modifier.fillMaxSize().padding(safePaddingValues + padding), content = content)
+@Composable
+internal fun BackButton(onClick: () -> Unit, contentDescription: String? = null) {
+    IconButton(
+        shapes = IconButtonDefaults.shapes(),
+        onClick = onClick,
+        modifier = Modifier.padding(start = 8.dp),
+    ) {
+        Icon(
+            painter = painterResource(CoreR.drawable.ic_arrow_left),
+            contentDescription = contentDescription,
+        )
+    }
+}
+
+@Composable
+internal fun BoxScope.ChangeServerButton(onClick: () -> Unit) {
+    IconAction(
+        icon = CoreR.drawable.ic_server,
+        label = stringResource(CoreR.string.home_choose_server),
+        onClick = onClick,
+        modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
+    )
+}
+
+@Composable
+internal fun ColumnScope.SetupHeader(title: String) {
+    Image(
+        painter = painterResource(id = CoreR.drawable.ic_banner),
+        contentDescription = null,
+        modifier = Modifier.width(250.dp).align(Alignment.CenterHorizontally),
+    )
+    Spacer(modifier = Modifier.height(32.dp))
+    Text(
+        text = title,
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.headlineMediumEmphasized,
+    )
+}
+
+@Composable
+internal fun SetupMessage(
+    title: String,
+    text: String,
+    secondaryLabel: String,
+    onSecondaryClick: () -> Unit,
+    primaryLabel: String,
+    onPrimaryClick: () -> Unit,
+    notice: String? = null,
+    picture: @Composable () -> Unit,
+) {
+    RootLayout {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState()),
+        ) {
+            picture()
+            Text(text = title, style = MaterialTheme.typography.headlineSmall)
+            listOfNotNull(text, notice).forEach {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Spacer(modifier = Modifier.height(32.dp))
+            Column(modifier = Modifier.widthIn(max = 480.dp)) {
+                OutlinedButton(
+                    shapes = ButtonDefaults.shapes(),
+                    onClick = onSecondaryClick,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = secondaryLabel)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(
+                    shapes = ButtonDefaults.shapes(),
+                    onClick = onPrimaryClick,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = primaryLabel)
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -201,7 +304,10 @@ fun UserItem(
         }.toShape()
     var hasImage by remember(image) { mutableStateOf(image != null) }
 
-    Column(
+    UserTile(
+        name = name,
+        shape = shape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
         modifier =
             modifier
                 .clip(MaterialTheme.shapes.large)
@@ -214,74 +320,65 @@ fun UserItem(
                                 it()
                             }
                         },
-                )
-                .padding(Space.S8),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.S8),
+                ),
     ) {
-        Box(
-            modifier =
-                Modifier.size(UserImageSize)
-                    .clip(shape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = name.take(1).uppercase(),
-                modifier = Modifier.clearAndSetSemantics {},
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                style = MaterialTheme.typography.displayMediumEmphasized,
+        Text(
+            text = name.take(1).uppercase(),
+            modifier = Modifier.clearAndSetSemantics {},
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            style = MaterialTheme.typography.displayMediumEmphasized,
+        )
+        if (hasImage) {
+            AsyncImage(
+                model = image,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                onError = { hasImage = false },
+                contentScale = ContentScale.Crop,
             )
-            if (hasImage) {
-                AsyncImage(
-                    model = image,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    onError = { hasImage = false },
-                    contentScale = ContentScale.Crop,
-                )
-            }
         }
-        UserName(name)
     }
 }
 
 @Composable
-fun AddUserItem(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AddUserItem(onClick: () -> Unit) {
+    UserTile(
+        name = stringResource(CoreR.string.users_add),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
+    ) {
+        Icon(painter = painterResource(CoreR.drawable.ic_plus), contentDescription = null)
+    }
+}
+
+@Composable
+private fun UserTile(
+    name: String,
+    shape: Shape,
+    color: Color,
+    modifier: Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
     Column(
-        modifier =
-            modifier
-                .clip(MaterialTheme.shapes.large)
-                .clickable(onClick = onClick)
-                .padding(Space.S8),
+        modifier = modifier.padding(Space.S8),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.S8),
     ) {
         Box(
-            modifier =
-                Modifier.size(UserImageSize)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            modifier = Modifier.size(112.dp).clip(shape).background(color),
             contentAlignment = Alignment.Center,
-        ) {
-            Icon(painter = painterResource(CoreR.drawable.ic_plus), contentDescription = null)
-        }
-        UserName(stringResource(CoreR.string.users_add))
+            content = content,
+        )
+        Text(
+            text = name,
+            textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
     }
 }
-
-@Composable
-private fun UserName(name: String) {
-    Text(
-        text = name,
-        textAlign = TextAlign.Center,
-        overflow = TextOverflow.Ellipsis,
-        maxLines = 1,
-        style = MaterialTheme.typography.titleMediumEmphasized,
-    )
-}
-
-private val UserImageSize = 112.dp
 
 @Composable
 @Preview(showBackground = true)

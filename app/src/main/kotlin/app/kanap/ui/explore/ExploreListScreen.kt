@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -30,7 +31,6 @@ import app.kanap.data.seerr.SeerrRequest
 import app.kanap.ui.components.GridCellsAdaptiveWithMinColumns
 import app.kanap.ui.components.LocalBarSpace
 import app.kanap.ui.components.PageTopBar
-import app.kanap.ui.components.plus
 import app.kanap.viewmodel.ExploreAction
 import app.kanap.viewmodel.ExploreList
 import app.kanap.viewmodel.ExploreState
@@ -40,10 +40,10 @@ import app.kit.ui.RefreshBox
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun MediaGrid(
+private fun MediaGrid(
     state: ExploreState,
     onAction: (ExploreAction) -> Unit,
-    requests: List<SeerrRequest>? = null,
+    requests: List<SeerrRequest>?,
 ) {
     LazyVerticalGrid(
         columns = GridCellsAdaptiveWithMinColumns(minSize = 160.dp, minColumns = 2),
@@ -101,6 +101,7 @@ internal fun ErrorText(error: UiText, modifier: Modifier = Modifier) {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExploreListScreen(
     list: ExploreList,
@@ -113,43 +114,21 @@ fun ExploreListScreen(
     LaunchedEffect(state.session) { if (state.session == null) navigateBack() }
     RequestedSnackbar(viewModel)
 
-    ExploreListScreenLayout(
-        list = list,
-        state = state,
-        onAction = { action ->
-            if (action is ExploreAction.OnBackClick) navigateBack()
-            viewModel.onAction(action)
-        },
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ExploreListScreenLayout(
-    list: ExploreList,
-    state: ExploreState,
-    onAction: (ExploreAction) -> Unit,
-) {
     Scaffold(
         modifier = Modifier.fillMaxSize().recalculateWindowInsets(),
-        topBar = {
-            PageTopBar(
-                title = stringResource(list.title),
-                onBack = { onAction(ExploreAction.OnBackClick) },
-            )
-        },
+        topBar = { PageTopBar(title = stringResource(list.title), onBack = navigateBack) },
     ) { innerPadding ->
         RefreshBox(
             refreshing = state.isLoading,
-            onRefresh = { onAction(ExploreAction.OnRefresh) },
+            onRefresh = { viewModel.onAction(ExploreAction.OnRefresh) },
             modifier = Modifier.padding(innerPadding).fillMaxSize(),
         ) {
             MediaGrid(
                 state = state,
-                onAction = onAction,
+                onAction = viewModel::onAction,
                 requests = state.requests.takeIf { list == ExploreList.REQUESTS },
             )
         }
     }
-    ExploreSheet(state = state, onAction = onAction)
+    ExploreSheet(state = state, onAction = viewModel::onAction)
 }

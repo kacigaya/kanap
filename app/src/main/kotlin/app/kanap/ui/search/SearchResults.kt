@@ -36,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,7 +46,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.KanapBoxSet
@@ -67,6 +65,7 @@ import app.kanap.ui.components.number
 import app.kanap.ui.components.rememberArtworkToken
 import app.kanap.ui.components.rememberSafePadding
 import app.kanap.ui.components.runtimeText
+import app.kanap.ui.explore.Artwork
 import app.kanap.ui.explore.PosterRow
 import app.kanap.ui.explore.StatusLabel
 import app.kanap.ui.explore.mediaDetails
@@ -75,7 +74,6 @@ import app.kanap.viewmodel.ExploreState
 import app.kanap.viewmodel.SearchAction
 import app.kanap.viewmodel.SearchState
 import app.kit.theme.Space
-import coil3.compose.AsyncImage
 
 private val FullWidth: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
 
@@ -171,14 +169,7 @@ internal fun SearchResults(
                     title = highlighted(media.title, query),
                     details = mediaDetails(media),
                     onClick = { onExploreAction(ExploreAction.OnMediaClick(media)) },
-                    poster = {
-                        AsyncImage(
-                            model = media.posterUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    },
+                    poster = { Artwork(media.posterUrl) },
                 ) {
                     StatusLabel(media.status, maxLines = 1)
                 }
@@ -321,13 +312,11 @@ private fun LibraryRow(item: KanapItem, query: String, onAction: (SearchAction) 
 private fun highlighted(title: String, query: String): AnnotatedString {
     val color = MaterialTheme.colorScheme.primary
     val start = matchStart(title, query)
-    if (start < 0) return AnnotatedString(title)
     return buildAnnotatedString {
-        append(title.take(start))
-        withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) {
-            append(title.substring(start, start + query.length))
+        append(title)
+        if (start >= 0) {
+            addStyle(SpanStyle(color, fontWeight = FontWeight.Bold), start, start + query.length)
         }
-        append(title.drop(start + query.length))
     }
 }
 

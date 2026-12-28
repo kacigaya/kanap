@@ -26,7 +26,6 @@ import app.kanap.preview.dummyMovies
 import app.kanap.ui.components.CollapsingTopBar
 import app.kanap.ui.components.CollectionGrid
 import app.kanap.ui.theme.KanapTheme
-import app.kanap.viewmodel.library.CollectionAction
 import app.kanap.viewmodel.library.CollectionState
 import app.kanap.viewmodel.library.CollectionViewModel
 import app.kanap.viewmodel.library.FavoritesViewModel
@@ -47,12 +46,8 @@ fun CollectionScreen(
     CollectionScreenLayout(
         collectionName = collectionName,
         state = state,
-        onAction = { action ->
-            when (action) {
-                is CollectionAction.OnItemClick -> onItemClick(action.item)
-                is CollectionAction.OnBackClick -> navigateBack()
-            }
-        },
+        onItemClick = onItemClick,
+        navigateBack = navigateBack,
     )
 }
 
@@ -61,7 +56,8 @@ fun CollectionScreen(
 fun CollectionScreenLayout(
     collectionName: String,
     state: CollectionState,
-    onAction: (CollectionAction) -> Unit,
+    onItemClick: (KanapItem) -> Unit,
+    navigateBack: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -73,13 +69,17 @@ fun CollectionScreenLayout(
         topBar = {
             CollapsingTopBar(
                 title = collectionName,
-                onBack = { onAction(CollectionAction.OnBackClick) },
+                onBack = navigateBack,
                 scrollBehavior = scrollBehavior,
             )
         },
         contentWindowInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout),
     ) { innerPadding ->
-        CollectionGrid(sections = state.sections, innerPadding = innerPadding, onAction = onAction)
+        CollectionGrid(
+            sections = state.sections,
+            innerPadding = innerPadding,
+            onItemClick = onItemClick,
+        )
     }
 }
 
@@ -100,7 +100,8 @@ private fun CollectionScreenLayoutPreview() {
                             ),
                         ),
                 ),
-            onAction = {},
+            onItemClick = {},
+            navigateBack = {},
         )
     }
 }
@@ -118,12 +119,8 @@ fun FavoritesScreen(
     CollectionScreenLayout(
         collectionName = stringResource(CoreR.string.title_favorite),
         state = state,
-        onAction = { action ->
-            when (action) {
-                is CollectionAction.OnItemClick -> onItemClick(action.item)
-                is CollectionAction.OnBackClick -> navigateBack()
-            }
-        },
+        onItemClick = onItemClick,
+        navigateBack = navigateBack,
     )
 }
 
@@ -144,7 +141,8 @@ private fun FavoritesScreenLayoutPreview() {
                             ),
                         ),
                 ),
-            onAction = {},
+            onItemClick = {},
+            navigateBack = {},
         )
     }
 }

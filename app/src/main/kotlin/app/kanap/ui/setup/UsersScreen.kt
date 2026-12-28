@@ -1,21 +1,17 @@
 package app.kanap.ui.setup
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +34,6 @@ import app.kanap.data.model.User
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.util.ObserveAsEvents
 import app.kanap.viewmodel.setup.UsersAction
-import app.kanap.viewmodel.setup.UsersEvent
 import app.kanap.viewmodel.setup.UsersState
 import app.kanap.viewmodel.setup.UsersViewModel
 import app.kit.theme.Space
@@ -61,11 +54,7 @@ fun UsersScreen(
 
     LaunchedEffect(true) { viewModel.loadUsers() }
 
-    ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            is UsersEvent.NavigateToHome -> navigateToHome()
-        }
-    }
+    ObserveAsEvents(viewModel.events) { navigateToHome() }
 
     UsersScreenLayout(
         state = state,
@@ -89,8 +78,7 @@ internal fun UsersScreenLayout(
     showBack: Boolean = true,
     onAction: (UsersAction) -> Unit,
 ) {
-    var openDeleteDialog by remember { mutableStateOf(false) }
-    var selectedUser by remember { mutableStateOf<User?>(null) }
+    var deleteUser by remember { mutableStateOf<User?>(null) }
 
     RootLayout {
         Column(
@@ -101,17 +89,7 @@ internal fun UsersScreenLayout(
                     .align(Alignment.Center),
         ) {
             Spacer(modifier = Modifier.weight(0.2f))
-            Image(
-                painter = painterResource(id = CoreR.drawable.ic_banner),
-                contentDescription = null,
-                modifier = Modifier.width(250.dp).align(Alignment.CenterHorizontally),
-            )
-            Spacer(modifier = Modifier.height(32.dp))
-            Text(
-                text = stringResource(CoreR.string.users),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMediumEmphasized,
-            )
+            SetupHeader(stringResource(CoreR.string.users))
             Text(
                 text = stringResource(CoreR.string.server_subtitle, state.serverName ?: ""),
                 style = MaterialTheme.typography.titleMedium,
@@ -136,10 +114,7 @@ internal fun UsersScreenLayout(
                             image = state.images[user.id],
                             index = index,
                             onClick = { onAction(UsersAction.OnUserClick(userId = user.id)) },
-                            onLongClick = {
-                                selectedUser = user
-                                openDeleteDialog = true
-                            },
+                            onLongClick = { deleteUser = user },
                         )
                     }
                     itemsIndexed(state.publicUsers, key = { _, user -> user.id }) { index, user ->
@@ -160,27 +135,12 @@ internal fun UsersScreenLayout(
             }
         }
         if (showBack) {
-            IconButton(
-                shapes = IconButtonDefaults.shapes(),
+            BackButton(
                 onClick = { onAction(UsersAction.OnBackClick) },
-                modifier = Modifier.padding(start = 8.dp),
-            ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_arrow_left),
-                    contentDescription = stringResource(CoreR.string.back),
-                )
-            }
-        }
-        IconButton(
-            shapes = IconButtonDefaults.shapes(),
-            onClick = { onAction(UsersAction.OnChangeServerClick) },
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
-        ) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_server),
-                contentDescription = stringResource(CoreR.string.home_choose_server),
+                contentDescription = stringResource(CoreR.string.back),
             )
         }
+        ChangeServerButton(onClick = { onAction(UsersAction.OnChangeServerClick) })
         if (state.users.isEmpty() && state.publicUsers.isEmpty()) {
             ExtendedFloatingActionButton(
                 onClick = { onAction(UsersAction.OnAddClick) },
@@ -190,17 +150,17 @@ internal fun UsersScreenLayout(
             )
         }
 
-        if (openDeleteDialog && selectedUser != null) {
+        deleteUser?.let { user ->
             ConfirmDialog(
                 title = stringResource(CoreR.string.remove_user_dialog),
-                text = stringResource(CoreR.string.remove_user_dialog_text, selectedUser!!.name),
+                text = stringResource(CoreR.string.remove_user_dialog_text, user.name),
                 confirmLabel = stringResource(CoreR.string.remove),
                 cancelLabel = stringResource(CoreR.string.cancel),
                 onConfirm = {
-                    openDeleteDialog = false
-                    onAction(UsersAction.OnDeleteUser(selectedUser!!.id))
+                    deleteUser = null
+                    onAction(UsersAction.OnDeleteUser(user.id))
                 },
-                onDismiss = { openDeleteDialog = false },
+                onDismiss = { deleteUser = null },
             )
         }
     }

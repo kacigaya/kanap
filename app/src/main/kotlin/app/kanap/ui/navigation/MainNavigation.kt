@@ -124,7 +124,6 @@ internal fun MainNavigation(
     entryDecorators: List<NavEntryDecorator<NavKey>>,
     isOfflineMode: Boolean,
     permissionViewModel: PermissionViewModel,
-    permissionApplicable: Boolean,
 ) {
     val navigationItems =
         when (isOfflineMode) {
@@ -188,7 +187,6 @@ internal fun MainNavigation(
         mainEntries(
             navigator = navigator,
             permissionViewModel = permissionViewModel,
-            permissionApplicable = permissionApplicable,
             onDownloadsSelectingChange = { selectingDownloads = it },
             onContentChange = expandBar,
         )
@@ -207,7 +205,6 @@ internal fun MainNavigation(
                             contentDescription = null,
                         )
                     },
-                    enabled = item.enabled,
                     label = { Text(text = stringResource(item.title)) },
                 )
             }

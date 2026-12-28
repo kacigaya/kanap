@@ -6,36 +6,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kanap.core.R as CoreR
 import app.kanap.ui.theme.KanapTheme
@@ -54,15 +38,9 @@ fun PermissionScreen(
     val context = LocalContext.current
 
     // Re-check when returning to the screen, e.g. after visiting the system settings.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.onAction(PermissionAction.Check)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    LifecycleResumeEffect(Unit) {
+        viewModel.onAction(PermissionAction.Check)
+        onPauseOrDispose {}
     }
 
     // Only set for the upgrader interstitial: back dismisses it for the session without
@@ -114,67 +92,33 @@ private fun PermissionScreenLayout(
     onOpenSettingsClick: () -> Unit,
     onSkipClick: () -> Unit,
 ) {
-    RootLayout(padding = PaddingValues(horizontal = 24.dp)) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()),
-        ) {
-            Icon(
-                painter = painterResource(id = icon),
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(rationale),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
+    SetupMessage(
+        title = stringResource(title),
+        text = stringResource(rationale),
+        secondaryLabel = stringResource(CoreR.string.permission_btn_not_now),
+        onSecondaryClick = onSkipClick,
+        primaryLabel =
+            stringResource(
+                if (permanentlyDenied) {
+                    CoreR.string.permission_btn_open_settings
+                } else {
+                    CoreR.string.permission_btn_grant
+                },
+            ),
+        onPrimaryClick = if (permanentlyDenied) onOpenSettingsClick else onGrantClick,
+        notice =
             if (permanentlyDenied) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text =
-                        stringResource(
-                            CoreR.string.permission_permanently_denied,
-                            stringResource(title),
-                        ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Spacer(modifier = Modifier.height(32.dp))
-            Column(modifier = Modifier.widthIn(max = 480.dp)) {
-                OutlinedButton(
-                    onClick = onSkipClick,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(CoreR.string.permission_btn_not_now))
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Button(
-                    shapes = ButtonDefaults.shapes(),
-                    onClick = if (permanentlyDenied) onOpenSettingsClick else onGrantClick,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text =
-                            stringResource(
-                                if (permanentlyDenied) {
-                                    CoreR.string.permission_btn_open_settings
-                                } else {
-                                    CoreR.string.permission_btn_grant
-                                },
-                            ),
-                    )
-                }
-            }
-        }
+                stringResource(CoreR.string.permission_permanently_denied, stringResource(title))
+            } else {
+                null
+            },
+    ) {
+        Icon(
+            painter = painterResource(id = icon),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 

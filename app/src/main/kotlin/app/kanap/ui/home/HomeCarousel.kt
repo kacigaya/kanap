@@ -1,7 +1,6 @@
 package app.kanap.ui.home
 
 import android.animation.ValueAnimator
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,13 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
@@ -52,6 +49,8 @@ import app.kanap.ui.components.SectionHeader
 import app.kanap.ui.components.artworkSource
 import app.kanap.ui.components.blend
 import app.kanap.ui.components.rememberArtworkToken
+import app.kanap.ui.explore.HeroScrim
+import app.kanap.ui.explore.Scrim
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.ui.theme.artworkWash
 import app.kanap.ui.theme.rememberArtworkColorReader
@@ -198,16 +197,9 @@ fun HomeCarouselItem(
     val token = rememberArtworkToken()
     val transitions = LocalArtworkTransitions.current
     var hasLogo by remember(item.images.logo) { mutableStateOf(item.images.logo != null) }
-    val colorStops =
-        if (hasLogo) {
-            arrayOf(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))
-        } else {
-            arrayOf(
-                0f to Color.Black.copy(alpha = 0.2f),
-                0.45f to Color.Black.copy(alpha = 0.55f),
-                1f to Color.Black.copy(alpha = 0.75f),
-            )
-        }
+    val shape = RoundedCornerShape(DeckCorner)
+    val artwork =
+        if (enabled) Modifier.artworkSource(token, Direction.HORIZONTAL, shape) else Modifier
 
     Box(
         modifier =
@@ -223,27 +215,14 @@ fun HomeCarouselItem(
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier =
-                Modifier.then(
-                        if (enabled) {
-                            Modifier.artworkSource(
-                                token,
-                                Direction.HORIZONTAL,
-                                RoundedCornerShape(DeckCorner),
-                            )
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = PARALLAX_ZOOM
-                        scaleY = PARALLAX_ZOOM
-                        translationX = size.width * PARALLAX_SHIFT * parallax()
-                    },
+                artwork.fillMaxSize().graphicsLayer {
+                    scaleX = PARALLAX_ZOOM
+                    scaleY = PARALLAX_ZOOM
+                    translationX = size.width * PARALLAX_SHIFT * parallax()
+                },
         )
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(brush = Brush.verticalGradient(colorStops = colorStops))
-        }
+        if (hasLogo) Scrim(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))
+        else HeroScrim()
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             ItemTitle(
                 title = item.name,

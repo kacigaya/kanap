@@ -1,5 +1,6 @@
 package app.kanap.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +28,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.util.fastFilterNotNull
 import app.kanap.core.R as CoreR
 import app.kanap.data.Preference as PreferenceBackend
 import app.kanap.ui.components.BaseDialog
@@ -38,99 +38,56 @@ import app.kanap.viewmodel.settings.PreferenceLongInput
 import app.kit.theme.Space
 
 @Composable
-fun SettingsIntInputCard(
-    preference: PreferenceIntInput,
-    onUpdate: (value: Int) -> Unit,
-    modifier: Modifier = Modifier,
-    index: Int = 0,
-    count: Int = 1,
-) {
-    var showDialog by remember { mutableStateOf(false) }
-
-    val prefix = preference.prefixRes?.let { stringResource(it) }
-
-    val suffix = preference.suffixRes?.let { stringResource(it) }
-
-    SettingsNumberInputCard(
-        preference = preference,
-        text = listOf(prefix, preference.value, suffix).fastFilterNotNull().joinToString(" "),
-        onClick = { showDialog = true },
-        modifier = modifier,
-        index = index,
-        count = count,
-    )
-
-    if (showDialog) {
-        SettingsIntInputDialog(
-            preference = preference,
-            onUpdate = { value ->
-                showDialog = false
-                onUpdate(value)
-            },
-            onDismissRequest = { showDialog = false },
-        )
-    }
-}
-
-@Composable
-fun SettingsLongInputCard(
-    preference: PreferenceLongInput,
-    onUpdate: (value: Long) -> Unit,
-    modifier: Modifier = Modifier,
-    index: Int = 0,
-    count: Int = 1,
-) {
-    var showDialog by remember { mutableStateOf(false) }
-
-    val prefix = preference.prefixRes?.let { stringResource(it) }
-
-    val suffix = preference.suffixRes?.let { stringResource(it) }
-
-    SettingsNumberInputCard(
-        preference = preference,
-        text = listOf(prefix, preference.value, suffix).fastFilterNotNull().joinToString(" "),
-        onClick = { showDialog = true },
-        modifier = modifier,
-        index = index,
-        count = count,
-    )
-
-    if (showDialog) {
-        SettingsLongInputDialog(
-            preference = preference,
-            onUpdate = { value ->
-                showDialog = false
-                onUpdate(value)
-            },
-            onDismissRequest = { showDialog = false },
-        )
-    }
-}
-
-@Composable
-fun SettingsNumberInputCard(
+fun <T : Any> SettingsNumberInputCard(
     preference: PreferenceItem,
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    value: T,
+    @StringRes suffixRes: Int?,
+    parse: (String) -> T?,
+    onUpdate: (T) -> Unit,
     index: Int = 0,
     count: Int = 1,
 ) {
-    PreferenceRow(preference, index, count, modifier, summary = text, onClick = onClick)
+    var showDialog by remember { mutableStateOf(false) }
+    val suffix = suffixRes?.let { stringResource(it) }
+
+    PreferenceRow(
+        preference,
+        index,
+        count,
+        summary = listOfNotNull(value, suffix).joinToString(" "),
+    ) {
+        showDialog = true
+    }
+
+    if (showDialog) {
+        SettingsNumberInputDialog(
+            preference = preference,
+            initialValue = value.toString(),
+            onUpdate = { text ->
+                parse(text)?.let {
+                    showDialog = false
+                    onUpdate(it)
+                }
+            },
+            onDismissRequest = { showDialog = false },
+            suffix = suffix,
+        )
+    }
 }
 
 @Preview
 @Composable
 private fun SettingsIntInputCardPreview() {
     KanapTheme {
-        SettingsIntInputCard(
+        SettingsNumberInputCard(
             preference =
                 PreferenceIntInput(
                     nameStringResource = CoreR.string.settings_cache_size,
                     backendPreference = PreferenceBackend("", 0),
-                    suffixRes = CoreR.string.mb,
-                    value = 25,
                 ),
+            value = 25,
+            suffixRes = CoreR.string.mb,
+            parse = { it.toIntOrNull() },
             onUpdate = {},
         )
     }
@@ -140,51 +97,18 @@ private fun SettingsIntInputCardPreview() {
 @Composable
 private fun SettingsLongInputCardPreview() {
     KanapTheme {
-        SettingsLongInputCard(
+        SettingsNumberInputCard(
             preference =
                 PreferenceLongInput(
                     nameStringResource = CoreR.string.settings_cache_size,
                     backendPreference = PreferenceBackend("", 0L),
-                    suffixRes = CoreR.string.mb,
-                    value = 25,
                 ),
+            value = 25L,
+            suffixRes = CoreR.string.mb,
+            parse = { it.toLongOrNull() },
             onUpdate = {},
         )
     }
-}
-
-@Composable
-fun SettingsIntInputDialog(
-    preference: PreferenceIntInput,
-    onUpdate: (value: Int) -> Unit,
-    onDismissRequest: () -> Unit,
-) {
-    val suffix = preference.suffixRes?.let { stringResource(it) }
-
-    SettingsNumberInputDialog(
-        preference = preference,
-        initialValue = preference.value.toString(),
-        onUpdate = { value -> value.toIntOrNull()?.let { value -> onUpdate(value) } },
-        onDismissRequest = onDismissRequest,
-        suffix = suffix,
-    )
-}
-
-@Composable
-fun SettingsLongInputDialog(
-    preference: PreferenceLongInput,
-    onUpdate: (value: Long) -> Unit,
-    onDismissRequest: () -> Unit,
-) {
-    val suffix = preference.suffixRes?.let { stringResource(it) }
-
-    SettingsNumberInputDialog(
-        preference = preference,
-        initialValue = preference.value.toString(),
-        onUpdate = { value -> value.toLongOrNull()?.let { value -> onUpdate(value) } },
-        onDismissRequest = onDismissRequest,
-        suffix = suffix,
-    )
 }
 
 @Composable
@@ -202,9 +126,6 @@ fun SettingsNumberInputDialog(
     }
 
     val focusRequester = remember { FocusRequester() }
-
-    // Only digits pattern
-    val pattern = remember { Regex("^\\d+\$") }
 
     LaunchedEffect(true) { focusRequester.requestFocus() }
 
@@ -234,9 +155,7 @@ fun SettingsNumberInputDialog(
             TextField(
                 value = textFieldValue,
                 onValueChange = {
-                    if (it.text.isEmpty() || it.text.matches(pattern)) {
-                        textFieldValue = it
-                    }
+                    if (it.text.all(Char::isDigit)) textFieldValue = it
                 },
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 suffix = { suffix?.let { Text(text = it) } },

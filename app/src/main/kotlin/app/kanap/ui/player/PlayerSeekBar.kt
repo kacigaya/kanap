@@ -318,14 +318,7 @@ private fun ScrubPreview(time: String, chapter: String?, fraction: Float, image:
             shadowElevation = 6.dp,
         ) {
             Column {
-                image?.let {
-                    Image(
-                        bitmap = it.asImageBitmap(),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxWidth().height(108.dp),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
+                Thumbnail(image, Modifier.fillMaxWidth().height(108.dp))
                 Row(
                     modifier =
                         Modifier.fillMaxWidth()
@@ -348,6 +341,17 @@ private fun ScrubPreview(time: String, chapter: String?, fraction: Float, image:
             }
         }
     }
+}
+
+@Composable
+internal fun Thumbnail(image: Bitmap?, modifier: Modifier) {
+    if (image == null) return
+    Image(
+        bitmap = image.asImageBitmap(),
+        contentDescription = null,
+        modifier = modifier,
+        contentScale = ContentScale.Crop,
+    )
 }
 
 internal fun Trickplay.imageAt(position: Long): Bitmap? =

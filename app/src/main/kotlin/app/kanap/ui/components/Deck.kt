@@ -41,7 +41,6 @@ internal fun <T> HeroDeck(
     items: List<T>,
     state: PagerState,
     itemsPadding: PaddingValues,
-    modifier: Modifier = Modifier,
     card: @Composable (item: T, front: Boolean, offset: () -> Float) -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
@@ -49,7 +48,7 @@ internal fun <T> HeroDeck(
     val shape = RoundedCornerShape(DeckCorner)
     HorizontalPager(
         state = state,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         contentPadding =
             PaddingValues(
                 start = itemsPadding.calculateStartPadding(layoutDirection),

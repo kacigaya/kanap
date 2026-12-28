@@ -72,7 +72,6 @@ data class TabBarItem(
     @param:StringRes val title: Int,
     @param:DrawableRes val icon: Int,
     val route: NavKey,
-    val enabled: Boolean = true,
 )
 
 private const val COMPACT_SLOP_PX = 6f
@@ -134,20 +133,16 @@ internal fun KanapNavBar(
                 modifier = Modifier.padding(horizontal = Space.S8),
                 horizontalArrangement = Arrangement.spacedBy(Space.S8),
             ) {
+                val elevation = lerp(6.dp, 3.dp, dock.coerceIn(0f, 1f))
                 NavTabs(
                     items = items,
                     selectedRoute = selectedRoute,
                     compact = compact,
-                    elevation = lerp(6.dp, 3.dp, dock.coerceIn(0f, 1f)),
+                    elevation = elevation,
                     onSelect = onSelect,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                onSearch?.let {
-                    SearchButton(
-                        onClick = it,
-                        elevation = lerp(6.dp, 3.dp, dock.coerceIn(0f, 1f)),
-                    )
-                }
+                onSearch?.let { SearchButton(onClick = it, elevation = elevation) }
             }
         }
     }
@@ -228,6 +223,8 @@ private fun NavTabs(
     ) {
         val motion = MaterialTheme.motionScheme
         val scheme = MaterialTheme.colorScheme
+        val enter = fadeIn(motion.fastEffectsSpec()) + expandHorizontally(motion.fastSpatialSpec())
+        val exit = fadeOut(motion.fastEffectsSpec()) + shrinkHorizontally(motion.fastSpatialSpec())
         items.forEach { item ->
             val selected = item.route == selectedRoute
             val title = stringResource(item.title)
@@ -235,11 +232,8 @@ private fun NavTabs(
                 if (compact) stringResource(CoreR.string.nav_show_tabs, title) else title
             AnimatedVisibility(
                 visible = selected || !compact,
-                enter =
-                    fadeIn(motion.fastEffectsSpec()) + expandHorizontally(motion.fastSpatialSpec()),
-                exit =
-                    fadeOut(motion.fastEffectsSpec()) +
-                        shrinkHorizontally(motion.fastSpatialSpec()),
+                enter = enter,
+                exit = exit,
             ) {
                 val padding by
                     animateDpAsState(
@@ -267,7 +261,6 @@ private fun NavTabs(
                             .background(container)
                             .selectable(
                                 selected = selected,
-                                enabled = item.enabled,
                                 role = Role.Tab,
                                 onClick = { onSelect(item) },
                             )
@@ -284,12 +277,8 @@ private fun NavTabs(
                     )
                     AnimatedVisibility(
                         visible = selected && !compact,
-                        enter =
-                            fadeIn(motion.fastEffectsSpec()) +
-                                expandHorizontally(motion.fastSpatialSpec()),
-                        exit =
-                            fadeOut(motion.fastEffectsSpec()) +
-                                shrinkHorizontally(motion.fastSpatialSpec()),
+                        enter = enter,
+                        exit = exit,
                     ) {
                         Text(
                             text = title,
