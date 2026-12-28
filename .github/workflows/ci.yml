@@ -47,7 +47,7 @@ jobs:
 
       - name: Record screenshot references
         if: ${{ inputs.record }}
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests 'app.kanap.ui.ScreenshotTest' -Proborazzi.test.record=true
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*ScreenshotTest' -Proborazzi.test.record=true
 
       - name: Upload screenshot references
         if: ${{ inputs.record }}

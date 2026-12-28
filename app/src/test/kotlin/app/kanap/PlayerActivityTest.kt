@@ -11,7 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.media3.ui.R as Media3R
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import app.kanap.ui.PlayerPanel
+import app.kanap.ui.player.PlayerPanel
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

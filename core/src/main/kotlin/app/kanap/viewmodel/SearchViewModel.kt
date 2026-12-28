@@ -3,8 +3,8 @@ package app.kanap.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.kanap.data.KanapItem
 import app.kanap.data.Preference
+import app.kanap.data.model.KanapItem
 import app.kanap.kanap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job

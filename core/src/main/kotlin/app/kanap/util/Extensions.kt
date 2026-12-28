@@ -8,14 +8,12 @@ import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.net.Uri
 import android.provider.Settings
-import android.util.Base64
 import android.util.Log
-import app.kanap.data.CollectionType
-import app.kanap.data.KanapItem
-import app.kanap.data.KanapShow
-import app.kanap.data.Permission
-import app.kanap.data.View
-import java.nio.charset.StandardCharsets
+import app.kanap.data.model.CollectionType
+import app.kanap.data.model.KanapItem
+import app.kanap.data.model.KanapShow
+import app.kanap.data.model.Permission
+import app.kanap.data.model.View
 import java.text.DateFormat
 import java.time.ZoneOffset
 import java.util.Date
@@ -40,14 +38,6 @@ fun Activity.restart() {
     val intent = Intent(this, this::class.java)
     intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
     startActivity(intent)
-}
-
-fun String.base64ToByteArray(): ByteArray {
-    return Base64.decode(toByteArray(StandardCharsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP)
-}
-
-fun ByteArray.toBase64Str(): String {
-    return Base64.encodeToString(this, Base64.URL_SAFE or Base64.NO_WRAP)
 }
 
 fun DateTime.format(): String {

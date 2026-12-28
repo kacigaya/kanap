@@ -13,14 +13,26 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import app.kanap.data.CollectionType
-import app.kanap.data.KanapSeason
+import app.kanap.data.model.KanapSeason
+import app.kanap.tv.ui.detail.MovieScreen
+import app.kanap.tv.ui.detail.SeasonScreen
+import app.kanap.tv.ui.detail.ShowScreen
+import app.kanap.tv.ui.home.MainScreen
+import app.kanap.tv.ui.library.LibraryScreen
+import app.kanap.tv.ui.player.PlayerScreen
+import app.kanap.tv.ui.settings.SettingsScreen
+import app.kanap.tv.ui.settings.SettingsSubScreen
+import app.kanap.tv.ui.setup.AddServerScreen
+import app.kanap.tv.ui.setup.LoginScreen
+import app.kanap.tv.ui.setup.PermissionScreen
+import app.kanap.tv.ui.setup.ServersScreen
+import app.kanap.tv.ui.setup.UsersScreen
+import app.kanap.tv.ui.setup.WelcomeScreen
 import app.kanap.util.navigateOrReuse
 import app.kanap.util.resumedAction
-import app.kanap.viewmodel.PermissionAction
-import app.kanap.viewmodel.PermissionViewModel
+import app.kanap.viewmodel.setup.PermissionAction
+import app.kanap.viewmodel.setup.PermissionViewModel
 import java.util.UUID
-import kotlinx.serialization.Serializable
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 @Composable
@@ -289,36 +301,3 @@ private fun EntryProviderScope<NavKey>.tvEntries(
         )
     }
 }
-
-@Serializable data object WelcomeRoute : NavKey
-
-@Serializable data object PermissionRoute : NavKey
-
-@Serializable data object ServersRoute : NavKey
-
-@Serializable data object AddServerRoute : NavKey
-
-@Serializable data object UsersRoute : NavKey
-
-@Serializable data class LoginRoute(val username: String? = null) : NavKey
-
-@Serializable data object MainRoute : NavKey
-
-@Serializable
-data class LibraryRoute(
-    val libraryId: String,
-    val libraryName: String,
-    val libraryType: CollectionType,
-) : NavKey
-
-@Serializable data class MovieRoute(val itemId: String) : NavKey
-
-@Serializable data class ShowRoute(val itemId: String) : NavKey
-
-@Serializable data class SeasonRoute(val seasonId: String) : NavKey
-
-@Serializable data class PlayerRoute(val itemId: String, val itemKind: String) : NavKey
-
-@Serializable data object SettingsRoute : NavKey
-
-@Serializable data class SettingsSubRoute(val indexes: List<Int>) : NavKey

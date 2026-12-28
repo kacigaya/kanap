@@ -3,9 +3,9 @@ package app.kanap
 import android.os.Looper
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
-import app.kanap.data.SeerrDiscovery
-import app.kanap.data.SeerrSession
-import app.kanap.data.SeerrStatus
+import app.kanap.data.seerr.SeerrDiscovery
+import app.kanap.data.seerr.SeerrSession
+import app.kanap.data.seerr.SeerrStatus
 import app.kanap.viewmodel.ExploreAction
 import app.kanap.viewmodel.ExploreList
 import app.kanap.viewmodel.ExploreState

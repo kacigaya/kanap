@@ -6,8 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.kanap.tv.ui.KanapTheme
 import app.kanap.tv.ui.TvRoot
+import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.viewmodel.MainViewModel
 
 class MainActivity : ComponentActivity() {

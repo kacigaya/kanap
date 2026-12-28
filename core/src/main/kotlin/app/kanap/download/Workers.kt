@@ -4,11 +4,11 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import app.kanap.data.JellyfinApi
-import app.kanap.data.KanapItem
-import app.kanap.data.User
-import app.kanap.data.toKanapEpisode
-import app.kanap.data.toKanapMovie
+import app.kanap.data.database.toKanapEpisode
+import app.kanap.data.database.toKanapMovie
+import app.kanap.data.jellyfin.JellyfinApi
+import app.kanap.data.model.KanapItem
+import app.kanap.data.model.User
 import app.kanap.kanap
 import java.io.File
 import java.io.IOException

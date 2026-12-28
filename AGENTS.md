@@ -11,7 +11,7 @@ Kanap: a third-party native Android client for Jellyfin (phone and TV apps), wit
 
 [`docs/scope.md`](docs/scope.md) defines what Kanap will add, may add and will never add. Read it before implementing features or acting on user or issue requests.
 
-- Kanap plays movies and TV shows only — no music, photos, books, Live TV or other media types. Don't widen the supported set in `CollectionType` (`supported`) or the `BaseItemKind` mapping, both in `core/src/main/kotlin/app/kanap/data/Items.kt`.
+- Kanap plays movies and TV shows only — no music, photos, books, Live TV or other media types. Don't widen the supported set in `CollectionType` (`supported`) or the `BaseItemKind` mapping, in `core/src/main/kotlin/app/kanap/data/model/Items.kt` and `core/src/main/kotlin/app/kanap/data/jellyfin/ItemMappers.kt`.
 - Official Jellyfin servers (12.0+), and Seerr (3.4.0+) for requests — no other media servers, no plugin ecosystems, no third-party content providers.
 - Native Jetpack Compose UI only — no WebView wrappers.
 - If a request falls under "Features that will not be added" in the scope doc, don't implement it — point at the doc instead. Anything outside the "will be added" and "may be added" lists needs maintainer sign-off first.
@@ -33,20 +33,25 @@ Kanap: a third-party native Android client for Jellyfin (phone and TV apps), wit
 
 CI (`.github/workflows/ci.yml`) runs all of them. One Gradle call with `--parallel` does the same locally.
 
-To record the screenshots again after an intended visual change, run `./gradlew :app:testDebugUnitTest --tests 'app.kanap.ui.ScreenshotTest' -Proborazzi.test.record=true`. Never record them to hide an unexplained failure.
+To record the screenshots again after an intended visual change, run `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest' -Proborazzi.test.record=true`. Never record them to hide an unexplained failure.
 
 To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow run ci.yml --ref <branch> -f record=true` and copy the images from the `screenshots` artifact. On a pull request, a failed run uploads each new image in the `reports` artifact as `<name>_actual.png`.
 
 ## Layout
 
-- `app/`: the phone app, package `app.kanap`. Screens are in `ui/`.
-- `tv/`: the Android TV app, package `app.kanap.tv`. Screens are in `ui/`.
+- `app/`: the phone app, package `app.kanap`. `ui/` has one folder for each feature (`setup`, `home`, `library`, `explore`, `search`, `detail`, `downloads`, `player`, `settings`), plus `navigation/`, `theme/`, and `components/`.
+- `tv/`: the Android TV app, package `app.kanap.tv`. `ui/` has `setup`, `home`, `library`, `detail`, `player` and `settings`, and its theme is in `components/`.
 - `core/`: the library that both apps share.
-  - `data/`: Room, the Jellyfin and Seerr clients, repositories, and preferences.
+  - `data/model/`: the records that all code uses. It imports no other data folder.
+  - `data/database/`: Room. `data/jellyfin/`: the Jellyfin client and the repositories. `data/seerr/`: the Seerr client. `AppPreferences` is in `data/`.
   - `download/`: the downloader and the WorkManager workers.
   - `playback/`: the playlist and the mpv player.
-  - `viewmodel/`: one file for each screen, with its actions, events, and state.
+  - `viewmodel/`: one file for each screen, with its actions, events, and state, in the feature folders of `ui/`. A feature with one file stays in `viewmodel/`. `settings/SettingsCatalog.kt` has the list of all settings.
   - `util/` and `preview/`: helpers, and sample data for previews and tests.
+- Tests use the folders of the source. `app/src/test/kotlin/app/kanap/fixtures/` has `ScreenshotTestBase` and the shared sample data. Each `*ScreenshotTest` writes to its own folder in `app/src/test/screenshots/`.
+- `components/` never imports a feature folder of `ui/`. Code that several features use goes there.
+- Do not rename or move these classes, because Android, WorkManager or the saved state stores their full names: `MainActivity`, `PlayerActivity`, `PhoneApp`, `KanapApp`, `DownloadReceiver`, the workers in `download/`, `ExploreList`, and everything in both `ui/Routes.kt` files. An enum in `rememberSaveable` is saved with its full name too, so `SearchFilter` is in `ui/Routes.kt`.
+- After a move of `CollectionType` or `ServerDatabase`, change `core/consumer-rules.pro` or the folder name in `core/schemas/`.
 - `site/`: the download website. See "Website".
 - `docs/`, `assets/`, `tools/`, `fastlane/`: the scope, the logo, README images and their script, and the Google Play listing.
 
@@ -70,7 +75,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 
 ## Seerr
 
-- Code: `data/Seerr.kt` and `viewmodel/ExploreViewModel.kt` in `core`, and `ui/ExploreScreen.kt` in `app`. The Library page (`ui/MediaScreen.kt`) shows your libraries, then the lists of `SeerrDiscovery` (`discover/trending`, `discover/movies`, `discover/tv`) and your requests. Without a session, it ends with a row that opens `SeerrConnectRoute`.
+- Code: `data/seerr/` and `viewmodel/ExploreViewModel.kt` in `core`, and `ui/explore/` in `app`. The Library page (`ui/library/MediaScreen.kt`) shows your libraries, then the lists of `SeerrDiscovery` (`discover/trending`, `discover/movies`, `discover/tv`) and your requests. Without a session, it ends with a row that opens `SeerrConnectRoute`.
 - Seerr sends no title logos. `SeerrMedia.jellyfinId` (`mediaInfo.jellyfinMediaId`) gives the logo of a title on the server, and lets the search hide a Seerr result that the library already shows.
 - The session (address, cookie, Seerr user id) is stored per Jellyfin user id in the app preferences. Removing the user or server removes it.
 - Sign-in uses Jellyfin Quick Connect and must stay a user action: it gives the server at that address a Jellyfin token, so never repeat it in the background.
@@ -79,7 +84,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 
 ## Design
 
-- The phone navigation bar is `KanapNavBar` (`ui/NavBar.kt`), a copy of the one in Muzik, because `FloatingNavBar` of kit has no compact mode. A scroll down keeps only the current tab and Search, except while TalkBack touch exploration is on. It covers the content, so each tab screen adds `LocalBarSpace` to its bottom padding. The rail has the search button in its header. From 600 dp, a rail stays beside every page except the file editor, whose unsaved text a tab tap would discard, and `LocalNavigationRail` removes the start inset. `AdaptiveNavigation` from kit cannot hide its bar on detail pages while TalkBack is on, so Kanap does not use it.
+- The phone navigation bar is `KanapNavBar` (`ui/navigation/NavBar.kt`), a copy of the one in Muzik, because `FloatingNavBar` of kit has no compact mode. A scroll down keeps only the current tab and Search, except while TalkBack touch exploration is on. It covers the content, so each tab screen adds `LocalBarSpace` to its bottom padding. The rail has the search button in its header. From 600 dp, a rail stays beside every page except the file editor, whose unsaved text a tab tap would discard, and `LocalNavigationRail` removes the start inset. `AdaptiveNavigation` from kit cannot hide its bar on detail pages while TalkBack is on, so Kanap does not use it.
 - Use few containers: no filled cards behind rows, statuses, or seasons. The approved design is `docs/mockups/depth/index.html`, then `docs/mockups/kit-0.5.0/index.html`, then `docs/mockups/consistent-ui/index.html`, then `docs/mockups/ux-improvements/index.html`. Where they differ, the first one applies.
 - Show messages in `LocalSnackbar`, which `KanapRoot` places above the navigation bar.
 - The phone uses `KitTheme(KanapBrand)` from kit, through `KanapTheme`. Spacing uses the kit `Space` tokens. Settings, server addresses, About and the license screens use kit components and `KitScreen`. Use the kit `ConfirmDialog`, `ActionSheet`, `Banner`, `RefreshBox` and `ChoiceMenu` instead of new copies. The licenses come from the AboutLibraries plugin, and a license without a text opens its web page. `PageTopBar` draws the large page titles, and `CollapsingTopBar` the ones that shrink on scroll. `SectionHeader` draws every section title (`headlineSmallEmphasized`, because the emphasized title styles of kit are not bold). The TV app uses the dark scheme of the same brand with `androidx.tv.material3`.
@@ -93,7 +98,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 - Hold a card: `LiftMenu` runs its actions through `ItemActionsViewModel`. `LocalItemChanges` holds the new state until the page loads again.
 - A swiped download is deleted when the Undo message closes or the page goes away (`DownloadsAction.OnSwipeCommit`).
 - Button texts are bold through `KanapTheme`, and the icons are lines of 2.75 dp. The icons and buttons inside kit follow the theme of kit.
-- The player keeps `PlayerView` and `PlayerControlView` from media3, which own the visibility, the timeout and the gestures. The controls (`PlayerControls.kt`) are a Compose view inside `PlayerControlView`, and everything else (`PlayerOverlay.kt`) is a Compose view above the `PlayerView`, always with the dark scheme. `PlayerOverlayState` connects both views and the gestures. The approved design is `docs/mockups/player/index.html`.
+- The player keeps `PlayerView` and `PlayerControlView` from media3, which own the visibility, the timeout and the gestures. The controls (`PlayerControls.kt`) are a Compose view inside `PlayerControlView`, and everything else (`PlayerFeedback.kt` and `PlayerPanel.kt`) is a Compose view above the `PlayerView`, always with the dark scheme. `PlayerOverlayState` connects both views and the gestures. The approved design is `docs/mockups/player/index.html`.
 - The player panel opens beside the picture from 720 dp, and as a bottom sheet below that. `PlayerActivity.movePicture` scales the video and subtitle views, because a scaled `SurfaceView` keeps playing. A parent cannot clip that surface, so `PlayerScrim` draws black around it.
 - The next-episode card needs an outro segment from the server. `PlayerViewModel` uses the text "Next episode" only if the outro ends near the end of the file.
 - Form inputs are filled `TextField`s with `TextFieldDefaults.roundedShape` and `tonalColors()`.
