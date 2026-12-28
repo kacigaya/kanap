@@ -212,7 +212,8 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     }
 
     HomeHeader(
-        isLoading = !pulled && state == HomeState(state.server, isLoading = true),
+        isLoading =
+            !pulled && state.copy(error = null) == HomeState(state.server, isLoading = true),
         onServerClick = { showServerSelectionBottomSheet = true },
         onUserClick = { onAction(HomeAction.OnSettingsClick) },
         modifier = Modifier.padding(start = paddingStart, top = paddingTop, end = paddingEnd),
