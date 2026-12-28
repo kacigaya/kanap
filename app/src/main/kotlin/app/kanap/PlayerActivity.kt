@@ -299,7 +299,7 @@ class PlayerActivity : AppCompatActivity() {
                 label = "pane",
             )
         val density = LocalDensity.current
-        LaunchedEffect(progress, pane, density) {
+        SideEffect {
             val amount = if (pane == null) 0f else progress.coerceIn(0f, 1f)
             val target = with(density) { Offset(pane?.left?.toPx() ?: 0f, pane?.top?.toPx() ?: 0f) }
             movePicture(lerp(1f, pane?.scale ?: 1f, amount), target * amount)

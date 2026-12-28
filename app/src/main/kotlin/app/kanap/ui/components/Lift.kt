@@ -25,13 +25,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -73,7 +73,7 @@ internal class Recede {
     var modals by mutableIntStateOf(0)
 }
 
-internal val LocalRecede = staticCompositionLocalOf { Recede() }
+internal val LocalRecede = compositionLocalOf { Recede() }
 
 @Composable
 internal fun RecedePage() {
@@ -96,9 +96,9 @@ internal class LiftState {
     var lifted by mutableStateOf<Lifted?>(null)
 }
 
-internal val LocalLift = staticCompositionLocalOf<LiftState?> { null }
+internal val LocalLift = compositionLocalOf<LiftState?> { null }
 
-internal val LocalItemChanges = staticCompositionLocalOf<Map<UUID, ItemChange>> { emptyMap() }
+internal val LocalItemChanges = compositionLocalOf<Map<UUID, ItemChange>> { emptyMap() }
 
 internal val KanapItem.canLift: Boolean
     get() = this !is KanapCollection && this !is KanapFolder
@@ -147,14 +147,14 @@ internal fun LiftMenu(
                 .takeIf { canDownload },
         )
 
-    RecedePage()
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
-    val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    LaunchedEffect(Unit) { progress.animateTo(1f, spatial) }
+    val motion = MaterialTheme.motionScheme
+    if (progress.targetValue == 1f) RecedePage()
+    LaunchedEffect(Unit) { progress.animateTo(1f, motion.fastSpatialSpec()) }
     val close: () -> Unit = {
         scope.launch {
-            progress.animateTo(0f, spatial)
+            progress.animateTo(0f, motion.defaultSpatialSpec())
             onDismiss()
         }
     }
@@ -205,7 +205,7 @@ internal fun LiftMenu(
                                 DropdownMenuItem(
                                     text = { Text(stringResource(action.label)) },
                                     onClick = {
-                                        action.onClick()
+                                        if (progress.targetValue == 1f) action.onClick()
                                         close()
                                     },
                                     leadingIcon = {

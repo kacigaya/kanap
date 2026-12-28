@@ -192,7 +192,7 @@ fun HomeCarouselItem(
     textAlpha: () -> Float = { 1f },
     parallax: () -> Float = { 0f },
     enabled: Boolean = true,
-    onColor: (Color) -> Unit = {},
+    onColor: ((Color) -> Unit)? = null,
 ) {
     val token = rememberArtworkToken()
     val transitions = LocalArtworkTransitions.current
@@ -210,7 +210,7 @@ fun HomeCarouselItem(
     ) {
         AsyncImage(
             model = item.images.backdrop,
-            onSuccess = rememberArtworkColorReader(onColor),
+            onSuccess = onColor?.let { rememberArtworkColorReader(it) },
             placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
             contentDescription = null,
             contentScale = ContentScale.Crop,

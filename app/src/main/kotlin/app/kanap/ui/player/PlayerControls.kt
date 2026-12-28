@@ -150,18 +150,18 @@ internal fun PlayerControls(
                 return@BoxWithConstraints
             }
             PlayerScrim(pane, progress)
+            val cutoutRight =
+                WindowInsets.displayCutout
+                    .asPaddingValues()
+                    .calculateRightPadding(LocalLayoutDirection.current)
             val paneCenter = pane?.let { it.top + it.height / 2 - maxHeight / 2 } ?: 0.dp
             Box(
                 modifier =
                     Modifier.fillMaxSize()
-                        .absolutePadding(right = (pane?.end ?: 0.dp) * progress)
+                        .absolutePadding(right = lerp(cutoutRight, pane?.end ?: 0.dp, progress))
                         .windowInsetsPadding(
                             WindowInsets.displayCutout.only(
-                                if (progress < 1f) {
-                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-                                } else {
-                                    WindowInsetsSides.Left + WindowInsetsSides.Top
-                                },
+                                WindowInsetsSides.Left + WindowInsetsSides.Top,
                             ),
                         ),
             ) {
