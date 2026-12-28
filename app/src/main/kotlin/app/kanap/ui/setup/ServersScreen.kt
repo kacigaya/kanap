@@ -30,8 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.ServerWithAddresses
-import app.kanap.preview.dummyServer
-import app.kanap.preview.dummyServerAddress
+import app.kanap.preview.dummyServers
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.util.ObserveAsEvents
 import app.kanap.viewmodel.setup.ServersAction
@@ -176,17 +175,7 @@ private fun ServersScreenLayout(
 private fun ServersScreenLayoutPreview() {
     KanapTheme {
         ServersScreenLayout(
-            state =
-                ServersState(
-                    servers =
-                        listOf(
-                            ServerWithAddresses(
-                                server = dummyServer,
-                                addresses = listOf(dummyServerAddress),
-                                user = null,
-                            ),
-                        ),
-                ),
+            state = dummyServers,
             onAction = {},
         )
     }

@@ -28,6 +28,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
 import app.kanap.data.Preference
+import app.kanap.preview.dummyAudioPreference
 import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.tv.ui.components.OptionItem
@@ -81,16 +82,7 @@ private fun SettingsValueCard(preference: PreferenceItem, valueText: String, mod
 @Composable
 private fun SettingsSelectCardPreview() {
     KanapTheme {
-        SettingsSelectCard(
-            preference =
-                PreferenceSelect(
-                    nameStringResource = CoreR.string.settings_preferred_audio_language,
-                    iconDrawableId = CoreR.drawable.ic_speaker,
-                    backendPreference = Preference("", ""),
-                    options = CoreR.array.languages,
-                    optionValues = CoreR.array.languages_values,
-                ),
-        )
+        SettingsSelectCard(preference = dummyAudioPreference)
     }
 }
 
@@ -158,13 +150,7 @@ private fun SettingsDetailsCard(
 private fun SettingsSelectDetailsCardPreview() {
     KanapTheme {
         SettingsSelectDetailsCard(
-            preference =
-                PreferenceSelect(
-                    nameStringResource = CoreR.string.settings_preferred_audio_language,
-                    backendPreference = Preference("", ""),
-                    options = CoreR.array.languages,
-                    optionValues = CoreR.array.languages_values,
-                ),
+            preference = dummyAudioPreference,
             onUpdate = {},
         )
     }

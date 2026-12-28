@@ -122,7 +122,8 @@ class SettingsScreenshotTest : ScreenshotTestBase("settings") {
                             ),
                         ),
                 ),
-            onAction = {},
+            onBack = {},
+            onUpdate = {},
         )
 
     @Composable
@@ -159,7 +160,8 @@ class SettingsScreenshotTest : ScreenshotTestBase("settings") {
                             ),
                         ),
                 ),
-            onAction = {},
+            onBack = {},
+            onUpdate = {},
         )
 }
 

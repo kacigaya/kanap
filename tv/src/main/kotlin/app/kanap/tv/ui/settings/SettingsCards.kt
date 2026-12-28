@@ -1,6 +1,5 @@
 package app.kanap.tv.ui.settings
 
-import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -42,16 +41,16 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
-import app.kanap.data.Preference as PreferenceBackend
 import app.kanap.data.Preference
 import app.kanap.data.model.PermissionDefinitions
+import app.kanap.preview.dummyMpvGroup
 import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.tv.ui.components.focusBorder
 import app.kanap.tv.ui.components.surfaceColors
 import app.kanap.util.isPermissionGranted
+import app.kanap.util.isPermissionPromptSuppressed
 import app.kanap.util.openAppSettings
-import app.kanap.util.shouldShowPermissionRationale
 import app.kanap.viewmodel.settings.PreferenceCategory
 import app.kanap.viewmodel.settings.PreferenceGroup
 import app.kanap.viewmodel.settings.PreferenceItem
@@ -114,42 +113,7 @@ fun SettingsGroupCard(
 @Composable
 private fun SettingsGroupCardPreview() {
     KanapTheme {
-        SettingsGroupCard(
-            group =
-                PreferenceGroup(
-                    nameStringResource = CoreR.string.mpv_player,
-                    preferences =
-                        listOf(
-                            PreferenceSwitch(
-                                nameStringResource = CoreR.string.mpv_player,
-                                descriptionStringRes = CoreR.string.mpv_player_summary,
-                                backendPreference = PreferenceBackend("", false),
-                            ),
-                            PreferenceSelect(
-                                nameStringResource = CoreR.string.pref_player_mpv_hwdec,
-                                dependencies = listOf(PreferenceBackend("", false)),
-                                backendPreference = PreferenceBackend("", ""),
-                                options = CoreR.array.mpv_hwdec,
-                                optionValues = CoreR.array.mpv_hwdec,
-                            ),
-                            PreferenceSelect(
-                                nameStringResource = CoreR.string.pref_player_mpv_vo,
-                                dependencies = listOf(PreferenceBackend("", false)),
-                                backendPreference = PreferenceBackend("", ""),
-                                options = CoreR.array.mpv_vos,
-                                optionValues = CoreR.array.mpv_vos,
-                            ),
-                            PreferenceSelect(
-                                nameStringResource = CoreR.string.pref_player_mpv_ao,
-                                dependencies = listOf(PreferenceBackend("", false)),
-                                backendPreference = PreferenceBackend("", ""),
-                                options = CoreR.array.mpv_aos,
-                                optionValues = CoreR.array.mpv_aos,
-                            ),
-                        ),
-                ),
-            onUpdate = {},
-        )
+        SettingsGroupCard(group = dummyMpvGroup, onUpdate = {})
     }
 }
 
@@ -311,15 +275,8 @@ fun SettingsPermissionCard(
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             isGranted = granted
-            if (!granted) {
-                val activity = context as? Activity
-                if (
-                    activity != null &&
-                        !shouldShowPermissionRationale(activity, preference.permission)
-                ) {
-                    // The system dialog is suppressed ("don't ask again").
-                    openAppSettings(context)
-                }
+            if (!granted && isPermissionPromptSuppressed(context, preference.permission)) {
+                openAppSettings(context)
             }
         }
 

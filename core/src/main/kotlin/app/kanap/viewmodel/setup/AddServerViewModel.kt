@@ -21,16 +21,6 @@ import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.ServerDiscoveryInfo
 
-sealed interface AddServerAction {
-    data class OnConnectClick(val address: String) : AddServerAction
-
-    data object OnBackClick : AddServerAction
-}
-
-sealed interface AddServerEvent {
-    data object Success : AddServerEvent
-}
-
 data class AddServerState(
     val isLoading: Boolean = false,
     val discoveredServers: List<DiscoveredServer> = emptyList(),
@@ -43,7 +33,7 @@ class AddServerViewModel(application: Application) : AndroidViewModel(applicatio
     private val _state = MutableStateFlow(AddServerState())
     val state = _state.asStateFlow()
 
-    private val eventsChannel = Channel<AddServerEvent>()
+    private val eventsChannel = Channel<Unit>()
     val events = eventsChannel.receiveAsFlow()
 
     private var discoveryJob: Job? = null
@@ -57,7 +47,7 @@ class AddServerViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    private fun connectToServer(address: String) {
+    fun connectToServer(address: String) {
         viewModelScope.launch {
             _state.emit(_state.value.copy(isLoading = true, error = null))
 
@@ -65,7 +55,7 @@ class AddServerViewModel(application: Application) : AndroidViewModel(applicatio
                 val server = repository.addServer(address)
                 appPreferences.setValue(appPreferences.currentServer, server.id)
                 _state.emit(_state.value.copy(isLoading = false, error = null))
-                eventsChannel.send(AddServerEvent.Success)
+                eventsChannel.send(Unit)
             } catch (_: CancellationException) {} catch (e: Exception) {
                 val error =
                     when (e) {
@@ -79,13 +69,6 @@ class AddServerViewModel(application: Application) : AndroidViewModel(applicatio
                     }
                 _state.emit(_state.value.copy(isLoading = false, error = error))
             }
-        }
-    }
-
-    fun onAction(action: AddServerAction) {
-        when (action) {
-            is AddServerAction.OnConnectClick -> connectToServer(action.address)
-            else -> Unit
         }
     }
 }

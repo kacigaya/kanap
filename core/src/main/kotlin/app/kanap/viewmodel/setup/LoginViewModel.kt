@@ -25,10 +25,6 @@ sealed interface LoginAction {
     data object OnBackClick : LoginAction
 }
 
-sealed interface LoginEvent {
-    data object Success : LoginEvent
-}
-
 data class LoginState(
     val serverName: String? = null,
     val disclaimer: String? = null,
@@ -43,7 +39,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(LoginState())
     val state = _state.asStateFlow()
 
-    private val eventsChannel = Channel<LoginEvent>()
+    private val eventsChannel = Channel<Unit>()
     val events = eventsChannel.receiveAsFlow()
 
     private var quickConnectJob: Job? = null
@@ -75,7 +71,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 _state.emit(_state.value.copy(isLoading = true, error = null))
                 repository.login(username, password)
                 _state.emit(_state.value.copy(isLoading = false))
-                eventsChannel.send(LoginEvent.Success)
+                eventsChannel.send(Unit)
             } catch (e: Exception) {
                 val message =
                     if (e.message?.contains("401") == true) {
@@ -106,7 +102,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 repository.loginWithSecret(quickConnectState.secret)
 
                 _state.emit(_state.value.copy(quickConnectCode = null))
-                eventsChannel.send(LoginEvent.Success)
+                eventsChannel.send(Unit)
             } catch (_: Exception) {
                 _state.emit(_state.value.copy(quickConnectCode = null))
             }

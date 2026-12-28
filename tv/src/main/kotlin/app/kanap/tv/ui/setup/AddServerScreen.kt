@@ -37,8 +37,6 @@ import app.kanap.preview.dummyDiscoveredServer
 import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.util.ObserveAsEvents
-import app.kanap.viewmodel.setup.AddServerAction
-import app.kanap.viewmodel.setup.AddServerEvent
 import app.kanap.viewmodel.setup.AddServerState
 import app.kanap.viewmodel.setup.AddServerViewModel
 import app.kit.theme.Space
@@ -49,23 +47,19 @@ fun AddServerScreen(onSuccess: () -> Unit, viewModel: AddServerViewModel = viewM
 
     LaunchedEffect(true) { viewModel.discoverServers() }
 
-    ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            is AddServerEvent.Success -> onSuccess()
-        }
-    }
+    ObserveAsEvents(viewModel.events) { onSuccess() }
 
-    AddServerScreenLayout(state = state, onAction = viewModel::onAction)
+    AddServerScreenLayout(state = state, onConnect = viewModel::connectToServer)
 }
 
 @Composable
-private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAction) -> Unit) {
+private fun AddServerScreenLayout(state: AddServerState, onConnect: (address: String) -> Unit) {
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
 
     var serverAddress by rememberSaveable { mutableStateOf("") }
 
-    val doConnect = { onAction(AddServerAction.OnConnectClick(serverAddress)) }
+    val doConnect = { onConnect(serverAddress) }
 
     LaunchedEffect(true) { focusRequester.requestFocus() }
 
@@ -81,7 +75,7 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
                         name = discoveredServer.name,
                         onClick = {
                             serverAddress = discoveredServer.address
-                            onAction(AddServerAction.OnConnectClick(discoveredServer.address))
+                            onConnect(discoveredServer.address)
                         },
                         modifier = Modifier.animateItem(),
                     )
@@ -133,7 +127,7 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
 @Preview(device = "id:tv_1080p")
 @Composable
 private fun AddServerScreenLayoutPreview() {
-    KanapTheme { AddServerScreenLayout(state = AddServerState(), onAction = {}) }
+    KanapTheme { AddServerScreenLayout(state = AddServerState(), onConnect = {}) }
 }
 
 @Preview(device = "id:tv_1080p")
@@ -142,7 +136,7 @@ private fun AddServerScreenLayoutDiscoveredPreview() {
     KanapTheme {
         AddServerScreenLayout(
             state = AddServerState(discoveredServers = listOf(dummyDiscoveredServer)),
-            onAction = {},
+            onConnect = {},
         )
     }
 }

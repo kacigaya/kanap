@@ -68,9 +68,12 @@ fun getShowDateString(item: KanapShow): String {
 fun isPermissionGranted(context: Context, permission: Permission): Boolean =
     context.checkSelfPermission(permission.id) == PackageManager.PERMISSION_GRANTED
 
-/** Returns whether the system would show a rationale dialog; only meaningful after a denial. */
-fun shouldShowPermissionRationale(activity: Activity, permission: Permission): Boolean =
-    activity.shouldShowRequestPermissionRationale(permission.id)
+/**
+ * Returns whether the system suppressed the permission dialog ("don't ask again"); only meaningful
+ * after a denial.
+ */
+fun isPermissionPromptSuppressed(context: Context, permission: Permission): Boolean =
+    context is Activity && !context.shouldShowRequestPermissionRationale(permission.id)
 
 /** Opens the system settings page of this app, e.g. to grant a permanently denied permission. */
 fun openAppSettings(context: Context) {

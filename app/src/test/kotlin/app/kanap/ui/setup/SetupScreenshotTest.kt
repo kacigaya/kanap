@@ -13,11 +13,11 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 class SetupScreenshotTest : ScreenshotTestBase("setup") {
-    @Test fun welcomeLight() = capture("welcome-light") { WelcomeScreenLayout(onAction = {}) }
+    @Test fun welcomeLight() = capture("welcome-light") { WelcomeScreen(onContinueClick = {}) }
 
     @Test
     @Config(qualifiers = "+night")
-    fun welcomeDark() = capture("welcome-dark") { WelcomeScreenLayout(onAction = {}) }
+    fun welcomeDark() = capture("welcome-dark") { WelcomeScreen(onContinueClick = {}) }
 
     @Test fun addressesLight() = capture("addresses-light") { Addresses() }
 
@@ -89,6 +89,8 @@ class SetupScreenshotTest : ScreenshotTestBase("setup") {
                             dummyServerAddress.copy(id = UUID.randomUUID(), address = it)
                         },
                 ),
-            onAction = {},
+            onBack = {},
+            onAdd = {},
+            onDelete = {},
         )
 }

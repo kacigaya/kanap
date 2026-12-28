@@ -43,15 +43,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.BuildConfig
 import app.kanap.core.R as CoreR
+import app.kanap.preview.dummySettings
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.util.ObserveAsEvents
 import app.kanap.util.restart
 import app.kanap.viewmodel.settings.DeviceType
-import app.kanap.viewmodel.settings.PreferenceCategory
-import app.kanap.viewmodel.settings.PreferenceGroup
-import app.kanap.viewmodel.settings.SettingsAction
+import app.kanap.viewmodel.settings.PreferenceItem
 import app.kanap.viewmodel.settings.SettingsEvent
-import app.kanap.viewmodel.settings.SettingsFileEditAction
 import app.kanap.viewmodel.settings.SettingsFileEditViewModel
 import app.kanap.viewmodel.settings.SettingsState
 import app.kanap.viewmodel.settings.SettingsViewModel
@@ -119,14 +117,10 @@ fun SettingsScreen(
     SettingsScreenLayout(
         title = indexes.last(),
         state = state,
-        onAction = { action ->
-            when (action) {
-                is SettingsAction.OnBackClick -> navigateBack()
-                is SettingsAction.OnUpdate -> {
-                    viewModel.onAction(action)
-                    viewModel.loadPreferences(indexes, DeviceType.PHONE)
-                }
-            }
+        onBack = navigateBack,
+        onUpdate = { preference ->
+            viewModel.save(preference)
+            viewModel.loadPreferences(indexes, DeviceType.PHONE)
         },
         header = {
             if (indexes.last() == CoreR.string.title_settings && !BuildConfig.DEBUG) {
@@ -140,18 +134,19 @@ fun SettingsScreen(
 internal fun SettingsScreenLayout(
     @StringRes title: Int,
     state: SettingsState,
-    onAction: (SettingsAction) -> Unit,
+    onBack: () -> Unit,
+    onUpdate: (PreferenceItem) -> Unit,
     header: LazyListScope.() -> Unit = {},
 ) {
     KitScreen(
         title = stringResource(title),
         backIcon = painterResource(CoreR.drawable.ic_arrow_left),
         backLabel = stringResource(CoreR.string.back),
-        onBack = { onAction(SettingsAction.OnBackClick) },
+        onBack = onBack,
     ) {
         header()
         items(state.preferenceGroups) { group ->
-            SettingsGroupCard(group = group, onAction = onAction)
+            SettingsGroupCard(group = group, onUpdate = onUpdate)
         }
     }
 }
@@ -162,35 +157,9 @@ private fun SettingsScreenLayoutPreview() {
     KanapTheme {
         SettingsScreenLayout(
             title = CoreR.string.title_settings,
-            state =
-                SettingsState(
-                    preferenceGroups =
-                        listOf(
-                            PreferenceGroup(
-                                nameStringResource = null,
-                                preferences =
-                                    listOf(
-                                        PreferenceCategory(
-                                            nameStringResource =
-                                                CoreR.string.settings_category_language,
-                                            iconDrawableId = CoreR.drawable.ic_languages,
-                                        ),
-                                    ),
-                            ),
-                            PreferenceGroup(
-                                nameStringResource = null,
-                                preferences =
-                                    listOf(
-                                        PreferenceCategory(
-                                            nameStringResource =
-                                                CoreR.string.settings_category_interface,
-                                            iconDrawableId = CoreR.drawable.ic_palette,
-                                        ),
-                                    ),
-                            ),
-                        ),
-                ),
-            onAction = {},
+            state = dummySettings(CoreR.string.settings_category_interface),
+            onBack = {},
+            onUpdate = {},
         )
     }
 }
@@ -208,10 +177,8 @@ fun SettingsFileEditScreen(
     SettingsFileEditScreenLayout(
         fileName = filePath.split("/").last(),
         initialText = state.initialText,
-        onAction = { action ->
-            if (action is SettingsFileEditAction.OnBackClick) navigateBack()
-            else viewModel.onAction(action)
-        },
+        onBack = navigateBack,
+        onSave = viewModel::save,
     )
 }
 
@@ -220,7 +187,8 @@ fun SettingsFileEditScreen(
 private fun SettingsFileEditScreenLayout(
     fileName: String,
     initialText: String,
-    onAction: (SettingsFileEditAction) -> Unit,
+    onBack: () -> Unit,
+    onSave: (text: String) -> Unit,
 ) {
     val textFieldState = rememberTextFieldState()
     val isModified = initialText != textFieldState.text
@@ -243,10 +211,7 @@ private fun SettingsFileEditScreenLayout(
                 navigationIcon = {
                     IconButton(
                         shapes = IconButtonDefaults.shapes(),
-                        onClick = {
-                            if (isModified) showDiscardDialog = true
-                            else onAction(SettingsFileEditAction.OnBackClick)
-                        },
+                        onClick = { if (isModified) showDiscardDialog = true else onBack() },
                     ) {
                         Icon(
                             painter = painterResource(CoreR.drawable.ic_arrow_left),
@@ -257,10 +222,7 @@ private fun SettingsFileEditScreenLayout(
                 actions = {
                     IconButton(
                         shapes = IconButtonDefaults.shapes(),
-                        onClick = {
-                            val text = textFieldState.text.toString()
-                            onAction(SettingsFileEditAction.OnSave(text))
-                        },
+                        onClick = { onSave(textFieldState.text.toString()) },
                         enabled = isModified,
                     ) {
                         Icon(
@@ -295,7 +257,7 @@ private fun SettingsFileEditScreenLayout(
             text = stringResource(CoreR.string.discard_changes_dialog_text),
             confirmLabel = stringResource(CoreR.string.discard),
             cancelLabel = stringResource(CoreR.string.cancel),
-            onConfirm = { onAction(SettingsFileEditAction.OnBackClick) },
+            onConfirm = onBack,
             onDismiss = { showDiscardDialog = false },
         )
     }
@@ -308,7 +270,8 @@ private fun SettingsFileEditScreenLayoutPreview() {
         SettingsFileEditScreenLayout(
             fileName = "mpv.conf",
             initialText = "sample text",
-            onAction = {},
+            onBack = {},
+            onSave = {},
         )
     }
 }

@@ -26,10 +26,6 @@ sealed interface UsersAction {
     data object OnBackClick : UsersAction
 }
 
-sealed interface UsersEvent {
-    data object NavigateToHome : UsersEvent
-}
-
 data class UsersState(
     val users: List<User> = emptyList(),
     val publicUsers: List<User> = emptyList(),
@@ -42,7 +38,7 @@ class UsersViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(UsersState())
     val state = _state.asStateFlow()
 
-    private val eventsChannel = Channel<UsersEvent>()
+    private val eventsChannel = Channel<Unit>()
     val events = eventsChannel.receiveAsFlow()
 
     fun loadUsers() {
@@ -90,7 +86,7 @@ class UsersViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.setCurrentUser(userId)
 
-            eventsChannel.send(UsersEvent.NavigateToHome)
+            eventsChannel.send(Unit)
         }
     }
 

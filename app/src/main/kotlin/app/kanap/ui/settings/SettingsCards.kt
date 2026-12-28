@@ -1,6 +1,5 @@
 package app.kanap.ui.settings
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -27,10 +26,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.kanap.core.R as CoreR
 import app.kanap.data.Preference
 import app.kanap.data.model.PermissionDefinitions
+import app.kanap.preview.dummyMpvGroup
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.util.isPermissionGranted
+import app.kanap.util.isPermissionPromptSuppressed
 import app.kanap.util.openAppSettings
-import app.kanap.util.shouldShowPermissionRationale
 import app.kanap.viewmodel.settings.PreferenceAppLanguage
 import app.kanap.viewmodel.settings.PreferenceCategory
 import app.kanap.viewmodel.settings.PreferenceFileEdit
@@ -42,16 +42,14 @@ import app.kanap.viewmodel.settings.PreferenceMultiSelect
 import app.kanap.viewmodel.settings.PreferencePermission
 import app.kanap.viewmodel.settings.PreferenceSelect
 import app.kanap.viewmodel.settings.PreferenceSwitch
-import app.kanap.viewmodel.settings.SettingsAction
 import app.kit.theme.ThemeMode
 import app.kit.ui.SettingsGroup
 import app.kit.ui.SettingsRow
 import app.kit.ui.ThemePicker
 
 @Composable
-fun SettingsGroupCard(group: PreferenceGroup, onAction: (SettingsAction) -> Unit) {
+fun SettingsGroupCard(group: PreferenceGroup, onUpdate: (PreferenceItem) -> Unit) {
     val count = group.preferences.size
-    val update = { preference: PreferenceItem -> onAction(SettingsAction.OnUpdate(preference)) }
     SettingsGroup(title = group.nameStringResource?.let { stringResource(it) }) {
         group.preferences.fastForEachIndexed { index, preference ->
             when (preference) {
@@ -60,27 +58,27 @@ fun SettingsGroupCard(group: PreferenceGroup, onAction: (SettingsAction) -> Unit
                     SettingsSwitchCard(
                         preference = preference,
                         onClick = {
-                            update(preference.copy(value = !preference.value))
+                            onUpdate(preference.copy(value = !preference.value))
                             preference.onClick(preference)
                         },
                         index = index,
                         count = count,
                     )
                 is PreferenceSelect -> {
-                    val onUpdate = { value: String? ->
-                        update(preference.copy(value = value))
+                    val onSelect = { value: String? ->
+                        onUpdate(preference.copy(value = value))
                         preference.onUpdate(value)
                     }
                     if (preference.nameStringResource == CoreR.string.theme) {
-                        SettingsThemeCard(preference, onUpdate, index, count)
+                        SettingsThemeCard(preference, onSelect, index, count)
                     } else {
-                        SettingsSelectCard(preference, onUpdate, index, count)
+                        SettingsSelectCard(preference, onSelect, index, count)
                     }
                 }
                 is PreferenceMultiSelect ->
                     SettingsMultiSelectCard(
                         preference = preference,
-                        onUpdate = { update(preference.copy(value = it)) },
+                        onUpdate = { onUpdate(preference.copy(value = it)) },
                         index = index,
                         count = count,
                     )
@@ -90,7 +88,7 @@ fun SettingsGroupCard(group: PreferenceGroup, onAction: (SettingsAction) -> Unit
                         value = preference.value,
                         suffixRes = preference.suffixRes,
                         parse = { it.toIntOrNull() },
-                        onUpdate = { update(preference.copy(value = it)) },
+                        onUpdate = { onUpdate(preference.copy(value = it)) },
                         index = index,
                         count = count,
                     )
@@ -100,7 +98,7 @@ fun SettingsGroupCard(group: PreferenceGroup, onAction: (SettingsAction) -> Unit
                         value = preference.value,
                         suffixRes = preference.suffixRes,
                         parse = { it.toLongOrNull() },
-                        onUpdate = { update(preference.copy(value = it)) },
+                        onUpdate = { onUpdate(preference.copy(value = it)) },
                         index = index,
                         count = count,
                     )
@@ -116,42 +114,7 @@ fun SettingsGroupCard(group: PreferenceGroup, onAction: (SettingsAction) -> Unit
 @Composable
 private fun SettingsGroupCardPreview() {
     KanapTheme {
-        SettingsGroupCard(
-            group =
-                PreferenceGroup(
-                    nameStringResource = CoreR.string.mpv_player,
-                    preferences =
-                        listOf(
-                            PreferenceSwitch(
-                                nameStringResource = CoreR.string.mpv_player,
-                                descriptionStringRes = CoreR.string.mpv_player_summary,
-                                backendPreference = Preference("", false),
-                            ),
-                            PreferenceSelect(
-                                nameStringResource = CoreR.string.pref_player_mpv_hwdec,
-                                dependencies = listOf(Preference("", false)),
-                                backendPreference = Preference("", ""),
-                                options = CoreR.array.mpv_hwdec,
-                                optionValues = CoreR.array.mpv_hwdec,
-                            ),
-                            PreferenceSelect(
-                                nameStringResource = CoreR.string.pref_player_mpv_vo,
-                                dependencies = listOf(Preference("", false)),
-                                backendPreference = Preference("", ""),
-                                options = CoreR.array.mpv_vos,
-                                optionValues = CoreR.array.mpv_vos,
-                            ),
-                            PreferenceSelect(
-                                nameStringResource = CoreR.string.pref_player_mpv_ao,
-                                dependencies = listOf(Preference("", false)),
-                                backendPreference = Preference("", ""),
-                                options = CoreR.array.mpv_aos,
-                                optionValues = CoreR.array.mpv_aos,
-                            ),
-                        ),
-                ),
-            onAction = {},
-        )
+        SettingsGroupCard(group = dummyMpvGroup, onUpdate = {})
     }
 }
 
@@ -342,15 +305,8 @@ fun SettingsPermissionCard(preference: PreferencePermission, index: Int = 0, cou
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             isGranted = granted
-            if (!granted) {
-                val activity = context as? Activity
-                if (
-                    activity != null &&
-                        !shouldShowPermissionRationale(activity, preference.permission)
-                ) {
-                    // The system dialog is suppressed ("don't ask again").
-                    openAppSettings(context)
-                }
+            if (!granted && isPermissionPromptSuppressed(context, preference.permission)) {
+                openAppSettings(context)
             }
         }
 

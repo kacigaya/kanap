@@ -1,6 +1,5 @@
 package app.kanap.ui.setup
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,8 +22,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kanap.core.R as CoreR
 import app.kanap.ui.theme.KanapTheme
+import app.kanap.util.isPermissionPromptSuppressed
 import app.kanap.util.openAppSettings
-import app.kanap.util.shouldShowPermissionRationale
 import app.kanap.viewmodel.setup.PermissionAction
 import app.kanap.viewmodel.setup.PermissionViewModel
 
@@ -60,14 +59,8 @@ fun PermissionScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
                 viewModel.onAction(PermissionAction.OnPermissionResult(granted = true))
-            } else {
-                val activity = context as? Activity
-                if (
-                    activity != null && !shouldShowPermissionRationale(activity, request.permission)
-                ) {
-                    // The system dialog is suppressed ("don't ask again").
-                    viewModel.onAction(PermissionAction.OnPermanentlyDenied)
-                }
+            } else if (isPermissionPromptSuppressed(context, request.permission)) {
+                viewModel.onAction(PermissionAction.OnPermanentlyDenied)
             }
         }
 

@@ -42,7 +42,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.util.ObserveAsEvents
-import app.kanap.viewmodel.setup.AddServerAction
 import app.kanap.viewmodel.setup.AddServerState
 import app.kanap.viewmodel.setup.AddServerViewModel
 
@@ -60,22 +59,24 @@ fun AddServerScreen(
 
     AddServerScreenLayout(
         state = state,
-        onAction = { action ->
-            if (action is AddServerAction.OnBackClick) onBackClick()
-            viewModel.onAction(action)
-        },
+        onConnect = viewModel::connectToServer,
+        onBackClick = onBackClick,
     )
 }
 
 @Composable
-private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAction) -> Unit) {
+private fun AddServerScreenLayout(
+    state: AddServerState,
+    onConnect: (address: String) -> Unit,
+    onBackClick: () -> Unit,
+) {
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
     val scrollState = rememberScrollState()
 
     var serverAddress by rememberSaveable { mutableStateOf("") }
 
-    val doConnect = { onAction(AddServerAction.OnConnectClick(serverAddress)) }
+    val doConnect = { onConnect(serverAddress) }
 
     LaunchedEffect(true) { focusRequester.requestFocus() }
 
@@ -98,7 +99,7 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
                             name = discoveredServer.name,
                             onClick = {
                                 serverAddress = discoveredServer.address
-                                onAction(AddServerAction.OnConnectClick(discoveredServer.address))
+                                onConnect(discoveredServer.address)
                             },
                             modifier = Modifier.animateItem(),
                         )
@@ -144,12 +145,12 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        BackButton(onClick = { onAction(AddServerAction.OnBackClick) })
+        BackButton(onClick = onBackClick)
     }
 }
 
 @PreviewScreenSizes
 @Composable
 private fun AddServerScreenLayoutPreview() {
-    KanapTheme { AddServerScreenLayout(state = AddServerState(), onAction = {}) }
+    KanapTheme { AddServerScreenLayout(state = AddServerState(), onConnect = {}, onBackClick = {}) }
 }
