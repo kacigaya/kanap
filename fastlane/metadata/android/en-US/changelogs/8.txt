@@ -1,0 +1,5 @@
+- On wide screens, the picture stays large and uncovered beside the player options.
+- A slider sets the playback speed and shows the time left.
+- The tabs of the player options show their names.
+- Opening a title no longer covers the new page with its picture.
+- Home no longer flashes a loading shape when you come back.

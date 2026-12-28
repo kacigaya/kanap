@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0
+
+- On wide screens, the picture stays large beside the player options, and nothing covers it. The play and jump buttons move below the picture.
+- A slider sets the playback speed, with a minus and a plus button. The panel shows how long the video still takes at that speed.
+- The tabs of the player options show their names, and they are at the bottom of the panel.
+- Subtitles stay inside the picture while the options are open beside it.
+- When you open a title, its picture no longer covers the new page.
+- Home no longer flashes a loading shape each time you come back to it.
+- When you change the user or the server, Home clears the old rows at once.
+- The new texts are in English and French. Other languages show them in English.
+
+Requires Android 10 or later. Version 0.5.0 and later can install this one from Settings. Otherwise, install the APK for your device over the previous version. Use `SHA256SUMS.txt` to check the file.
+
 ## 0.6.1
 
 - A fast scroll in a library no longer stops every few rows.
