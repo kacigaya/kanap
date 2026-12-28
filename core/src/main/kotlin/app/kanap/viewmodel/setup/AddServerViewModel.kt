@@ -10,6 +10,7 @@ import app.kanap.data.model.ExceptionUiTexts
 import app.kanap.data.model.UiText
 import app.kanap.kanap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,8 +46,11 @@ class AddServerViewModel(application: Application) : AndroidViewModel(applicatio
     private val eventsChannel = Channel<AddServerEvent>()
     val events = eventsChannel.receiveAsFlow()
 
+    private var discoveryJob: Job? = null
+
     fun discoverServers() {
-        viewModelScope.launch {
+        discoveryJob?.cancel()
+        discoveryJob = viewModelScope.launch {
             repository.discoverServers().toServers().collect { servers ->
                 _state.emit(_state.value.copy(discoveredServers = servers))
             }
