@@ -10,11 +10,16 @@ import app.kanap.data.model.ExceptionUiTexts
 import app.kanap.data.model.UiText
 import app.kanap.kanap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
+import org.jellyfin.sdk.model.api.ServerDiscoveryInfo
 
 sealed interface AddServerAction {
     data class OnConnectClick(val address: String) : AddServerAction
@@ -41,19 +46,13 @@ class AddServerViewModel(application: Application) : AndroidViewModel(applicatio
     private val eventsChannel = Channel<AddServerEvent>()
     val events = eventsChannel.receiveAsFlow()
 
+    private var discoveryJob: Job? = null
+
     fun discoverServers() {
-        viewModelScope.launch {
-            val discoveredServers = mutableListOf<DiscoveredServer>()
-            val serversDiscovery = repository.discoverServers()
-            serversDiscovery.collect { serverDiscoveryInfo ->
-                discoveredServers.add(
-                    DiscoveredServer(
-                        serverDiscoveryInfo.id,
-                        serverDiscoveryInfo.name,
-                        serverDiscoveryInfo.address,
-                    ),
-                )
-                _state.emit(_state.value.copy(discoveredServers = discoveredServers))
+        discoveryJob?.cancel()
+        discoveryJob = viewModelScope.launch {
+            repository.discoverServers().toServers().collect { servers ->
+                _state.emit(_state.value.copy(discoveredServers = servers))
             }
         }
     }
@@ -90,3 +89,9 @@ class AddServerViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 }
+
+internal fun Flow<ServerDiscoveryInfo>.toServers() =
+    runningFold(emptyList<DiscoveredServer>()) { servers, info ->
+            servers + DiscoveredServer(info.id, info.name, info.address)
+        }
+        .drop(1)

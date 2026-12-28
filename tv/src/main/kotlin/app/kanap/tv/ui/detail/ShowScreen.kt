@@ -1,7 +1,6 @@
 package app.kanap.tv.ui.detail
 
 import android.view.KeyEvent
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,8 +27,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -57,9 +54,6 @@ fun ShowScreen(
     navigateToPlayer: (itemId: UUID) -> Unit,
     viewModel: ShowViewModel = viewModel(),
 ) {
-    val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
-
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(true) { viewModel.loadShow(showId) }
@@ -69,13 +63,6 @@ fun ShowScreen(
         onAction = { action ->
             when (action) {
                 is ShowAction.Play -> navigateToPlayer(showId)
-                is ShowAction.PlayTrailer -> {
-                    try {
-                        uriHandler.openUri(action.trailer)
-                    } catch (e: IllegalArgumentException) {
-                        Toast.makeText(context, e.localizedMessage, Toast.LENGTH_SHORT).show()
-                    }
-                }
                 is ShowAction.NavigateToItem -> navigateToSeason(action.item.id)
                 else -> Unit
             }
@@ -122,7 +109,6 @@ private fun ShowScreenLayout(state: ShowState, onAction: (ShowAction) -> Unit) {
                                 writers = state.writers,
                                 focusRequester = focusRequester,
                                 onPlayClick = { onAction(ShowAction.Play()) },
-                                onTrailerClick = { onAction(ShowAction.PlayTrailer(it)) },
                                 onPlayedClick = {
                                     onAction(
                                         if (show.played) ShowAction.UnmarkAsPlayed

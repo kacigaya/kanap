@@ -1,6 +1,7 @@
 package app.kanap.tv.ui.detail
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -29,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,10 +92,11 @@ fun DetailHeader(
     writers: List<KanapItemPerson>,
     focusRequester: FocusRequester,
     onPlayClick: () -> Unit,
-    onTrailerClick: (String) -> Unit,
     onPlayedClick: () -> Unit,
     onFavoriteClick: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val locale = LocalConfiguration.current.locales.get(0)
 
     Text(text = item.name, style = MaterialTheme.typography.displayMedium)
@@ -140,7 +144,13 @@ fun DetailHeader(
         )
         trailer?.let {
             DetailButton(
-                onClick = { onTrailerClick(it) },
+                onClick = {
+                    try {
+                        uriHandler.openUri(it)
+                    } catch (e: IllegalArgumentException) {
+                        Toast.makeText(context, e.localizedMessage, Toast.LENGTH_SHORT).show()
+                    }
+                },
                 icon = CoreR.drawable.ic_film,
                 text = CoreR.string.watch_trailer,
             )

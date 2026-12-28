@@ -69,7 +69,6 @@ private fun MovieScreenLayout(state: MovieState, onAction: (MovieAction) -> Unit
                         writers = state.writers,
                         focusRequester = focusRequester,
                         onPlayClick = { onAction(MovieAction.Play()) },
-                        onTrailerClick = { onAction(MovieAction.PlayTrailer(it)) },
                         onPlayedClick = {
                             onAction(
                                 if (movie.played) MovieAction.UnmarkAsPlayed
