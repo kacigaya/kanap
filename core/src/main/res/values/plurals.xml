@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="discovered_servers">
-        <item quantity="one">%d server discovered</item>
-        <item quantity="other">%d servers discovered</item>
-    </plurals>
     <plurals name="season_count">
         <item quantity="one">%d season</item>
         <item quantity="other">%d seasons</item>
