@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.HomeItem
+import app.kanap.data.model.HomeSection
 import app.kanap.data.model.KanapCollection
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapImages

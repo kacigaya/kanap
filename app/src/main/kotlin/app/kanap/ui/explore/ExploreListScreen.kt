@@ -30,6 +30,7 @@ import app.kanap.data.seerr.SeerrRequest
 import app.kanap.ui.components.GridCellsAdaptiveWithMinColumns
 import app.kanap.ui.components.LocalBarSpace
 import app.kanap.ui.components.PageTopBar
+import app.kanap.ui.components.plus
 import app.kanap.viewmodel.ExploreAction
 import app.kanap.viewmodel.ExploreList
 import app.kanap.viewmodel.ExploreState

@@ -142,8 +142,6 @@ interface ServerDatabaseDao {
 
     @Query("SELECT * FROM shows WHERE id = :id") suspend fun getShow(id: UUID): KanapShowDto
 
-    @Query("SELECT * FROM shows ORDER BY name ASC") suspend fun getShows(): List<KanapShowDto>
-
     @Query("SELECT * FROM shows WHERE serverId = :serverId ORDER BY name ASC")
     suspend fun getShowsByServerId(serverId: String): List<KanapShowDto>
 

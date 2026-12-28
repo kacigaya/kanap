@@ -39,10 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -54,21 +50,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
+import app.kanap.ui.components.plus
 import app.kanap.ui.components.rememberSafePadding
 import app.kanap.ui.theme.KanapTheme
 import app.kit.theme.Space
 import coil3.compose.AsyncImage
-
-fun Modifier.backgroundGradient(colors: List<Color>) = drawBehind {
-    drawRect(
-        brush =
-            Brush.radialGradient(
-                colors = colors,
-                center = Offset(size.width / 2, size.width / -1.2f),
-                radius = size.width,
-            ),
-    )
-}
 
 @Composable
 fun RootLayout(padding: PaddingValues = PaddingValues(), content: @Composable BoxScope.() -> Unit) {
