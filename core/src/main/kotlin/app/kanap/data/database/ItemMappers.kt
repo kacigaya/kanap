@@ -6,6 +6,7 @@ import app.kanap.data.model.KanapImages
 import app.kanap.data.model.KanapMovie
 import app.kanap.data.model.KanapSeason
 import app.kanap.data.model.KanapShow
+import app.kanap.data.model.KanapSource
 import app.kanap.data.model.KanapTrickplayInfo
 import java.util.UUID
 
@@ -15,12 +16,6 @@ suspend fun KanapMovieDto.toKanapMovie(
 ): KanapMovie {
     val userData = database.getUserDataOrCreateNew(id, userId)
     val sources = database.getSources(id).map { it.toKanapSource(database) }
-    val trickplayInfos = mutableMapOf<String, KanapTrickplayInfo>()
-    for (source in sources) {
-        database.getTrickplayInfo(source.id)?.toKanapTrickplayInfo()?.let {
-            trickplayInfos[source.id] = it
-        }
-    }
     return KanapMovie(
         id = id,
         name = name,
@@ -40,11 +35,11 @@ suspend fun KanapMovieDto.toKanapMovie(
         endDate = endDate,
         canDownload = false,
         canPlay = true,
-        sources = database.getSources(id).map { it.toKanapSource(database) },
+        sources = sources,
         trailer = null,
-        images = toLocalKanapImages(itemId = id),
+        images = localImages(id),
         chapters = chapters ?: emptyList(),
-        trickplayInfo = trickplayInfos,
+        trickplayInfo = database.getTrickplayInfos(sources),
     )
 }
 
@@ -74,7 +69,7 @@ suspend fun KanapShowDto.toKanapShow(
         productionYear = productionYear,
         endDate = endDate,
         trailer = null,
-        images = toLocalKanapImages(itemId = id),
+        images = localImages(id),
     )
 }
 
@@ -98,7 +93,7 @@ suspend fun KanapSeasonDto.toKanapSeason(
         episodes = emptyList(),
         seriesId = seriesId,
         seriesName = seriesName,
-        images = toLocalKanapImages(itemId = id),
+        images = localImages(id, seriesId),
     )
 }
 
@@ -108,12 +103,6 @@ suspend fun KanapEpisodeDto.toKanapEpisode(
 ): KanapEpisode {
     val userData = database.getUserDataOrCreateNew(id, userId)
     val sources = database.getSources(id).map { it.toKanapSource(database) }
-    val trickplayInfos = mutableMapOf<String, KanapTrickplayInfo>()
-    for (source in sources) {
-        database.getTrickplayInfo(source.id)?.toKanapTrickplayInfo()?.let {
-            trickplayInfos[source.id] = it
-        }
-    }
     return KanapEpisode(
         id = id,
         name = name,
@@ -136,40 +125,28 @@ suspend fun KanapEpisodeDto.toKanapEpisode(
         seasonName = null,
         communityRating = communityRating,
         people = emptyList(),
-        images = toLocalKanapImages(itemId = id),
+        images = localImages(id, seriesId),
         chapters = chapters ?: emptyList(),
-        trickplayInfo = trickplayInfos,
+        trickplayInfo = database.getTrickplayInfos(sources),
     )
 }
 
-fun KanapMovieDto.toLocalKanapImages(itemId: UUID): KanapImages {
-    return KanapImages(
-        primary = Uri.Builder().appendEncodedPath("images/$itemId/primary").build(),
-        backdrop = Uri.Builder().appendEncodedPath("images/$itemId/backdrop").build(),
-    )
-}
+private suspend fun ServerDatabaseDao.getTrickplayInfos(
+    sources: List<KanapSource>,
+): Map<String, KanapTrickplayInfo> =
+    sources
+        .mapNotNull { source ->
+            getTrickplayInfo(source.id)?.let { source.id to it.toKanapTrickplayInfo() }
+        }
+        .toMap()
 
-fun KanapShowDto.toLocalKanapImages(itemId: UUID): KanapImages {
-    return KanapImages(
-        primary = Uri.Builder().appendEncodedPath("images/$itemId/primary").build(),
-        backdrop = Uri.Builder().appendEncodedPath("images/$itemId/backdrop").build(),
+private fun localImages(itemId: UUID, seriesId: UUID? = null) =
+    KanapImages(
+        primary = localImage(itemId, "primary"),
+        backdrop = localImage(itemId, "backdrop"),
+        showPrimary = seriesId?.let { localImage(it, "primary") },
+        showBackdrop = seriesId?.let { localImage(it, "backdrop") },
     )
-}
 
-fun KanapSeasonDto.toLocalKanapImages(itemId: UUID): KanapImages {
-    return KanapImages(
-        primary = Uri.Builder().appendEncodedPath("images/$itemId/primary").build(),
-        backdrop = Uri.Builder().appendEncodedPath("images/$itemId/backdrop").build(),
-        showPrimary = Uri.Builder().appendEncodedPath("images/$seriesId/primary").build(),
-        showBackdrop = Uri.Builder().appendEncodedPath("images/$seriesId/backdrop").build(),
-    )
-}
-
-fun KanapEpisodeDto.toLocalKanapImages(itemId: UUID): KanapImages {
-    return KanapImages(
-        primary = Uri.Builder().appendEncodedPath("images/$itemId/primary").build(),
-        backdrop = Uri.Builder().appendEncodedPath("images/$itemId/backdrop").build(),
-        showPrimary = Uri.Builder().appendEncodedPath("images/$seriesId/primary").build(),
-        showBackdrop = Uri.Builder().appendEncodedPath("images/$seriesId/backdrop").build(),
-    )
-}
+private fun localImage(itemId: UUID, name: String): Uri =
+    Uri.Builder().appendEncodedPath("images/$itemId/$name").build()

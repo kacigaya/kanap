@@ -16,8 +16,8 @@ import app.kanap.data.model.isDownloaded
 import app.kanap.data.model.isDownloading
 import app.kanap.download.DownloadProgress
 import app.kanap.kanap
+import app.kanap.viewmodel.launchCatching
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -94,8 +94,10 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun poll() {
         job?.cancel()
-        job = viewModelScope.launch {
-            try {
+        job =
+            launchCatching(
+                onError = { e -> _state.update { it.copy(isLoading = false, error = e) } },
+            ) {
                 do {
                     val state = load().without(swiped?.files.orEmpty())
                     _state.value = state
@@ -116,12 +118,7 @@ class DownloadsViewModel(application: Application) : AndroidViewModel(applicatio
                         }
                     }
                 } while (_state.value.active.isNotEmpty())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, error = e) }
             }
-        }
     }
 
     fun stop() {

@@ -10,15 +10,7 @@ enum class SortBy(val sortString: String) {
     SERIES_DATE_PLAYED("SeriesDatePlayed");
 
     companion object {
-        val defaultValue = NAME
-
-        fun fromString(string: String): SortBy {
-            return try {
-                valueOf(string)
-            } catch (_: IllegalArgumentException) {
-                defaultValue
-            }
-        }
+        fun fromString(string: String): SortBy = entries.find { it.name == string } ?: NAME
     }
 }
 
@@ -27,14 +19,6 @@ enum class SortOrder(val sortString: String) {
     DESCENDING("Descending");
 
     companion object {
-        val defaultValue = ASCENDING
-
-        fun fromString(string: String): SortOrder {
-            return try {
-                valueOf(string)
-            } catch (_: IllegalArgumentException) {
-                defaultValue
-            }
-        }
+        fun fromString(string: String): SortOrder = entries.find { it.name == string } ?: ASCENDING
     }
 }

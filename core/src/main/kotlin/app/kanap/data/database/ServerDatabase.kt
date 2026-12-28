@@ -66,32 +66,25 @@ val MIGRATION_6_7 =
 
 class Converters {
     @ColumnTypeConverter
-    fun fromStringToUUID(value: String?): UUID? {
-        return value?.let { UUID.fromString(it) }
+    fun fromStringToUUID(value: String?): UUID? = value?.let { UUID.fromString(it) }
+
+    @ColumnTypeConverter fun fromUUIDToString(value: UUID?): String? = value?.toString()
+
+    @ColumnTypeConverter
+    fun fromDateTimeToLong(value: DateTime?): Long? = value?.toEpochSecond(ZoneOffset.UTC)
+
+    @ColumnTypeConverter
+    fun fromLongToDatetime(value: Long?): DateTime? = value?.let {
+        DateTime.ofEpochSecond(it, 0, ZoneOffset.UTC)
     }
 
     @ColumnTypeConverter
-    fun fromUUIDToString(value: UUID?): String? {
-        return value?.toString()
+    fun fromKanapChaptersToString(value: List<KanapChapter>?): String? = value?.let {
+        Json.encodeToString(value)
     }
 
     @ColumnTypeConverter
-    fun fromDateTimeToLong(value: DateTime?): Long? {
-        return value?.toEpochSecond(ZoneOffset.UTC)
-    }
-
-    @ColumnTypeConverter
-    fun fromLongToDatetime(value: Long?): DateTime? {
-        return value?.let { DateTime.ofEpochSecond(it, 0, ZoneOffset.UTC) }
-    }
-
-    @ColumnTypeConverter
-    fun fromKanapChaptersToString(value: List<KanapChapter>?): String? {
-        return value?.let { Json.encodeToString(value) }
-    }
-
-    @ColumnTypeConverter
-    fun fromStringToKanapChapters(value: String?): List<KanapChapter>? {
-        return value?.let { Json.decodeFromString(value) }
+    fun fromStringToKanapChapters(value: String?): List<KanapChapter>? = value?.let {
+        Json.decodeFromString(value)
     }
 }

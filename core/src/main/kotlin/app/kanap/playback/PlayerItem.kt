@@ -2,11 +2,10 @@ package app.kanap.playback
 
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Parcelable
+import app.kanap.data.model.KanapChapter
+import app.kanap.data.model.KanapTrickplayInfo
 import java.util.UUID
-import kotlinx.parcelize.Parcelize
 
-@Parcelize
 data class PlayerItem(
     val name: String,
     val itemId: UUID,
@@ -18,29 +17,21 @@ data class PlayerItem(
     val indexNumberEnd: Int? = null,
     val externalSubtitles: List<ExternalSubtitle> = emptyList(),
     val chapters: List<PlayerChapter> = emptyList(),
-    val trickplayInfo: TrickplayInfo? = null,
+    val trickplayInfo: KanapTrickplayInfo? = null,
     val seriesName: String? = null,
     val logo: Uri? = null,
     val image: Uri? = null,
-) : Parcelable
+)
 
-@Parcelize
 class ExternalSubtitle(
     val title: String,
     val language: String,
     val uri: Uri,
     val mimeType: String,
-) : Parcelable
+)
 
-@Parcelize
-data class PlayerChapter(
-    /** The start position. */
-    val startPosition: Long,
-    /** The name. */
-    val name: String? = null,
-) : Parcelable
+typealias PlayerChapter = KanapChapter
 
-@Parcelize
 data class Track(
     val id: Int,
     val label: String?,
@@ -48,17 +39,6 @@ data class Track(
     val codec: String?,
     val selected: Boolean,
     val supported: Boolean,
-) : Parcelable
+)
 
 data class Trickplay(val interval: Int, val images: List<Bitmap>)
-
-@Parcelize
-data class TrickplayInfo(
-    val width: Int,
-    val height: Int,
-    val tileWidth: Int,
-    val tileHeight: Int,
-    val thumbnailCount: Int,
-    val interval: Int,
-    val bandwidth: Int,
-) : Parcelable

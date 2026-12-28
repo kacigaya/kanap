@@ -37,10 +37,7 @@ sealed interface SettingsEvent {
     data object RestartActivity : SettingsEvent
 }
 
-data class SettingsState(
-    val isLoading: Boolean = false,
-    val preferenceGroups: List<PreferenceGroup> = emptyList(),
-)
+data class SettingsState(val preferenceGroups: List<PreferenceGroup> = emptyList())
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val appPreferences = application.kanap.preferences
@@ -65,79 +62,23 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 if (index == R.string.title_settings) {
                     break
                 }
-                val preference =
-                    preferences
-                        .flatMap { it.preferences }
-                        .filterIsInstance<PreferenceCategory>()
-                        .find { it.nameStringResource == index }
-                if (preference != null) {
-                    preferences = preference.nestedPreferenceGroups
-                }
+                preferences
+                    .flatMap { it.preferences }
+                    .filterIsInstance<PreferenceCategory>()
+                    .find { it.nameStringResource == index }
+                    ?.let { preferences = it.nestedPreferenceGroups }
             }
 
             // Update all (visible) preferences with there current values
             preferences =
                 preferences
-                    .map { preferenceGroup ->
-                        preferenceGroup.copy(
+                    .map { group ->
+                        group.copy(
                             preferences =
-                                preferenceGroup.preferences
-                                    .filter { it.supportedDeviceTypes.contains(deviceType) }
-                                    .filter { preference ->
-                                        preference.minSdk?.let { sdk ->
-                                            Build.VERSION.SDK_INT >= sdk
-                                        } ?: true
-                                    }
-                                    .map { preference ->
-                                        val enabled =
-                                            preference.enabled &&
-                                                preference.dependencies.all {
-                                                    appPreferences.getValue(it)
-                                                }
-                                        when (preference) {
-                                            is PreferenceSwitch ->
-                                                preference.copy(
-                                                    enabled = enabled,
-                                                    value =
-                                                        appPreferences.getValue(
-                                                            preference.backendPreference,
-                                                        ),
-                                                )
-                                            is PreferenceSelect ->
-                                                preference.copy(
-                                                    enabled = enabled,
-                                                    value =
-                                                        appPreferences.getValue(
-                                                            preference.backendPreference,
-                                                        ),
-                                                )
-                                            is PreferenceMultiSelect ->
-                                                preference.copy(
-                                                    enabled = enabled,
-                                                    value =
-                                                        appPreferences.getValue(
-                                                            preference.backendPreference,
-                                                        ),
-                                                )
-                                            is PreferenceIntInput ->
-                                                preference.copy(
-                                                    enabled = enabled,
-                                                    value =
-                                                        appPreferences.getValue(
-                                                            preference.backendPreference,
-                                                        ),
-                                                )
-                                            is PreferenceLongInput ->
-                                                preference.copy(
-                                                    enabled = enabled,
-                                                    value =
-                                                        appPreferences.getValue(
-                                                            preference.backendPreference,
-                                                        ),
-                                                )
-                                            else -> preference
-                                        }
-                                    },
+                                group.preferences
+                                    .filter { deviceType in it.supportedDeviceTypes }
+                                    .filter { Build.VERSION.SDK_INT >= (it.minSdk ?: 0) }
+                                    .map { it.withCurrentValue() },
                         )
                     }
                     .filter { it.preferences.isNotEmpty() }
@@ -146,37 +87,36 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun PreferenceItem.withCurrentValue(): PreferenceItem {
+        val isEnabled = enabled && dependencies.all { appPreferences.getValue(it) }
+        return when (this) {
+            is PreferenceSwitch ->
+                copy(enabled = isEnabled, value = appPreferences.getValue(backendPreference))
+            is PreferenceSelect ->
+                copy(enabled = isEnabled, value = appPreferences.getValue(backendPreference))
+            is PreferenceMultiSelect ->
+                copy(enabled = isEnabled, value = appPreferences.getValue(backendPreference))
+            is PreferenceIntInput ->
+                copy(enabled = isEnabled, value = appPreferences.getValue(backendPreference))
+            is PreferenceLongInput ->
+                copy(enabled = isEnabled, value = appPreferences.getValue(backendPreference))
+            else -> this
+        }
+    }
+
+    private fun PreferenceItem.save() {
+        when (this) {
+            is PreferenceSwitch -> appPreferences.setValue(backendPreference, value)
+            is PreferenceSelect -> appPreferences.setValue(backendPreference, value)
+            is PreferenceMultiSelect -> appPreferences.setValue(backendPreference, value)
+            is PreferenceIntInput -> appPreferences.setValue(backendPreference, value)
+            is PreferenceLongInput -> appPreferences.setValue(backendPreference, value)
+        }
+    }
+
     fun onAction(action: SettingsAction) {
         when (action) {
-            is SettingsAction.OnUpdate -> {
-                when (action.preference) {
-                    is PreferenceSwitch ->
-                        appPreferences.setValue(
-                            action.preference.backendPreference,
-                            action.preference.value,
-                        )
-                    is PreferenceSelect ->
-                        appPreferences.setValue(
-                            action.preference.backendPreference,
-                            action.preference.value,
-                        )
-                    is PreferenceMultiSelect ->
-                        appPreferences.setValue(
-                            action.preference.backendPreference,
-                            action.preference.value,
-                        )
-                    is PreferenceIntInput ->
-                        appPreferences.setValue(
-                            action.preference.backendPreference,
-                            action.preference.value,
-                        )
-                    is PreferenceLongInput ->
-                        appPreferences.setValue(
-                            action.preference.backendPreference,
-                            action.preference.value,
-                        )
-                }
-            }
+            is SettingsAction.OnUpdate -> action.preference.save()
             else -> Unit
         }
     }

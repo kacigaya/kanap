@@ -18,7 +18,6 @@ import app.kanap.data.seerr.SeerrSeason
 import app.kanap.data.seerr.SeerrSession
 import app.kanap.data.seerr.SeerrStatus
 import app.kanap.kanap
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 enum class ExploreList(@param:StringRes val title: Int, val discovery: SeerrDiscovery? = null) {
     TRENDING(R.string.explore_trending, SeerrDiscovery.TRENDING),
@@ -129,7 +127,7 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
         val session = session ?: return
         val jobs =
             SeerrDiscovery.entries.map { discovery ->
-                launchCatching(onError = { error -> copy(error = error) }) {
+                launchWithSession {
                     val items =
                         repository.discover(session, discovery, 1).items.distinctBy {
                             it.type to it.id
@@ -144,15 +142,14 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun loadRequests(): Job =
-        launchCatching(onError = { error -> copy(error = error) }) {
-            val session = session ?: return@launchCatching
-            val requests = repository.getRequests(session)
-            _state.update { it.copy(session = session, requests = requests) }
-        }
+    private fun loadRequests(): Job = launchWithSession {
+        val session = session ?: return@launchWithSession
+        val requests = repository.getRequests(session)
+        _state.update { it.copy(session = session, requests = requests) }
+    }
 
     private fun connect(address: String) {
-        launchCatching(onError = { error -> copy(isLoading = false, error = error) }) {
+        launchWithSession(onError = { error -> copy(isLoading = false, error = error) }) {
             _state.update { it.copy(isLoading = true, error = null) }
             repository.connect(address)
             _state.update { it.copy(isLoading = false) }
@@ -184,7 +181,7 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
     private fun loadPage(newPage: Int) {
         val session = session ?: return
         searchJob =
-            launchCatching(onError = { error -> copy(isSearching = false, error = error) }) {
+            launchWithSession(onError = { error -> copy(isSearching = false, error = error) }) {
                 _state.update { it.copy(isSearching = true, error = null) }
                 val discovery = list
                 val result =
@@ -209,7 +206,7 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
         _state.update { it.copy(sheet = sheet) }
         if (media.type != SeerrMediaType.TV) return
         sheetJob =
-            launchCatching(
+            launchWithSession(
                 onError = { error -> copy(sheet = sheet.copy(error = error)) },
             ) {
                 _state.update { it.copy(sheet = sheet.copy(isLoading = true)) }
@@ -220,7 +217,7 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
 
     private fun request(media: SeerrMedia, seasons: List<Int>) {
         val session = session ?: return
-        launchCatching(
+        launchWithSession(
             onError = { error ->
                 if (sheet?.media == media) {
                     copy(sheet = sheet.copy(isLoading = false, error = error))
@@ -245,30 +242,28 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun launchCatching(
-        onError: ExploreState.(UiText) -> ExploreState,
+    private fun launchWithSession(
+        onError: ExploreState.(UiText) -> ExploreState = { copy(error = it) },
         block: suspend () -> Unit,
-    ): Job = viewModelScope.launch {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e)
-            val expiredSession = session
-            if (
-                e is SeerrException &&
-                    e.error == SeerrError.SESSION_EXPIRED &&
-                    expiredSession != null
-            ) {
-                repository.forgetSession(expiredSession)
-                session = null
-                _state.value = ExploreState(address = expiredSession.address, error = e.toUiText())
-            } else {
-                _state.update { it.onError(e.toUiText()) }
-            }
-        }
-    }
+    ): Job =
+        launchCatching(
+            onError = { e ->
+                val expiredSession = session
+                if (
+                    e is SeerrException &&
+                        e.error == SeerrError.SESSION_EXPIRED &&
+                        expiredSession != null
+                ) {
+                    repository.forgetSession(expiredSession)
+                    session = null
+                    _state.value =
+                        ExploreState(address = expiredSession.address, error = e.toUiText())
+                } else {
+                    _state.update { it.onError(e.toUiText()) }
+                }
+            },
+            block = block,
+        )
 
     private fun Exception.toUiText(): UiText {
         val resId =

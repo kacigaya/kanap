@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisallowComposableCalls
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.lifecycle.Lifecycle
@@ -23,110 +24,51 @@ fun <T> ObserveAsEvents(flow: Flow<T>, onEvent: (T) -> Unit) {
     }
 }
 
-private val DPadEventsKeyCodes =
-    listOf(
+private fun ComposeKeyEvent.dPadAction(
+    onLeft: () -> Unit,
+    onRight: () -> Unit,
+    onEnter: () -> Unit,
+    onUp: (() -> Unit)? = null,
+    onDown: (() -> Unit)? = null,
+): (() -> Unit)? =
+    when (nativeKeyEvent.keyCode) {
         KeyEvent.KEYCODE_DPAD_LEFT,
-        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_LEFT,
+        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_LEFT -> onLeft
         KeyEvent.KEYCODE_DPAD_RIGHT,
-        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT,
+        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT -> onRight
         KeyEvent.KEYCODE_DPAD_UP,
-        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_UP,
+        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_UP -> onUp
         KeyEvent.KEYCODE_DPAD_DOWN,
-        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_DOWN,
+        KeyEvent.KEYCODE_SYSTEM_NAVIGATION_DOWN -> onDown
         KeyEvent.KEYCODE_DPAD_CENTER,
         KeyEvent.KEYCODE_ENTER,
-        KeyEvent.KEYCODE_NUMPAD_ENTER,
-    )
+        KeyEvent.KEYCODE_NUMPAD_ENTER -> onEnter
+        else -> null
+    }
 
 /**
  * Handles horizontal (Left & Right) D-Pad Keys and consumes the event(s) so that the focus doesn't
  * accidentally move to another element.
  */
-fun Modifier.handleDPadKeyEvents(
-    onLeft: (() -> Unit)? = null,
-    onRight: (() -> Unit)? = null,
-    onEnter: (() -> Unit)? = null,
-) = onPreviewKeyEvent {
-    fun onActionUp(block: () -> Unit) {
-        if (it.nativeKeyEvent.action == KeyEvent.ACTION_UP) block()
+fun Modifier.handleDPadKeyEvents(onLeft: () -> Unit, onRight: () -> Unit, onEnter: () -> Unit) =
+    onPreviewKeyEvent {
+        val action = it.dPadAction(onLeft, onRight, onEnter)
+        if (it.nativeKeyEvent.action == KeyEvent.ACTION_UP) action?.invoke()
+        action != null
     }
-
-    if (DPadEventsKeyCodes.contains(it.nativeKeyEvent.keyCode)) {
-        when (it.nativeKeyEvent.keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT,
-            KeyEvent.KEYCODE_SYSTEM_NAVIGATION_LEFT -> {
-                onLeft?.apply {
-                    onActionUp(::invoke)
-                    return@onPreviewKeyEvent true
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT -> {
-                onRight?.apply {
-                    onActionUp(::invoke)
-                    return@onPreviewKeyEvent true
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_CENTER,
-            KeyEvent.KEYCODE_ENTER,
-            KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                onEnter?.apply {
-                    onActionUp(::invoke)
-                    return@onPreviewKeyEvent true
-                }
-            }
-        }
-    }
-    false
-}
 
 /** Handles all D-Pad Keys */
 fun Modifier.handleDPadKeyEvents(
-    onLeft: (() -> Unit)? = null,
-    onRight: (() -> Unit)? = null,
-    onUp: (() -> Unit)? = null,
-    onDown: (() -> Unit)? = null,
-    onEnter: (() -> Unit)? = null,
+    onLeft: () -> Unit,
+    onRight: () -> Unit,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+    onEnter: () -> Unit,
 ) = onKeyEvent {
-    if (
-        DPadEventsKeyCodes.contains(it.nativeKeyEvent.keyCode) &&
-            it.nativeKeyEvent.action == KeyEvent.ACTION_UP
-    ) {
-        when (it.nativeKeyEvent.keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT,
-            KeyEvent.KEYCODE_SYSTEM_NAVIGATION_LEFT -> {
-                onLeft?.invoke().also {
-                    return@onKeyEvent true
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_SYSTEM_NAVIGATION_RIGHT -> {
-                onRight?.invoke().also {
-                    return@onKeyEvent true
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_UP,
-            KeyEvent.KEYCODE_SYSTEM_NAVIGATION_UP -> {
-                onUp?.invoke().also {
-                    return@onKeyEvent true
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_SYSTEM_NAVIGATION_DOWN -> {
-                onDown?.invoke().also {
-                    return@onKeyEvent true
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_CENTER,
-            KeyEvent.KEYCODE_ENTER,
-            KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                onEnter?.invoke().also {
-                    return@onKeyEvent true
-                }
-            }
-        }
-    }
-    false
+    if (it.nativeKeyEvent.action != KeyEvent.ACTION_UP) return@onKeyEvent false
+    val action = it.dPadAction(onLeft, onRight, onEnter, onUp, onDown)
+    action?.invoke()
+    action != null
 }
 
 /**
@@ -175,12 +117,8 @@ fun <T> resumedAction(calculation: @DisallowComposableCalls (T) -> Unit): (T) ->
 @CheckResult
 @Composable
 fun <T, U> resumedAction(calculation: @DisallowComposableCalls (T, U) -> Unit): (T, U) -> Unit {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    return { t, u ->
-        if (lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED) {
-            calculation(t, u)
-        }
-    }
+    val runResumed = resumedAction<() -> Unit> { it() }
+    return { t, u -> runResumed { calculation(t, u) } }
 }
 
 @CheckResult
@@ -188,10 +126,6 @@ fun <T, U> resumedAction(calculation: @DisallowComposableCalls (T, U) -> Unit): 
 fun <T, U, V> resumedAction(
     calculation: @DisallowComposableCalls (T, U, V) -> Unit,
 ): (T, U, V) -> Unit {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    return { t, u, v ->
-        if (lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED) {
-            calculation(t, u, v)
-        }
-    }
+    val runResumed = resumedAction<() -> Unit> { it() }
+    return { t, u, v -> runResumed { calculation(t, u, v) } }
 }

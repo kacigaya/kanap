@@ -26,10 +26,7 @@ class SettingsFileEditViewModel(private val application: Application) :
         this.filePath = filePath
 
         val file = File(application.filesDir, filePath)
-        val text =
-            if (file.exists()) {
-                file.readText()
-            } else ""
+        val text = if (file.exists()) file.readText() else ""
         _state.update { it.copy(initialText = text) }
     }
 

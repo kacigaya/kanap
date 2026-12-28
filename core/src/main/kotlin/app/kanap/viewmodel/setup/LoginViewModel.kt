@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.kanap.core.R
 import app.kanap.data.model.UiText
 import app.kanap.kanap
+import app.kanap.viewmodel.launchCatching
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -48,29 +49,23 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     private var quickConnectJob: Job? = null
 
     fun loadServer() {
-        viewModelScope.launch {
-            try {
-                val server = repository.getCurrentServer()
-                _state.emit(_state.value.copy(serverName = server?.name))
-            } catch (_: Exception) {}
+        launchCatching {
+            val server = repository.getCurrentServer()
+            _state.emit(_state.value.copy(serverName = server?.name))
         }
     }
 
     fun loadDisclaimer() {
-        viewModelScope.launch {
-            try {
-                val loginDisclaimer = repository.loadDisclaimer()
-                _state.emit(_state.value.copy(disclaimer = loginDisclaimer))
-            } catch (_: Exception) {}
+        launchCatching {
+            val loginDisclaimer = repository.loadDisclaimer()
+            _state.emit(_state.value.copy(disclaimer = loginDisclaimer))
         }
     }
 
     fun loadQuickConnectEnabled() {
-        viewModelScope.launch {
-            try {
-                val isEnabled = repository.getIsQuickConnectEnabled()
-                _state.emit(_state.value.copy(quickConnectEnabled = isEnabled))
-            } catch (_: Exception) {}
+        launchCatching {
+            val isEnabled = repository.getIsQuickConnectEnabled()
+            _state.emit(_state.value.copy(quickConnectEnabled = isEnabled))
         }
     }
 
@@ -120,12 +115,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAction(action: LoginAction) {
         when (action) {
-            is LoginAction.OnLoginClick -> {
-                login(action.username, action.password)
-            }
-            is LoginAction.OnQuickConnectClick -> {
-                quickConnect()
-            }
+            is LoginAction.OnLoginClick -> login(action.username, action.password)
+            is LoginAction.OnQuickConnectClick -> quickConnect()
             else -> Unit
         }
     }

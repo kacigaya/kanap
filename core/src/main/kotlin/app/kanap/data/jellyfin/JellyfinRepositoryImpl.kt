@@ -6,11 +6,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import app.kanap.data.AppPreferences
 import app.kanap.data.database.ServerDatabaseDao
-import app.kanap.data.database.toKanapEpisode
-import app.kanap.data.database.toKanapMovie
-import app.kanap.data.database.toKanapSeason
-import app.kanap.data.database.toKanapSegment
-import app.kanap.data.database.toKanapShow
 import app.kanap.data.database.toKanapSource
 import app.kanap.data.model.KanapCollection
 import app.kanap.data.model.KanapEpisode
@@ -23,12 +18,23 @@ import app.kanap.data.model.KanapShow
 import app.kanap.data.model.KanapSource
 import app.kanap.data.model.SortBy
 import app.kanap.data.model.SortOrder
-import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.Response
+import org.jellyfin.sdk.api.client.extensions.libraryApi
+import org.jellyfin.sdk.api.client.extensions.mediaInfoApi
+import org.jellyfin.sdk.api.client.extensions.mediaSegmentApi
+import org.jellyfin.sdk.api.client.extensions.sessionApi
+import org.jellyfin.sdk.api.client.extensions.showApi
+import org.jellyfin.sdk.api.client.extensions.suggestionApi
+import org.jellyfin.sdk.api.client.extensions.trickPlayApi
+import org.jellyfin.sdk.api.client.extensions.userViewApi
+import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.DeviceProfile
 import org.jellyfin.sdk.model.api.ItemFields
@@ -37,9 +43,7 @@ import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaybackOrder
-import org.jellyfin.sdk.model.api.PlaybackProgressInfo
 import org.jellyfin.sdk.model.api.PlaybackStartInfo
-import org.jellyfin.sdk.model.api.PlaybackStopInfo
 import org.jellyfin.sdk.model.api.RepeatMode
 import org.jellyfin.sdk.model.api.SortOrder as ItemSortOrder
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
@@ -47,61 +51,44 @@ import org.jellyfin.sdk.model.api.SubtitleProfile
 import timber.log.Timber
 
 class JellyfinRepositoryImpl(
-    private val context: Context,
-    private val jellyfinApi: JellyfinApi,
-    private val database: ServerDatabaseDao,
-    private val appPreferences: AppPreferences,
-) : JellyfinRepository {
+    context: Context,
+    jellyfinApi: JellyfinApi,
+    database: ServerDatabaseDao,
+    appPreferences: AppPreferences,
+) : JellyfinRepository(context, jellyfinApi, database, appPreferences) {
+    private val api = jellyfinApi.api
+
     override suspend fun getUserViews(): List<BaseItemDto> =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.userViewApi.getUserViews(jellyfinApi.userId!!).content.items
-        }
+        withContext(Dispatchers.IO) { api.userViewApi.getUserViews(getUserId()).content.items }
 
     override suspend fun getEpisode(itemId: UUID): KanapEpisode =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toKanapEpisode(this@JellyfinRepositoryImpl, database)!!
-        }
+        loadItem(itemId) { it.toKanapEpisode(this, database)!! }
 
     override suspend fun getMovie(itemId: UUID): KanapMovie =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toKanapMovie(this@JellyfinRepositoryImpl, database)
-        }
+        loadItem(itemId) { it.toKanapMovie(this, database) }
 
     override suspend fun getShow(itemId: UUID): KanapShow =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toKanapShow(this@JellyfinRepositoryImpl)
-        }
+        loadItem(itemId) { it.toKanapShow(this) }
 
     override suspend fun getSeason(itemId: UUID): KanapSeason =
+        loadItem(itemId) { it.toKanapSeason(this) }
+
+    override suspend fun getItem(itemId: UUID): KanapItem? =
+        loadItem(itemId) { it.toKanapItem(this) }
+
+    override suspend fun getPerson(personId: UUID): KanapPerson =
+        loadItem(personId) { it.toKanapPerson(this) }
+
+    private suspend fun <T> loadItem(itemId: UUID, transform: suspend (BaseItemDto) -> T): T =
         withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toKanapSeason(this@JellyfinRepositoryImpl)
+            transform(api.libraryApi.getItem(itemId, getUserId()).content)
         }
 
     override suspend fun getLibraries(): List<KanapCollection> =
         withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi.getItems(jellyfinApi.userId!!).content.items.mapNotNull {
+            api.libraryApi.getItems(getUserId()).content.items.mapNotNull {
                 it.toKanapCollection(this@JellyfinRepositoryImpl)
             }
-        }
-
-    override suspend fun getItem(itemId: UUID): KanapItem? =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(itemId = itemId, userId = jellyfinApi.userId!!)
-                .content
-                .toKanapItem(this@JellyfinRepositoryImpl)
         }
 
     override suspend fun getItems(
@@ -112,23 +99,18 @@ class JellyfinRepositoryImpl(
         sortOrder: SortOrder,
         startIndex: Int?,
         limit: Int?,
-    ): List<KanapItem> =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItems(
-                    jellyfinApi.userId!!,
-                    parentId = parentId,
-                    includeItemTypes = includeTypes,
-                    recursive = recursive,
-                    sortBy = listOf(ItemSortBy.fromName(sortBy.sortString)),
-                    sortOrder = listOf(ItemSortOrder.fromName(sortOrder.sortString)),
-                    startIndex = startIndex,
-                    limit = limit,
-                )
-                .content
-                .items
-                .mapNotNull { it.toKanapItem(this@JellyfinRepositoryImpl, database) }
-        }
+    ): List<KanapItem> = queryItems {
+        api.libraryApi.getItems(
+            getUserId(),
+            parentId = parentId,
+            includeItemTypes = includeTypes,
+            recursive = recursive,
+            sortBy = listOf(ItemSortBy.fromName(sortBy.sortString)),
+            sortOrder = listOf(ItemSortOrder.fromName(sortOrder.sortString)),
+            startIndex = startIndex,
+            limit = limit,
+        )
+    }
 
     override suspend fun getItemsPaging(
         parentId: UUID?,
@@ -136,127 +118,91 @@ class JellyfinRepositoryImpl(
         recursive: Boolean,
         sortBy: SortBy,
         sortOrder: SortOrder,
-    ): Flow<PagingData<KanapItem>> {
-        return Pager(
+    ): Flow<PagingData<KanapItem>> =
+        Pager(
                 config = PagingConfig(pageSize = 10, enablePlaceholders = false),
                 pagingSourceFactory = {
                     ItemsPagingSource(this, parentId, includeTypes, recursive, sortBy, sortOrder)
                 },
             )
             .flow
-    }
-
-    override suspend fun getPerson(personId: UUID): KanapPerson =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(personId, jellyfinApi.userId!!)
-                .content
-                .toKanapPerson(this@JellyfinRepositoryImpl)
-        }
 
     override suspend fun getPersonItems(
         personIds: List<UUID>,
         includeTypes: List<BaseItemKind>?,
         recursive: Boolean,
+    ): List<KanapItem> = queryItems {
+        api.libraryApi.getItems(
+            getUserId(),
+            personIds = personIds,
+            includeItemTypes = includeTypes,
+            recursive = recursive,
+        )
+    }
+
+    override suspend fun getFavoriteItems(): List<KanapItem> = queryItems {
+        api.libraryApi.getItems(
+            getUserId(),
+            filters = listOf(ItemFilter.IS_FAVORITE),
+            includeItemTypes =
+                listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES, BaseItemKind.EPISODE),
+            recursive = true,
+        )
+    }
+
+    override suspend fun getSearchItems(query: String): List<KanapItem> = queryItems {
+        api.libraryApi.getItems(
+            getUserId(),
+            searchTerm = query,
+            includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+            recursive = true,
+        )
+    }
+
+    override suspend fun getSuggestions(): List<KanapItem> = queryItems {
+        api.suggestionApi.getSuggestions(
+            getUserId(),
+            limit = 6,
+            type = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+        )
+    }
+
+    override suspend fun getResumeItems(): List<KanapItem> = queryItems {
+        api.libraryApi.getResumeItems(
+            getUserId(),
+            limit = 12,
+            includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE),
+        )
+    }
+
+    private suspend fun queryItems(
+        query: suspend () -> Response<BaseItemDtoQueryResult>,
     ): List<KanapItem> =
         withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItems(
-                    jellyfinApi.userId!!,
-                    personIds = personIds,
-                    includeItemTypes = includeTypes,
-                    recursive = recursive,
-                )
-                .content
-                .items
-                .mapNotNull { it.toKanapItem(this@JellyfinRepositoryImpl, database) }
-        }
-
-    override suspend fun getFavoriteItems(): List<KanapItem> =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItems(
-                    jellyfinApi.userId!!,
-                    filters = listOf(ItemFilter.IS_FAVORITE),
-                    includeItemTypes =
-                        listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES, BaseItemKind.EPISODE),
-                    recursive = true,
-                )
-                .content
-                .items
-                .mapNotNull { it.toKanapItem(this@JellyfinRepositoryImpl, database) }
-        }
-
-    override suspend fun getSearchItems(query: String): List<KanapItem> =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItems(
-                    jellyfinApi.userId!!,
-                    searchTerm = query,
-                    includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
-                    recursive = true,
-                )
-                .content
-                .items
-                .mapNotNull { it.toKanapItem(this@JellyfinRepositoryImpl, database) }
-        }
-
-    override suspend fun getSuggestions(): List<KanapItem> =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.suggestionApi
-                .getSuggestions(
-                    jellyfinApi.userId!!,
-                    limit = 6,
-                    type = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
-                )
-                .content
-                .items
-                .mapNotNull { it.toKanapItem(this@JellyfinRepositoryImpl, database) }
-        }
-
-    override suspend fun getResumeItems(): List<KanapItem> =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getResumeItems(
-                    jellyfinApi.userId!!,
-                    limit = 12,
-                    includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE),
-                )
-                .content
-                .items
-                .mapNotNull { it.toKanapItem(this@JellyfinRepositoryImpl, database) }
+            query().content.items.mapNotNull {
+                it.toKanapItem(this@JellyfinRepositoryImpl, database)
+            }
         }
 
     override suspend fun getLatestMedia(parentId: UUID): List<KanapItem> =
         withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getLatestMedia(jellyfinApi.userId!!, parentId = parentId, limit = 16)
+            api.libraryApi
+                .getLatestMedia(getUserId(), parentId = parentId, limit = 16)
                 .content
                 .mapNotNull { it.toKanapItem(this@JellyfinRepositoryImpl, database) }
         }
 
-    override suspend fun getSeasons(seriesId: UUID, offline: Boolean): List<KanapSeason> =
+    override suspend fun getSeasons(seriesId: UUID): List<KanapSeason> =
         withContext(Dispatchers.IO) {
-            if (!offline) {
-                jellyfinApi.showApi.getSeasons(seriesId, jellyfinApi.userId!!).content.items.map {
-                    it.toKanapSeason(this@JellyfinRepositoryImpl)
-                }
-            } else {
-                database.getSeasonsByShowId(seriesId).map {
-                    it.toKanapSeason(database, jellyfinApi.userId!!)
-                }
+            api.showApi.getSeasons(seriesId, getUserId()).content.items.map {
+                it.toKanapSeason(this@JellyfinRepositoryImpl)
             }
         }
 
     override suspend fun getNextUp(seriesId: UUID?): List<KanapEpisode> =
         withContext(Dispatchers.IO) {
-            jellyfinApi.showApi
-                .getNextUp(
-                    jellyfinApi.userId!!,
-                    limit = 24,
-                    seriesId = seriesId,
-                    enableResumable = false,
-                )
+            api.showApi
+                .getNextUp(getUserId(), limit = 24, seriesId = seriesId, enableResumable = false)
                 .content
                 .items
                 .mapNotNull { it.toKanapEpisode(this@JellyfinRepositoryImpl) }
@@ -266,40 +212,23 @@ class JellyfinRepositoryImpl(
         seriesId: UUID,
         seasonId: UUID,
         fields: List<ItemFields>?,
-        startItemId: UUID?,
-        limit: Int?,
-        offline: Boolean,
     ): List<KanapEpisode> =
         withContext(Dispatchers.IO) {
-            if (!offline) {
-                jellyfinApi.showApi
-                    .getEpisodes(
-                        seriesId,
-                        jellyfinApi.userId!!,
-                        seasonId = seasonId,
-                        fields = fields,
-                        startItemId = startItemId,
-                        limit = limit,
-                    )
-                    .content
-                    .items
-                    .mapNotNull { it.toKanapEpisode(this@JellyfinRepositoryImpl, database) }
-            } else {
-                database.getEpisodesBySeasonId(seasonId).map {
-                    it.toKanapEpisode(database, jellyfinApi.userId!!)
-                }
-            }
+            api.showApi
+                .getEpisodes(seriesId, getUserId(), seasonId = seasonId, fields = fields)
+                .content
+                .items
+                .mapNotNull { it.toKanapEpisode(this@JellyfinRepositoryImpl, database) }
         }
 
     override suspend fun getMediaSources(itemId: UUID, includePath: Boolean): List<KanapSource> =
         withContext(Dispatchers.IO) {
-            val sources = mutableListOf<KanapSource>()
-            sources.addAll(
-                jellyfinApi.mediaInfoApi
+            val remoteSources =
+                api.mediaInfoApi
                     .getPostedPlaybackInfo(
                         itemId,
                         PlaybackInfoDto(
-                            userId = jellyfinApi.userId!!,
+                            userId = getUserId(),
                             deviceProfile =
                                 DeviceProfile(
                                     name = "Direct play all",
@@ -320,16 +249,14 @@ class JellyfinRepositoryImpl(
                     )
                     .content
                     .mediaSources
-                    .map { it.toKanapSource(this@JellyfinRepositoryImpl, itemId, includePath) },
-            )
-            sources.addAll(database.getSources(itemId).map { it.toKanapSource(database) })
-            sources
+                    .map { it.toKanapSource(this@JellyfinRepositoryImpl, itemId, includePath) }
+            remoteSources + database.getSources(itemId).map { it.toKanapSource(database) }
         }
 
     override suspend fun getStreamUrl(itemId: UUID, mediaSourceId: String): String =
         withContext(Dispatchers.IO) {
             try {
-                jellyfinApi.videoApi.getVideoStreamUrl(
+                api.videoApi.getVideoStreamUrl(
                     itemId,
                     static = true,
                     mediaSourceId = mediaSourceId,
@@ -341,48 +268,33 @@ class JellyfinRepositoryImpl(
         }
 
     override suspend fun getSegments(itemId: UUID): List<KanapSegment> =
-        withContext(Dispatchers.IO) {
-            val databaseSegments = database.getSegments(itemId).map { it.toKanapSegment() }
-
-            if (databaseSegments.isNotEmpty()) {
-                return@withContext databaseSegments
-            }
-
-            try {
-                val apiSegments =
-                    jellyfinApi.mediaSegmentApi.getItemSegments(itemId).content.items.map {
+        super.getSegments(itemId).ifEmpty {
+            withContext(Dispatchers.IO) {
+                try {
+                    api.mediaSegmentApi.getItemSegments(itemId).content.items.map {
                         it.toKanapSegment()
                     }
-
-                return@withContext apiSegments
-            } catch (e: Exception) {
-                Timber.e(e)
-                return@withContext emptyList()
+                } catch (e: Exception) {
+                    Timber.e(e)
+                    emptyList()
+                }
             }
         }
 
     override suspend fun getTrickplayData(itemId: UUID, width: Int, index: Int): ByteArray? =
-        withContext(Dispatchers.IO) {
-            try {
+        super.getTrickplayData(itemId, width, index)
+            ?: withContext(Dispatchers.IO) {
                 try {
-                    val sources = File(context.filesDir, "trickplay/$itemId").listFiles()
-                    if (sources != null) {
-                        return@withContext File(sources.first(), index.toString()).readBytes()
-                    }
-                } catch (_: Exception) {}
-
-                return@withContext jellyfinApi.trickPlayApi
-                    .getTrickplayTileImage(itemId, width, index)
-                    .content
-            } catch (_: Exception) {
-                return@withContext null
+                    api.trickPlayApi.getTrickplayTileImage(itemId, width, index).content
+                } catch (_: Exception) {
+                    null
+                }
             }
-        }
 
     override suspend fun postPlaybackStart(itemId: UUID) {
         Timber.d("Sending start $itemId")
         withContext(Dispatchers.IO) {
-            jellyfinApi.sessionApi.reportPlaybackStart(
+            api.sessionApi.reportPlaybackStart(
                 PlaybackStartInfo(
                     itemId = itemId,
                     canSeek = true,
@@ -396,131 +308,13 @@ class JellyfinRepositoryImpl(
         }
     }
 
-    override suspend fun postPlaybackStop(
-        itemId: UUID,
-        positionTicks: Long,
-        playedPercentage: Int,
-    ) {
-        Timber.d("Sending stop $itemId")
-        withContext(Dispatchers.IO) {
-            when {
-                playedPercentage < 10 -> {
-                    database.setPlaybackPositionTicks(itemId, jellyfinApi.userId!!, 0)
-                    database.setPlayed(jellyfinApi.userId!!, itemId, false)
-                }
-                playedPercentage > 90 -> {
-                    database.setPlaybackPositionTicks(itemId, jellyfinApi.userId!!, 0)
-                    database.setPlayed(jellyfinApi.userId!!, itemId, true)
-                }
-                else -> {
-                    database.setPlaybackPositionTicks(itemId, jellyfinApi.userId!!, positionTicks)
-                    database.setPlayed(jellyfinApi.userId!!, itemId, false)
-                }
-            }
-            try {
-                jellyfinApi.sessionApi.reportPlaybackStopped(
-                    PlaybackStopInfo(
-                        itemId = itemId,
-                        positionTicks = positionTicks,
-                        failed = false,
-                    ),
-                )
-            } catch (_: Exception) {
-                database.setUserDataToBeSynced(jellyfinApi.userId!!, itemId, true)
-            }
+    override suspend fun sendOrSyncLater(itemId: UUID, block: suspend ApiClient.() -> Unit) {
+        try {
+            api.block()
+        } catch (_: Exception) {
+            database.setUserDataToBeSynced(getUserId(), itemId, true)
         }
     }
 
-    override suspend fun postPlaybackProgress(
-        itemId: UUID,
-        positionTicks: Long,
-        isPaused: Boolean,
-    ) {
-        Timber.d("Posting progress of $itemId, position: $positionTicks")
-        withContext(Dispatchers.IO) {
-            database.setPlaybackPositionTicks(itemId, jellyfinApi.userId!!, positionTicks)
-            try {
-                jellyfinApi.sessionApi.reportPlaybackProgress(
-                    PlaybackProgressInfo(
-                        itemId = itemId,
-                        canSeek = true,
-                        isPaused = isPaused,
-                        isMuted = false,
-                        playMethod = PlayMethod.DIRECT_PLAY,
-                        repeatMode = RepeatMode.REPEAT_NONE,
-                        playbackOrder = PlaybackOrder.DEFAULT,
-                        positionTicks = positionTicks,
-                    ),
-                )
-            } catch (_: Exception) {
-                database.setUserDataToBeSynced(jellyfinApi.userId!!, itemId, true)
-            }
-        }
-    }
-
-    override suspend fun markAsFavorite(itemId: UUID) {
-        withContext(Dispatchers.IO) {
-            database.setFavorite(jellyfinApi.userId!!, itemId, true)
-            try {
-                jellyfinApi.userDataApi.markFavoriteItem(itemId)
-            } catch (_: Exception) {
-                database.setUserDataToBeSynced(jellyfinApi.userId!!, itemId, true)
-            }
-        }
-    }
-
-    override suspend fun unmarkAsFavorite(itemId: UUID) {
-        withContext(Dispatchers.IO) {
-            database.setFavorite(jellyfinApi.userId!!, itemId, false)
-            try {
-                jellyfinApi.userDataApi.unmarkFavoriteItem(itemId)
-            } catch (_: Exception) {
-                database.setUserDataToBeSynced(jellyfinApi.userId!!, itemId, true)
-            }
-        }
-    }
-
-    override suspend fun markAsPlayed(itemId: UUID) {
-        withContext(Dispatchers.IO) {
-            database.setPlayed(jellyfinApi.userId!!, itemId, true)
-            try {
-                jellyfinApi.userDataApi.markPlayedItem(itemId)
-            } catch (_: Exception) {
-                database.setUserDataToBeSynced(jellyfinApi.userId!!, itemId, true)
-            }
-        }
-    }
-
-    override suspend fun markAsUnplayed(itemId: UUID) {
-        withContext(Dispatchers.IO) {
-            database.setPlayed(jellyfinApi.userId!!, itemId, false)
-            try {
-                jellyfinApi.userDataApi.markUnplayedItem(itemId)
-            } catch (_: Exception) {
-                database.setUserDataToBeSynced(jellyfinApi.userId!!, itemId, true)
-            }
-        }
-    }
-
-    override fun getBaseUrl() = jellyfinApi.api.baseUrl.orEmpty()
-
-    override suspend fun getDownloads(): List<KanapItem> =
-        withContext(Dispatchers.IO) {
-            val items = mutableListOf<KanapItem>()
-            items.addAll(
-                database
-                    .getMoviesByServerId(appPreferences.getValue(appPreferences.currentServer)!!)
-                    .map { it.toKanapMovie(database, jellyfinApi.userId!!) },
-            )
-            items.addAll(
-                database
-                    .getShowsByServerId(appPreferences.getValue(appPreferences.currentServer)!!)
-                    .map { it.toKanapShow(database, jellyfinApi.userId!!) },
-            )
-            items
-        }
-
-    override fun getUserId(): UUID {
-        return jellyfinApi.userId!!
-    }
+    override fun getBaseUrl() = api.baseUrl.orEmpty()
 }

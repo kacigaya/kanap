@@ -32,23 +32,40 @@ import java.util.UUID
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.PersonKind
 
-private val dummyMoviesCollection =
-    KanapCollection(
-        id = UUID.randomUUID(),
-        name = "Movies",
-        type = CollectionType.Movies,
-        images = KanapImages(),
+private fun collection(name: String, type: CollectionType) =
+    KanapCollection(id = UUID.randomUUID(), name = name, type = type, images = KanapImages())
+
+val dummyCollections =
+    listOf(
+        collection("Movies", CollectionType.Movies),
+        collection("Shows", CollectionType.TvShows),
     )
 
-private val dummyShowsCollection =
-    KanapCollection(
-        id = UUID.randomUUID(),
-        name = "Shows",
-        type = CollectionType.TvShows,
-        images = KanapImages(),
+private val dummySource =
+    KanapSource(
+        id = "",
+        name = "",
+        type = KanapSourceType.REMOTE,
+        path = "",
+        size = 0L,
+        mediaStreams =
+            listOf(
+                KanapMediaStream(
+                    title = "",
+                    displayTitle = "",
+                    language = "en",
+                    type = MediaStreamType.VIDEO,
+                    codec = "hevc",
+                    isExternal = false,
+                    path = "",
+                    channelLayout = null,
+                    videoRangeType = null,
+                    height = 1080,
+                    width = 1920,
+                    videoDoViTitle = null,
+                ),
+            ),
     )
-
-val dummyCollections = listOf(dummyMoviesCollection, dummyShowsCollection)
 
 val dummyEpisode =
     KanapEpisode(
@@ -60,33 +77,7 @@ val dummyEpisode =
         indexNumber = 1,
         indexNumberEnd = null,
         parentIndexNumber = 1,
-        sources =
-            listOf(
-                KanapSource(
-                    id = "",
-                    name = "",
-                    type = KanapSourceType.REMOTE,
-                    path = "",
-                    size = 0L,
-                    mediaStreams =
-                        listOf(
-                            KanapMediaStream(
-                                title = "",
-                                displayTitle = "",
-                                language = "en",
-                                type = MediaStreamType.VIDEO,
-                                codec = "hevc",
-                                isExternal = false,
-                                path = "",
-                                channelLayout = null,
-                                videoRangeType = null,
-                                height = 1080,
-                                width = 1920,
-                                videoDoViTitle = null,
-                            ),
-                        ),
-                ),
-            ),
+        sources = listOf(dummySource),
         played = true,
         favorite = true,
         canPlay = true,
@@ -114,33 +105,7 @@ val dummyMovie =
         originalTitle = null,
         overview =
             "When Alita awakens with no memory of who she is in a future world she does not recognize, she is taken in by Ido, a compassionate doctor who realizes that somewhere in this abandoned cyborg shell is the heart and soul of a young woman with an extraordinary past.",
-        sources =
-            listOf(
-                KanapSource(
-                    id = "",
-                    name = "",
-                    type = KanapSourceType.REMOTE,
-                    path = "",
-                    size = 0L,
-                    mediaStreams =
-                        listOf(
-                            KanapMediaStream(
-                                title = "",
-                                displayTitle = "",
-                                language = "en",
-                                type = MediaStreamType.VIDEO,
-                                codec = "hevc",
-                                isExternal = false,
-                                path = "",
-                                channelLayout = null,
-                                videoRangeType = null,
-                                height = 1080,
-                                width = 1920,
-                                videoDoViTitle = null,
-                            ),
-                        ),
-                ),
-            ),
+        sources = listOf(dummySource),
         played = false,
         favorite = true,
         canPlay = true,

@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.jellyfin.sdk.api.client.extensions.userDataApi
 import org.jellyfin.sdk.model.api.UpdateUserItemDataDto
 import timber.log.Timber
 
@@ -34,9 +35,7 @@ class SyncWorker(private val context: Context, private val workerParams: WorkerP
                 socketTimeout = appPreferences.getValue(appPreferences.socketTimeout),
             )
 
-        val servers = database.getServers()
-
-        for (server in servers) {
+        for (server in database.getServers()) {
             val serverWithAddressesAndUsers =
                 database.getServerWithAddressesAndUsers(server.id) ?: continue
             val serverAddress =
@@ -57,8 +56,7 @@ class SyncWorker(private val context: Context, private val workerParams: WorkerP
                         it.toKanapEpisode(database, user.id)
                     }
 
-                syncUserData(jellyfinApi, user, movies)
-                syncUserData(jellyfinApi, user, episodes)
+                syncUserData(jellyfinApi, user, movies + episodes)
             }
         }
 
@@ -74,7 +72,7 @@ class SyncWorker(private val context: Context, private val workerParams: WorkerP
             val userData = database.getUserDataToBeSynced(user.id, item.id) ?: continue
 
             try {
-                jellyfinApi.userDataApi.updateItemUserData(
+                jellyfinApi.api.userDataApi.updateItemUserData(
                     itemId = item.id,
                     userId = user.id,
                     data =
@@ -98,8 +96,7 @@ class ImagesDownloaderWorker(
     private val repository = appContext.kanap.repository
 
     override suspend fun doWork(): Result {
-        val itemId = UUID.fromString(params.inputData.getString(KEY_ITEM_ID))
-        downloadImages(itemId = itemId)
+        downloadImages(UUID.fromString(params.inputData.getString(KEY_ITEM_ID)))
         return Result.success()
     }
 
@@ -107,9 +104,7 @@ class ImagesDownloaderWorker(
         withContext(Dispatchers.IO) {
             val item = repository.getItem(itemId) ?: return@withContext
 
-            val basePath = "images/${item.id}"
-
-            val baseDir = File(appContext.filesDir, basePath)
+            val baseDir = File(appContext.filesDir, "images/${item.id}")
 
             // Do not download images if they are already present
             if (baseDir.exists()) return@withContext
@@ -147,8 +142,7 @@ class ImagesDownloaderWorker(
                     }
 
                 try {
-                    val file = File(appContext.filesDir, "$basePath/$name")
-                    file.writeBytes(imageBytes)
+                    File(baseDir, name).writeBytes(imageBytes)
                 } catch (e: IOException) {
                     Timber.e(e)
                 }
@@ -179,30 +173,19 @@ class MpvCleanupWorker(
 
     private fun migratePreference() {
         // Migrate to new player backend preference
-        val defaultMpv = appPreferences.getValue(appPreferences.playerMpv)
-        if (defaultMpv) {
+        if (appPreferences.getValue(appPreferences.playerMpv)) {
             appPreferences.setValue(appPreferences.playerBackend, "mpv")
         }
     }
 
     private fun cleanUpDirs() {
         // Delete the old mpv config directory.
-        val externalFilesDir = context.getExternalFilesDir(null)
-        if (externalFilesDir != null) {
-            val oldConfigDir = File(externalFilesDir, "mpv")
-            if (oldConfigDir.exists()) {
-                oldConfigDir.deleteRecursively()
-            }
-        }
+        context.getExternalFilesDir(null)?.let { File(it, "mpv").deleteRecursively() }
 
         // It may be possible that context.filesDir was used instead of the external dir.
         // Delete specific files from that directory.
         val oldConfigDir = File(context.filesDir, "mpv")
-        if (oldConfigDir.exists()) {
-            File(oldConfigDir, "subfont.ttf").delete()
-            oldConfigDir
-                .listFiles { _, name -> name.startsWith("shader_") }
-                ?.forEach { it.delete() }
-        }
+        File(oldConfigDir, "subfont.ttf").delete()
+        oldConfigDir.listFiles { _, name -> name.startsWith("shader_") }?.forEach { it.delete() }
     }
 }

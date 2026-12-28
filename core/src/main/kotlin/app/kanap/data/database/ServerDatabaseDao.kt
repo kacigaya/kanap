@@ -71,11 +71,6 @@ interface ServerDatabaseDao {
     suspend fun updateServerCurrentUser(serverId: String, userId: UUID)
 
     @Query(
-        "SELECT * FROM users WHERE id = (SELECT currentUserId FROM servers WHERE id = :serverId)",
-    )
-    suspend fun getServerCurrentUser(serverId: String): User?
-
-    @Query(
         "SELECT * FROM serverAddresses WHERE id = (SELECT currentServerAddressId FROM servers WHERE id = :serverId)",
     )
     suspend fun getServerCurrentAddress(serverId: String): ServerAddress?
@@ -181,8 +176,6 @@ interface ServerDatabaseDao {
     @Query("SELECT * FROM segments WHERE itemId = :itemId")
     suspend fun getSegments(itemId: UUID): List<KanapSegmentDto>
 
-    @Query("SELECT * FROM seasons") suspend fun getSeasons(): List<KanapSeasonDto>
-
     @Query("SELECT * FROM episodes") suspend fun getEpisodes(): List<KanapEpisodeDto>
 
     @Query("SELECT * FROM userdata WHERE itemId = :itemId AND userId = :userId")
@@ -190,22 +183,16 @@ interface ServerDatabaseDao {
 
     @Transaction
     suspend fun getUserDataOrCreateNew(itemId: UUID, userId: UUID): KanapUserDataDto {
-        var userData = getUserData(itemId, userId)
-
         // Create user data when there is none
-        if (userData == null) {
-            userData =
-                KanapUserDataDto(
+        return getUserData(itemId, userId)
+            ?: KanapUserDataDto(
                     userId = userId,
                     itemId = itemId,
                     played = false,
                     favorite = false,
                     playbackPositionTicks = 0L,
                 )
-            insertUserData(userData)
-        }
-
-        return userData
+                .also { insertUserData(it) }
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

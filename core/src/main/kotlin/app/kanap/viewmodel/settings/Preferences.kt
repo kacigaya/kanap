@@ -8,10 +8,20 @@ import app.kanap.data.model.Permission
 interface PreferenceItem {
     val nameStringResource: Int
     val descriptionStringRes: Int?
+        get() = null
+
     val iconDrawableId: Int?
+        get() = null
+
     val enabled: Boolean
+        get() = true
+
     val dependencies: List<PreferenceBackend<Boolean>>
+        get() = emptyList()
+
     val supportedDeviceTypes: List<DeviceType>
+        get() = DeviceType.entries
+
     val minSdk: Int?
         get() = null
 }
@@ -25,9 +35,7 @@ data class PreferenceCategory(
     @param:StringRes override val nameStringResource: Int,
     @param:StringRes override val descriptionStringRes: Int? = null,
     @param:DrawableRes override val iconDrawableId: Int? = null,
-    override val enabled: Boolean = true,
-    override val dependencies: List<PreferenceBackend<Boolean>> = emptyList(),
-    override val supportedDeviceTypes: List<DeviceType> = listOf(DeviceType.PHONE, DeviceType.TV),
+    override val supportedDeviceTypes: List<DeviceType> = DeviceType.entries,
     val onClick: (PreferenceItem) -> Unit = {},
     val nestedPreferenceGroups: List<PreferenceGroup> = emptyList(),
 ) : PreferenceItem
@@ -38,7 +46,7 @@ data class PreferenceSwitch(
     @param:DrawableRes override val iconDrawableId: Int? = null,
     override val enabled: Boolean = true,
     override val dependencies: List<PreferenceBackend<Boolean>> = emptyList(),
-    override val supportedDeviceTypes: List<DeviceType> = listOf(DeviceType.PHONE, DeviceType.TV),
+    override val supportedDeviceTypes: List<DeviceType> = DeviceType.entries,
     val onClick: (PreferenceSwitch) -> Unit = {},
     val backendPreference: PreferenceBackend<Boolean>,
     val value: Boolean = false,
@@ -50,7 +58,7 @@ data class PreferenceSelect(
     @param:DrawableRes override val iconDrawableId: Int? = null,
     override val enabled: Boolean = true,
     override val dependencies: List<PreferenceBackend<Boolean>> = emptyList(),
-    override val supportedDeviceTypes: List<DeviceType> = listOf(DeviceType.PHONE, DeviceType.TV),
+    override val supportedDeviceTypes: List<DeviceType> = DeviceType.entries,
     val onUpdate: (String?) -> Unit = {},
     val backendPreference: PreferenceBackend<String?>,
     val options: Int,
@@ -61,12 +69,9 @@ data class PreferenceSelect(
 
 data class PreferenceMultiSelect(
     @param:StringRes override val nameStringResource: Int,
-    @param:StringRes override val descriptionStringRes: Int? = null,
     @param:DrawableRes override val iconDrawableId: Int? = null,
     override val enabled: Boolean = true,
     override val dependencies: List<PreferenceBackend<Boolean>> = emptyList(),
-    override val supportedDeviceTypes: List<DeviceType> = listOf(DeviceType.PHONE, DeviceType.TV),
-    val onUpdate: (Set<String>?) -> Unit = {},
     val backendPreference:
         PreferenceBackend<Set<String>>, // Backend preference stores a Set<String>
     val options: Int, // Resource ID for the array of entry strings
@@ -77,47 +82,30 @@ data class PreferenceMultiSelect(
 data class PreferenceIntInput(
     @param:StringRes override val nameStringResource: Int,
     @param:StringRes override val descriptionStringRes: Int? = null,
-    @param:DrawableRes override val iconDrawableId: Int? = null,
     override val enabled: Boolean = true,
     override val dependencies: List<PreferenceBackend<Boolean>> = emptyList(),
-    override val supportedDeviceTypes: List<DeviceType> = listOf(DeviceType.PHONE, DeviceType.TV),
-    val onClick: (PreferenceItem) -> Unit = {},
     val backendPreference: PreferenceBackend<Int>,
-    @param:StringRes val prefixRes: Int? = null,
     @param:StringRes val suffixRes: Int? = null,
     val value: Int = -1,
 ) : PreferenceItem
 
 data class PreferenceLongInput(
     @param:StringRes override val nameStringResource: Int,
-    @param:StringRes override val descriptionStringRes: Int? = null,
-    @param:DrawableRes override val iconDrawableId: Int? = null,
     override val enabled: Boolean = true,
     override val dependencies: List<PreferenceBackend<Boolean>> = emptyList(),
-    override val supportedDeviceTypes: List<DeviceType> = listOf(DeviceType.PHONE, DeviceType.TV),
-    val onClick: (PreferenceItem) -> Unit = {},
     val backendPreference: PreferenceBackend<Long>,
-    @param:StringRes val prefixRes: Int? = null,
     @param:StringRes val suffixRes: Int? = null,
     val value: Long = -1L,
 ) : PreferenceItem
 
 data class PreferenceAppLanguage(
     @param:StringRes override val nameStringResource: Int,
-    @param:StringRes override val descriptionStringRes: Int? = null,
     @param:DrawableRes override val iconDrawableId: Int? = null,
     override val enabled: Boolean = true,
-    override val dependencies: List<PreferenceBackend<Boolean>> = emptyList(),
-    override val supportedDeviceTypes: List<DeviceType> = listOf(DeviceType.PHONE, DeviceType.TV),
 ) : PreferenceItem
 
 /** A [Permission] presented as a row in the settings Permissions category. */
-data class PreferencePermission(
-    override val enabled: Boolean = true,
-    override val dependencies: List<PreferenceBackend<Boolean>> = emptyList(),
-    override val supportedDeviceTypes: List<DeviceType> = listOf(DeviceType.PHONE, DeviceType.TV),
-    val permission: Permission,
-) : PreferenceItem {
+data class PreferencePermission(val permission: Permission) : PreferenceItem {
     override val nameStringResource: Int
         get() = permission.nameStringResource
 
@@ -135,9 +123,6 @@ data class PreferenceFileEdit(
     @param:StringRes override val nameStringResource: Int,
     @param:StringRes override val descriptionStringRes: Int? = null,
     @param:DrawableRes override val iconDrawableId: Int? = null,
-    override val enabled: Boolean = true,
-    override val dependencies: List<PreferenceBackend<Boolean>> = emptyList(),
-    override val supportedDeviceTypes: List<DeviceType> = listOf(DeviceType.PHONE, DeviceType.TV),
     val filePath: String,
     val onClick: (PreferenceFileEdit) -> Unit = {},
 ) : PreferenceItem

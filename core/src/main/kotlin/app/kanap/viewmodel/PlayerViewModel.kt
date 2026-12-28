@@ -51,29 +51,19 @@ class PlayerViewModel(
     private val appPreferences = application.kanap.preferences
     val player: Player
 
-    private val _uiState =
-        MutableStateFlow(
-            UiState(
-                currentItemTitle = "",
-                currentSegment = null,
-                currentSkipButtonStringRes = R.string.player_controls_skip_intro,
-                currentTrickplay = null,
-                currentChapters = emptyList(),
-                fileLoaded = false,
-            ),
-        )
+    private val _uiState = MutableStateFlow(UiState())
     val uiState = _uiState.asStateFlow()
 
     private val eventsChannel = Channel<PlayerEvents>()
     val eventsChannelFlow = eventsChannel.receiveAsFlow()
 
     data class UiState(
-        val currentItemTitle: String,
-        val currentSegment: KanapSegment?,
-        val currentSkipButtonStringRes: Int,
-        val currentTrickplay: Trickplay?,
-        val currentChapters: List<PlayerChapter>,
-        val fileLoaded: Boolean,
+        val currentItemTitle: String = "",
+        val currentSegment: KanapSegment? = null,
+        val currentSkipButtonStringRes: Int = R.string.player_controls_skip_intro,
+        val currentTrickplay: Trickplay? = null,
+        val currentChapters: List<PlayerChapter> = emptyList(),
+        val fileLoaded: Boolean = false,
         val currentItem: PlayerItem? = null,
         val nextItem: PlayerItem? = null,
     )
@@ -82,34 +72,26 @@ class PlayerViewModel(
 
     private val trackSelector = DefaultTrackSelector(application)
     var playWhenReady = true
-    private var currentMediaItemIndex = savedStateHandle["mediaItemIndex"] ?: 0
-    private var playbackPosition: Long = savedStateHandle["position"] ?: 0
+    private val playbackPosition: Long = savedStateHandle["position"] ?: 0
     private var currentMediaItemSegments: List<KanapSegment> = emptyList()
 
     // Segments preferences
-    var segmentsSkipButton: Boolean = false
-    private var segmentsSkipButtonTypes: Set<String> = emptySet()
-    var segmentsSkipButtonDuration: Long = 0L
-    var segmentsAutoSkip: Boolean = false
-    private var segmentsAutoSkipTypes: Set<String> = emptySet()
-    private var segmentsAutoSkipMode: String = "always"
-
-    var playbackSpeed: Float = 1f
+    private val segmentsSkipButton =
+        appPreferences.getValue(appPreferences.playerMediaSegmentsSkipButton)
+    private val segmentsSkipButtonTypes =
+        appPreferences.getValue(appPreferences.playerMediaSegmentsSkipButtonType)
+    val segmentsSkipButtonDuration =
+        appPreferences.getValue(appPreferences.playerMediaSegmentsSkipButtonDuration)
+    private val segmentsAutoSkip =
+        appPreferences.getValue(appPreferences.playerMediaSegmentsAutoSkip)
+    private val segmentsAutoSkipTypes =
+        appPreferences.getValue(appPreferences.playerMediaSegmentsAutoSkipType)
+    private val segmentsAutoSkipMode =
+        appPreferences.getValue(appPreferences.playerMediaSegmentsAutoSkipMode)
 
     var isInPictureInPictureMode: Boolean = false
 
     init {
-        segmentsSkipButton = appPreferences.getValue(appPreferences.playerMediaSegmentsSkipButton)
-        segmentsSkipButtonTypes =
-            appPreferences.getValue(appPreferences.playerMediaSegmentsSkipButtonType)
-        segmentsSkipButtonDuration =
-            appPreferences.getValue(appPreferences.playerMediaSegmentsSkipButtonDuration)
-        segmentsAutoSkip = appPreferences.getValue(appPreferences.playerMediaSegmentsAutoSkip)
-        segmentsAutoSkipTypes =
-            appPreferences.getValue(appPreferences.playerMediaSegmentsAutoSkipType)
-        segmentsAutoSkipMode =
-            appPreferences.getValue(appPreferences.playerMediaSegmentsAutoSkipMode)
-
         val audioAttributes =
             AudioAttributes.Builder()
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -128,6 +110,8 @@ class PlayerViewModel(
                 ),
         )
 
+        val seekBackIncrement = appPreferences.getValue(appPreferences.playerSeekBackInc)
+        val seekForwardIncrement = appPreferences.getValue(appPreferences.playerSeekForwardInc)
         val playerBackend = appPreferences.getValue(appPreferences.playerBackend)
         player =
             when (playerBackend) {
@@ -140,31 +124,22 @@ class PlayerViewModel(
                     ExoPlayer.Builder(application, renderersFactory)
                         .setAudioAttributes(audioAttributes, true)
                         .setTrackSelector(trackSelector)
-                        .setSeekBackIncrementMs(
-                            appPreferences.getValue(appPreferences.playerSeekBackInc),
-                        )
-                        .setSeekForwardIncrementMs(
-                            appPreferences.getValue(appPreferences.playerSeekForwardInc),
-                        )
+                        .setSeekBackIncrementMs(seekBackIncrement)
+                        .setSeekForwardIncrementMs(seekForwardIncrement)
                         .setPauseAtEndOfMediaItems(true)
                         .build()
                 }
-                "mpv" -> {
-                    MPVPlayer.Builder(application)
-                        .setAudioAttributes(audioAttributes, true)
-                        .setTrackSelectionParameters(trackSelector.parameters)
-                        .setSeekBackIncrementMs(
-                            appPreferences.getValue(appPreferences.playerSeekBackInc),
-                        )
-                        .setSeekForwardIncrementMs(
-                            appPreferences.getValue(appPreferences.playerSeekForwardInc),
-                        )
-                        .setPauseAtEndOfMediaItems(true)
-                        .setVideoOutput(appPreferences.getValue(appPreferences.playerMpvVo))
-                        .setAudioOutput(appPreferences.getValue(appPreferences.playerMpvAo))
-                        .setHwDec(appPreferences.getValue(appPreferences.playerMpvHwdec))
-                        .build()
-                }
+                "mpv" ->
+                    MPVPlayer(
+                        context = application,
+                        audioAttributes = audioAttributes,
+                        trackSelectionParameters = trackSelector.parameters,
+                        seekBackIncrement = seekBackIncrement,
+                        seekForwardIncrement = seekForwardIncrement,
+                        videoOutput = appPreferences.getValue(appPreferences.playerMpvVo),
+                        audioOutput = appPreferences.getValue(appPreferences.playerMpvAo),
+                        hwDec = appPreferences.getValue(appPreferences.playerMpvHwdec),
+                    )
 
                 else -> throw RuntimeException("$playerBackend is not a valid player backend")
             }
@@ -179,7 +154,6 @@ class PlayerViewModel(
                     playlistManager.getInitialItem(
                         itemId = itemId,
                         itemKind = BaseItemKind.fromName(itemKind),
-                        mediaSourceIndex = null,
                         startFromBeginning = startFromBeginning,
                     )
                 } catch (e: Exception) {
@@ -198,24 +172,17 @@ class PlayerViewModel(
                 return@launch
             }
 
-            items = listOfNotNull(startItem).toMutableList()
-            currentMediaItemIndex = items.indexOf(startItem)
+            items = mutableListOf(startItem)
 
             val mediaItems = mutableListOf<MediaItem>()
             try {
-                for (item in items) {
-                    mediaItems.add(item.toMediaItem())
-                }
+                mediaItems.add(startItem.toMediaItem())
             } catch (e: Exception) {
                 Timber.e(e)
             }
 
             val startPosition =
-                if (playbackPosition == 0L) {
-                    items.getOrNull(currentMediaItemIndex)?.playbackPosition ?: C.TIME_UNSET
-                } else {
-                    playbackPosition
-                }
+                if (playbackPosition == 0L) startItem.playbackPosition else playbackPosition
 
             player.setMediaItems(mediaItems, 0, startPosition)
             player.prepare()
@@ -224,7 +191,6 @@ class PlayerViewModel(
     }
 
     private fun PlayerItem.toMediaItem(): MediaItem {
-        val streamUrl = mediaSourceUri
         val mediaSubtitles = externalSubtitles.map { externalSubtitle ->
             MediaItem.SubtitleConfiguration.Builder(externalSubtitle.uri)
                 .setLabel(
@@ -235,15 +201,12 @@ class PlayerViewModel(
                 .build()
         }
 
-        val mediaItem =
-            MediaItem.Builder()
-                .setMediaId(itemId.toString())
-                .setUri(streamUrl)
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(name).build())
-                .setSubtitleConfigurations(mediaSubtitles)
-                .build()
-
-        return mediaItem
+        return MediaItem.Builder()
+            .setMediaId(itemId.toString())
+            .setUri(mediaSourceUri)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(name).build())
+            .setSubtitleConfigurations(mediaSubtitles)
+            .build()
     }
 
     @OptIn(DelicateCoroutinesApi::class)
@@ -253,26 +216,28 @@ class PlayerViewModel(
         val duration = player.duration
         GlobalScope.launch {
             delay(200L)
-            try {
-                if (mediaId != null && duration != C.TIME_UNSET) {
-                    Timber.d("Sending playback stop")
-                    repository.postPlaybackStop(
-                        UUID.fromString(mediaId),
-                        position.times(10000),
-                        position.div(duration.toFloat()).times(100).toInt(),
-                    )
-                }
-            } catch (e: Exception) {
-                Timber.e(e)
+            if (mediaId != null && duration != C.TIME_UNSET) {
+                Timber.d("Sending playback stop")
+                postPlaybackStop(mediaId, position, duration)
             }
         }
 
         _uiState.update { it.copy(currentTrickplay = null) }
         playWhenReady = false
-        playbackPosition = 0L
-        currentMediaItemIndex = 0
         player.removeListener(this)
         player.release()
+    }
+
+    private suspend fun postPlaybackStop(mediaId: String?, position: Long, duration: Long) {
+        try {
+            repository.postPlaybackStop(
+                UUID.fromString(mediaId),
+                position.times(10000),
+                position.div(duration.toFloat()).times(100).toInt(),
+            )
+        } catch (e: Exception) {
+            Timber.e(e)
+        }
     }
 
     fun updatePlaybackProgress() {
@@ -310,9 +275,7 @@ class PlayerViewModel(
 
             if (currentSegment == null) {
                 // Remove button if not pressed and there is no current segment
-                if (_uiState.value.currentSegment != null) {
-                    _uiState.update { it.copy(currentSegment = null) }
-                }
+                _uiState.update { it.copy(currentSegment = null) }
                 return@launch
             }
 
@@ -343,7 +306,6 @@ class PlayerViewModel(
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         Timber.d("Playing MediaItem: ${mediaItem?.mediaId}")
-        savedStateHandle["mediaItemIndex"] = player.currentMediaItemIndex
         viewModelScope.launch {
             try {
                 items
@@ -351,11 +313,8 @@ class PlayerViewModel(
                     .let { item ->
                         val itemTitle =
                             if (item.parentIndexNumber != null && item.indexNumber != null) {
-                                if (item.indexNumberEnd == null) {
-                                    "S${item.parentIndexNumber}:E${item.indexNumber} - ${item.name}"
-                                } else {
-                                    "S${item.parentIndexNumber}:E${item.indexNumber}-${item.indexNumberEnd} - ${item.name}"
-                                }
+                                val end = item.indexNumberEnd?.let { "-$it" }.orEmpty()
+                                "S${item.parentIndexNumber}:E${item.indexNumber}$end - ${item.name}"
                             } else {
                                 item.name
                             }
@@ -422,18 +381,11 @@ class PlayerViewModel(
                 player.playbackState == ExoPlayer.STATE_READY
         ) {
             viewModelScope.launch {
-                val mediaId = player.currentMediaItem?.mediaId
-                val position = player.currentPosition
-                val duration = player.duration
-                try {
-                    repository.postPlaybackStop(
-                        UUID.fromString(mediaId),
-                        position.times(10000),
-                        position.div(duration.toFloat()).times(100).toInt(),
-                    )
-                } catch (e: Exception) {
-                    Timber.e(e)
-                }
+                postPlaybackStop(
+                    player.currentMediaItem?.mediaId,
+                    player.currentPosition,
+                    player.duration,
+                )
                 player.seekToNextMediaItem()
                 player.play()
             }
@@ -441,24 +393,11 @@ class PlayerViewModel(
     }
 
     override fun onPlaybackStateChanged(state: Int) {
-        var stateString = "UNKNOWN_STATE             -"
         when (state) {
-            ExoPlayer.STATE_IDLE -> {
-                stateString = "ExoPlayer.STATE_IDLE      -"
-            }
-            ExoPlayer.STATE_BUFFERING -> {
-                stateString = "ExoPlayer.STATE_BUFFERING -"
-            }
-            ExoPlayer.STATE_READY -> {
-                stateString = "ExoPlayer.STATE_READY     -"
-                _uiState.update { it.copy(fileLoaded = true) }
-            }
-            ExoPlayer.STATE_ENDED -> {
-                stateString = "ExoPlayer.STATE_ENDED     -"
-                eventsChannel.trySend(PlayerEvents.NavigateBack)
-            }
+            ExoPlayer.STATE_READY -> _uiState.update { it.copy(fileLoaded = true) }
+            ExoPlayer.STATE_ENDED -> eventsChannel.trySend(PlayerEvents.NavigateBack)
         }
-        Timber.d("Changed player state to $stateString")
+        Timber.d("Changed player state to $state")
     }
 
     override fun onCleared() {
@@ -469,33 +408,22 @@ class PlayerViewModel(
 
     fun switchToTrack(trackType: @C.TrackType Int, index: Int) {
         // Index -1 equals disable track
-        if (index == -1) {
-            player.trackSelectionParameters =
-                player.trackSelectionParameters
-                    .buildUpon()
-                    .clearOverridesOfType(trackType)
-                    .setTrackTypeDisabled(trackType, true)
-                    .build()
+        val isDisabled = index == -1
+        val parameters = player.trackSelectionParameters.buildUpon()
+        if (isDisabled) {
+            parameters.clearOverridesOfType(trackType)
         } else {
-            player.trackSelectionParameters =
-                player.trackSelectionParameters
-                    .buildUpon()
-                    .setOverrideForType(
-                        TrackSelectionOverride(
-                            player.currentTracks.groups
-                                .filter { it.type == trackType && it.isSupported }[index]
-                                .mediaTrackGroup,
-                            0,
-                        ),
-                    )
-                    .setTrackTypeDisabled(trackType, false)
-                    .build()
+            parameters.setOverrideForType(
+                TrackSelectionOverride(
+                    player.currentTracks.groups
+                        .filter { it.type == trackType && it.isSupported }[index]
+                        .mediaTrackGroup,
+                    0,
+                ),
+            )
         }
-    }
-
-    fun selectSpeed(speed: Float) {
-        player.setPlaybackSpeed(speed)
-        playbackSpeed = speed
+        player.trackSelectionParameters =
+            parameters.setTrackTypeDisabled(trackType, isDisabled).build()
     }
 
     private suspend fun getSegments(itemId: UUID) {
@@ -559,123 +487,54 @@ class PlayerViewModel(
     }
 
     // Check if the outro segment's end time is within n milliseconds of the player's total duration
-    private fun shouldSkipToNextEpisode(segment: KanapSegment): Boolean {
-        return if (segment.type == KanapSegmentType.OUTRO && player.hasNextMediaItem()) {
-            val segmentEndTimeMillis = segment.endTicks
-            val playerDurationMillis = player.duration
-            val thresholdMillis =
-                playerDurationMillis -
+    private fun shouldSkipToNextEpisode(segment: KanapSegment): Boolean =
+        segment.type == KanapSegmentType.OUTRO &&
+            player.hasNextMediaItem() &&
+            segment.endTicks >
+                player.duration -
                     appPreferences.getValue(appPreferences.playerMediaSegmentsNextEpisodeThreshold)
 
-            segmentEndTimeMillis > thresholdMillis
+    private fun getSkipButtonTextStringId(segment: KanapSegment): Int =
+        if (shouldSkipToNextEpisode(segment)) {
+            R.string.player_controls_next_episode
         } else {
-            false
-        }
-    }
-
-    private fun getSkipButtonTextStringId(segment: KanapSegment): Int {
-        return when (shouldSkipToNextEpisode(segment)) {
-            true -> R.string.player_controls_next_episode
-            false ->
-                when (segment.type) {
-                    KanapSegmentType.INTRO -> R.string.player_controls_skip_intro
-                    KanapSegmentType.OUTRO -> R.string.player_controls_skip_outro
-                    KanapSegmentType.RECAP -> R.string.player_controls_skip_recap
-                    KanapSegmentType.COMMERCIAL -> R.string.player_controls_skip_commercial
-                    KanapSegmentType.PREVIEW -> R.string.player_controls_skip_preview
-                    else -> R.string.player_controls_skip_unknown
-                }
-        }
-    }
-
-    /**
-     * Get chapters of current item
-     *
-     * @return list of [PlayerChapter]
-     */
-    private fun getChapters(): List<PlayerChapter> {
-        return uiState.value.currentChapters
-    }
-
-    /**
-     * Get the index of the current chapter
-     *
-     * @return the index of the current chapter
-     */
-    private fun getCurrentChapterIndex(): Int? {
-        val chapters = getChapters()
-
-        for (i in chapters.indices.reversed()) {
-            if (chapters[i].startPosition < player.currentPosition) {
-                return i
+            when (segment.type) {
+                KanapSegmentType.INTRO -> R.string.player_controls_skip_intro
+                KanapSegmentType.OUTRO -> R.string.player_controls_skip_outro
+                KanapSegmentType.RECAP -> R.string.player_controls_skip_recap
+                KanapSegmentType.COMMERCIAL -> R.string.player_controls_skip_commercial
+                KanapSegmentType.PREVIEW -> R.string.player_controls_skip_preview
+                else -> R.string.player_controls_skip_unknown
             }
         }
 
-        return null
-    }
+    private val chapters
+        get() = uiState.value.currentChapters
 
-    /**
-     * Get the index of the next chapter
-     *
-     * @return the index of the next chapter
-     */
-    private fun getNextChapterIndex(): Int? {
-        val chapters = getChapters()
-        val currentChapterIndex = getCurrentChapterIndex() ?: return null
+    private fun getCurrentChapterIndex(): Int? =
+        chapters.indexOfLast { it.startPosition < player.currentPosition }.takeIf { it >= 0 }
 
-        return minOf(chapters.size - 1, currentChapterIndex + 1)
-    }
+    fun isLastChapter(): Boolean = getCurrentChapterIndex() == chapters.size - 1
 
-    /**
-     * Get the index of the previous chapter. Only use this for seeking as it will return the
-     * current chapter when player position is more than 5 seconds past the start of the chapter
-     *
-     * @return the index of the previous chapter
-     */
-    private fun getPreviousChapterIndex(): Int? {
-        val chapters = getChapters()
-        val currentChapterIndex = getCurrentChapterIndex() ?: return null
+    private fun seekToChapter(chapterIndex: Int): PlayerChapter? =
+        chapters.getOrNull(chapterIndex)?.also { player.seekTo(it.startPosition) }
 
-        // Return current chapter when more than 5 seconds past chapter start
-        if (player.currentPosition > chapters[currentChapterIndex].startPosition + 5000L) {
-            return currentChapterIndex
-        }
-
-        return maxOf(0, currentChapterIndex - 1)
-    }
-
-    fun isLastChapter(): Boolean =
-        getChapters().let { chapters -> getCurrentChapterIndex() == chapters.size - 1 }
-
-    /**
-     * Seek to chapter
-     *
-     * @param [chapterIndex] the index of the chapter to seek to
-     * @return the [PlayerChapter] which has been sought to
-     */
-    private fun seekToChapter(chapterIndex: Int): PlayerChapter? {
-        return getChapters().getOrNull(chapterIndex)?.also { chapter ->
-            player.seekTo(chapter.startPosition)
-        }
-    }
-
-    /**
-     * Seek to the next chapter
-     *
-     * @return the [PlayerChapter] which has been sought to
-     */
+    /** Seeks to the next chapter and returns it. */
     fun seekToNextChapter(): PlayerChapter? {
-        return getNextChapterIndex()?.let { seekToChapter(it) }
+        val currentChapterIndex = getCurrentChapterIndex() ?: return null
+        return seekToChapter(minOf(chapters.size - 1, currentChapterIndex + 1))
     }
 
     /**
-     * Seek to the previous chapter Will seek to start of current chapter if player position is more
-     * than 5 seconds past start of chapter
-     *
-     * @return the [PlayerChapter] which has been sought to
+     * Seeks to the previous chapter and returns it. Seeks to the start of the current chapter if
+     * the player position is more than 5 seconds past it.
      */
     fun seekToPreviousChapter(): PlayerChapter? {
-        return getPreviousChapterIndex()?.let { seekToChapter(it) }
+        val currentChapterIndex = getCurrentChapterIndex() ?: return null
+        if (player.currentPosition > chapters[currentChapterIndex].startPosition + 5000L) {
+            return seekToChapter(currentChapterIndex)
+        }
+        return seekToChapter(maxOf(0, currentChapterIndex - 1))
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {

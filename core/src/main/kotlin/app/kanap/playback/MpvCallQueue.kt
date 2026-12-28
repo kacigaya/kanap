@@ -11,13 +11,13 @@ import timber.log.Timber
  * Runs the libmpv calls [MPVPlayer] makes on a thread of their own, in order. libmpv calls wait for
  * mpv's core, so a call on the main thread blocks it — into an ANR when the core is stuck (a wedged
  * decoder, a dead connection). Here the main thread only hands the call over: [post] is
- * fire-and-forget, [read] waits a bounded time for a value, [runBounded] waits a bounded time for a
- * call that must finish (the surface going away), [close] runs one last call (`destroy`) and takes
- * no more. A call that throws is logged and dropped.
+ * fire-and-forget, [read] waits a bounded time for a value or for the calls before it (the surface
+ * going away), [close] runs one last call (`destroy`) and takes no more. A call that throws is
+ * logged and dropped.
  */
-internal class MpvCallQueue(name: String = "mpv-calls") {
+internal class MpvCallQueue {
     private val executor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, name).apply { isDaemon = true }
+        Thread(runnable, "mpv-calls").apply { isDaemon = true }
     }
 
     @Volatile private var closed = false
@@ -71,16 +71,6 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
             null
         }
     }
-
-    /**
-     * Runs [block] on the mpv thread and waits up to [timeoutMs] for it. Returns whether it was
-     * done in time; if not, it still runs when mpv gets to it.
-     */
-    fun runBounded(timeoutMs: Long, block: () -> Unit): Boolean =
-        read("drain", timeoutMs) {
-            block()
-            true
-        } == true
 
     /**
      * Runs [last] after every call posted before it, then stops the thread. Returns at once, and

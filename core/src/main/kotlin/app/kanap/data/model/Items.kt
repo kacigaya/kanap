@@ -10,27 +10,46 @@ interface KanapItem {
     val id: UUID
     val name: String
     val originalTitle: String?
+        get() = null
+
     val overview: String
+        get() = ""
+
     val played: Boolean
+        get() = false
+
     val favorite: Boolean
+        get() = false
+
     val canPlay: Boolean
+        get() = false
+
     val canDownload: Boolean
+        get() = false
+
     val sources: List<KanapSource>
+        get() = emptyList()
+
     val runtimeTicks: Long
+        get() = 0L
+
     val playbackPositionTicks: Long
+        get() = 0L
+
     val unplayedItemCount: Int?
+        get() = null
+
     val images: KanapImages
     val chapters: List<KanapChapter>
+        get() = emptyList()
 }
 
-fun KanapItem.isDownloading(): Boolean {
-    return sources.filter { it.type == KanapSourceType.LOCAL }.any { it.path.endsWith(".download") }
+fun KanapItem.isDownloading(): Boolean = sources.any {
+    it.type == KanapSourceType.LOCAL && it.path.endsWith(".download")
 }
 
-fun KanapItem.isDownloaded(): Boolean {
-    return sources
-        .filter { it.type == KanapSourceType.LOCAL }
-        .any { !it.path.endsWith(".download") }
+fun KanapItem.isDownloaded(): Boolean = sources.any {
+    it.type == KanapSourceType.LOCAL && !it.path.endsWith(".download")
 }
 
 data class KanapMovie(
@@ -54,7 +73,6 @@ data class KanapMovie(
     val productionYear: Int?,
     val endDate: LocalDateTime?,
     val trailer: String?,
-    override val unplayedItemCount: Int? = null,
     override val images: KanapImages,
     override val chapters: List<KanapChapter>,
     override val trickplayInfo: Map<String, KanapTrickplayInfo>?,
@@ -71,7 +89,6 @@ data class KanapShow(
     override val favorite: Boolean,
     override val canPlay: Boolean,
     override val canDownload: Boolean,
-    override val playbackPositionTicks: Long = 0L,
     override val unplayedItemCount: Int?,
     val genres: List<String>,
     val people: List<KanapItemPerson>,
@@ -83,7 +100,6 @@ data class KanapShow(
     val endDate: DateTime?,
     val trailer: String?,
     override val images: KanapImages,
-    override val chapters: List<KanapChapter> = emptyList(),
 ) : KanapItem
 
 data class KanapSeason(
@@ -100,11 +116,8 @@ data class KanapSeason(
     override val favorite: Boolean,
     override val canPlay: Boolean,
     override val canDownload: Boolean,
-    override val runtimeTicks: Long = 0L,
-    override val playbackPositionTicks: Long = 0L,
     override val unplayedItemCount: Int?,
     override val images: KanapImages,
-    override val chapters: List<KanapChapter> = emptyList(),
 ) : KanapItem
 
 data class KanapEpisode(
@@ -129,7 +142,6 @@ data class KanapEpisode(
     val seasonName: String?,
     val communityRating: Float?,
     val people: List<KanapItemPerson>,
-    override val unplayedItemCount: Int? = null,
     val missing: Boolean = false,
     override val images: KanapImages,
     override val chapters: List<KanapChapter>,
@@ -139,53 +151,23 @@ data class KanapEpisode(
 data class KanapBoxSet(
     override val id: UUID,
     override val name: String,
-    override val originalTitle: String? = null,
-    override val overview: String = "",
-    override val played: Boolean = false,
-    override val favorite: Boolean = false,
-    override val canPlay: Boolean = false,
-    override val canDownload: Boolean = false,
-    override val sources: List<KanapSource> = emptyList(),
-    override val runtimeTicks: Long = 0L,
-    override val playbackPositionTicks: Long = 0L,
-    override val unplayedItemCount: Int? = null,
     override val images: KanapImages,
-    override val chapters: List<KanapChapter> = emptyList(),
 ) : KanapItem
 
 data class KanapCollection(
     override val id: UUID,
     override val name: String,
-    override val originalTitle: String? = null,
-    override val overview: String = "",
-    override val played: Boolean = false,
-    override val favorite: Boolean = false,
-    override val canPlay: Boolean = false,
-    override val canDownload: Boolean = false,
-    override val sources: List<KanapSource> = emptyList(),
-    override val runtimeTicks: Long = 0L,
-    override val playbackPositionTicks: Long = 0L,
-    override val unplayedItemCount: Int? = null,
     val type: CollectionType,
     override val images: KanapImages,
-    override val chapters: List<KanapChapter> = emptyList(),
 ) : KanapItem
 
 data class KanapFolder(
     override val id: UUID,
     override val name: String,
-    override val originalTitle: String? = null,
-    override val overview: String = "",
     override val played: Boolean,
     override val favorite: Boolean,
-    override val canPlay: Boolean = false,
-    override val canDownload: Boolean = false,
-    override val sources: List<KanapSource> = emptyList(),
-    override val runtimeTicks: Long = 0L,
-    override val playbackPositionTicks: Long = 0L,
     override val unplayedItemCount: Int?,
     override val images: KanapImages,
-    override val chapters: List<KanapChapter> = emptyList(),
 ) : KanapItem
 
 enum class CollectionType(val type: String) {
@@ -202,24 +184,15 @@ enum class CollectionType(val type: String) {
     Unknown("unknown");
 
     companion object {
-        val defaultValue = Unknown
-
         val supported = listOf(Movies, TvShows, BoxSets, Mixed, Folders)
 
         fun fromString(string: String?): CollectionType {
-            if (
-                string == null
-            ) { // TODO jellyfin returns null as the collectiontype for mixed libraries. This is
-                //  obviously wrong, but probably an upstream issue. Should be fixed whenever
-                //  upstream fixes this
-                return Mixed
-            }
+            // TODO jellyfin returns null as the collectiontype for mixed libraries. This is
+            //  obviously wrong, but probably an upstream issue. Should be fixed whenever
+            //  upstream fixes this
+            if (string == null) return Mixed
 
-            return try {
-                entries.first { it.type == string }
-            } catch (e: NoSuchElementException) {
-                defaultValue
-            }
+            return entries.find { it.type == string } ?: Unknown
         }
     }
 }

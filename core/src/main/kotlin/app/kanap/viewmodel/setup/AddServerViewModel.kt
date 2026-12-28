@@ -67,30 +67,25 @@ class AddServerViewModel(application: Application) : AndroidViewModel(applicatio
                 appPreferences.setValue(appPreferences.currentServer, server.id)
                 _state.emit(_state.value.copy(isLoading = false, error = null))
                 eventsChannel.send(AddServerEvent.Success)
-            } catch (_: CancellationException) {} catch (e: ExceptionUiText) {
-                _state.emit(_state.value.copy(isLoading = false, error = listOf(e.uiText)))
-            } catch (e: ExceptionUiTexts) {
-                _state.emit(_state.value.copy(isLoading = false, error = e.uiTexts))
-            } catch (e: Exception) {
-                _state.emit(
-                    _state.value.copy(
-                        isLoading = false,
-                        error =
+            } catch (_: CancellationException) {} catch (e: Exception) {
+                val error =
+                    when (e) {
+                        is ExceptionUiText -> listOf(e.uiText)
+                        is ExceptionUiTexts -> e.uiTexts
+                        else ->
                             listOf(
-                                if (e.message != null) UiText.DynamicString(e.message!!)
-                                else UiText.StringResource(R.string.unknown_error),
-                            ),
-                    ),
-                )
+                                e.message?.let(UiText::DynamicString)
+                                    ?: UiText.StringResource(R.string.unknown_error),
+                            )
+                    }
+                _state.emit(_state.value.copy(isLoading = false, error = error))
             }
         }
     }
 
     fun onAction(action: AddServerAction) {
         when (action) {
-            is AddServerAction.OnConnectClick -> {
-                connectToServer(address = action.address)
-            }
+            is AddServerAction.OnConnectClick -> connectToServer(action.address)
             else -> Unit
         }
     }
