@@ -139,6 +139,11 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
         firstVisibleItem = { listState.firstVisibleItemIndex },
         scrollToTop = { listState.requestScrollToItem(0) },
     )
+    val hasRows =
+        state.suggestionsSection != null ||
+            state.resumeSection != null ||
+            state.nextUpSection != null ||
+            state.views.isNotEmpty()
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(state.isLoading) { if (!state.isLoading) pulled = false }
     val showServerSelectionSheetState =
@@ -214,7 +219,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
     }
 
     HomeHeader(
-        isLoading = state.isLoading && !pulled,
+        isLoading = state.isLoading && !pulled && !hasRows,
         onServerClick = { showServerSelectionBottomSheet = true },
         onUserClick = { onAction(HomeAction.OnSettingsClick) },
         modifier = Modifier.padding(start = paddingStart, top = paddingTop, end = paddingEnd),
