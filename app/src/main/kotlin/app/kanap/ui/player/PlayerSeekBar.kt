@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.KanapChapter
 import app.kanap.playback.Trickplay
@@ -177,8 +179,15 @@ internal fun PlayerSeekBar(
                             }
                         },
                     modifier = Modifier.weight(1f),
+                    autoSize =
+                        if (showTools) null
+                        else
+                            TextAutoSize.StepBased(
+                                minFontSize = 8.sp,
+                                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                            ),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = if (showTools) TextOverflow.Ellipsis else TextOverflow.Clip,
                     style = MaterialTheme.typography.labelLarge,
                 )
                 if (showTools) {
@@ -188,6 +197,11 @@ internal fun PlayerSeekBar(
                     Text(
                         text = total,
                         modifier = Modifier.weight(1f),
+                        autoSize =
+                            TextAutoSize.StepBased(
+                                minFontSize = 8.sp,
+                                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                            ),
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         style = MaterialTheme.typography.labelLarge,
