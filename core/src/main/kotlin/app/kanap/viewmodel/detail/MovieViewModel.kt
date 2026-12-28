@@ -11,8 +11,6 @@ import java.util.UUID
 sealed interface MovieAction {
     data class Play(val startFromBeginning: Boolean = false) : MovieAction
 
-    data class PlayTrailer(val trailer: String) : MovieAction
-
     data object MarkAsPlayed : MovieAction
 
     data object UnmarkAsPlayed : MovieAction
