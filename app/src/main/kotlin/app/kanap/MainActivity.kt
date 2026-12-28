@@ -13,10 +13,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.kanap.ui.KanapRoot
-import app.kanap.ui.KanapTheme
-import app.kanap.ui.LocalOfflineMode
-import app.kanap.ui.UpdateOffer
+import app.kanap.ui.components.LocalOfflineMode
+import app.kanap.ui.navigation.KanapRoot
+import app.kanap.ui.settings.UpdateOffer
+import app.kanap.ui.theme.KanapTheme
 import app.kanap.viewmodel.MainViewModel
 import app.kanap.viewmodel.themeMode
 import app.kit.theme.SystemBarIcons

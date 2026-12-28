@@ -10,11 +10,11 @@ import android.net.Uri
 import android.provider.Settings
 import android.util.Base64
 import android.util.Log
-import app.kanap.data.CollectionType
-import app.kanap.data.KanapItem
-import app.kanap.data.KanapShow
-import app.kanap.data.Permission
-import app.kanap.data.View
+import app.kanap.data.model.CollectionType
+import app.kanap.data.model.KanapItem
+import app.kanap.data.model.KanapShow
+import app.kanap.data.model.Permission
+import app.kanap.data.model.View
 import java.nio.charset.StandardCharsets
 import java.text.DateFormat
 import java.time.ZoneOffset

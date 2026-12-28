@@ -17,6 +17,12 @@ import androidx.navigation3.runtime.NavKey
 import androidx.test.core.app.ApplicationProvider
 import app.kanap.KanapApp
 import app.kanap.core.R as CoreR
+import app.kanap.ui.components.LocalOfflineMode
+import app.kanap.ui.navigation.KanapRoot
+import app.kanap.ui.navigation.NavigationState
+import app.kanap.ui.navigation.Navigator
+import app.kanap.ui.navigation.compactAfterScroll
+import app.kanap.ui.theme.KanapTheme
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule

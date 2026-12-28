@@ -1,5 +1,7 @@
 package app.kanap.ui
 
+import app.kanap.ui.player.chapterStarts
+import app.kanap.ui.player.playerTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

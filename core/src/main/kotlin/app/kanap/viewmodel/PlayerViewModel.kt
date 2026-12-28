@@ -18,8 +18,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import app.kanap.core.R
 import app.kanap.data.Constants
-import app.kanap.data.KanapSegment
-import app.kanap.data.KanapSegmentType
+import app.kanap.data.model.KanapSegment
+import app.kanap.data.model.KanapSegmentType
 import app.kanap.kanap
 import app.kanap.playback.MPVPlayer
 import app.kanap.playback.PlayerChapter

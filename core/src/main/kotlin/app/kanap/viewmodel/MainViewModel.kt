@@ -3,8 +3,8 @@ package app.kanap.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.kanap.data.Server
-import app.kanap.data.User
+import app.kanap.data.model.Server
+import app.kanap.data.model.User
 import app.kanap.kanap
 import app.kit.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow

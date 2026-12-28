@@ -39,4 +39,4 @@
 #    static <1>$$serializer INSTANCE;
 #}
 
--keepnames class app.kanap.data.CollectionType
+-keepnames class app.kanap.data.model.CollectionType
