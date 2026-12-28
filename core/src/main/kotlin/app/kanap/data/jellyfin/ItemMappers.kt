@@ -17,6 +17,7 @@ import app.kanap.data.model.KanapPerson
 import app.kanap.data.model.KanapSeason
 import app.kanap.data.model.KanapShow
 import app.kanap.data.model.KanapSource
+import app.kanap.data.model.KanapTrickplayInfo
 import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -28,8 +29,8 @@ import org.jellyfin.sdk.model.api.PlayAccess
 suspend fun BaseItemDto.toKanapItem(
     jellyfinRepository: JellyfinRepository,
     serverDatabase: ServerDatabaseDao? = null,
-): KanapItem? {
-    return when (type) {
+): KanapItem? =
+    when (type) {
         BaseItemKind.MOVIE -> toKanapMovie(jellyfinRepository, serverDatabase)
         BaseItemKind.EPISODE -> toKanapEpisode(jellyfinRepository)
         BaseItemKind.SEASON -> toKanapSeason(jellyfinRepository)
@@ -38,23 +39,17 @@ suspend fun BaseItemDto.toKanapItem(
         BaseItemKind.FOLDER -> toKanapFolder(jellyfinRepository)
         else -> null
     }
-}
 
 suspend fun BaseItemDto.toKanapMovie(
     jellyfinRepository: JellyfinRepository,
     serverDatabase: ServerDatabaseDao? = null,
-): KanapMovie {
-    val sources = mutableListOf<KanapSource>()
-    sources.addAll(mediaSources?.map { it.toKanapSource(jellyfinRepository, id) } ?: emptyList())
-    if (serverDatabase != null) {
-        sources.addAll(serverDatabase.getSources(id).map { it.toKanapSource(serverDatabase) })
-    }
-    return KanapMovie(
+): KanapMovie =
+    KanapMovie(
         id = id,
         name = name.orEmpty(),
         originalTitle = originalTitle,
         overview = overview.orEmpty(),
-        sources = sources,
+        sources = toKanapSources(jellyfinRepository, serverDatabase),
         played = userData?.played == true,
         favorite = userData?.isFavorite == true,
         canPlay = playAccess != PlayAccess.NONE,
@@ -72,17 +67,11 @@ suspend fun BaseItemDto.toKanapMovie(
         trailer = remoteTrailers?.getOrNull(0)?.url,
         images = toKanapImages(jellyfinRepository),
         chapters = toKanapChapters(),
-        trickplayInfo =
-            trickplay
-                ?.mapNotNull { (width, info) ->
-                    info?.get(info.keys.max())?.toKanapTrickplayInfo()?.let { width to it }
-                }
-                ?.toMap(),
+        trickplayInfo = toKanapTrickplayInfos(),
     )
-}
 
-fun BaseItemDto.toKanapShow(jellyfinRepository: JellyfinRepository): KanapShow {
-    return KanapShow(
+fun BaseItemDto.toKanapShow(jellyfinRepository: JellyfinRepository): KanapShow =
+    KanapShow(
         id = id,
         name = name.orEmpty(),
         originalTitle = originalTitle,
@@ -105,10 +94,9 @@ fun BaseItemDto.toKanapShow(jellyfinRepository: JellyfinRepository): KanapShow {
         trailer = remoteTrailers?.getOrNull(0)?.url,
         images = toKanapImages(jellyfinRepository),
     )
-}
 
-fun BaseItemDto.toKanapSeason(jellyfinRepository: JellyfinRepository): KanapSeason {
-    return KanapSeason(
+fun BaseItemDto.toKanapSeason(jellyfinRepository: JellyfinRepository): KanapSeason =
+    KanapSeason(
         id = id,
         name = name.orEmpty(),
         originalTitle = originalTitle,
@@ -125,17 +113,12 @@ fun BaseItemDto.toKanapSeason(jellyfinRepository: JellyfinRepository): KanapSeas
         seriesName = seriesName.orEmpty(),
         images = toKanapImages(jellyfinRepository),
     )
-}
 
 suspend fun BaseItemDto.toKanapEpisode(
     jellyfinRepository: JellyfinRepository,
     database: ServerDatabaseDao? = null,
 ): KanapEpisode? {
-    val sources = mutableListOf<KanapSource>()
-    sources.addAll(mediaSources?.map { it.toKanapSource(jellyfinRepository, id) } ?: emptyList())
-    if (database != null) {
-        sources.addAll(database.getSources(id).map { it.toKanapSource(database) })
-    }
+    val sources = toKanapSources(jellyfinRepository, database)
     return try {
         KanapEpisode(
             id = id,
@@ -162,25 +145,35 @@ suspend fun BaseItemDto.toKanapEpisode(
             missing = locationType == LocationType.VIRTUAL,
             images = toKanapImages(jellyfinRepository),
             chapters = toKanapChapters(),
-            trickplayInfo =
-                trickplay
-                    ?.mapNotNull { (width, info) ->
-                        info?.get(info.keys.max())?.toKanapTrickplayInfo()?.let { width to it }
-                    }
-                    ?.toMap(),
+            trickplayInfo = toKanapTrickplayInfos(),
         )
     } catch (_: NullPointerException) {
         null
     }
 }
 
-fun BaseItemDto.toKanapBoxSet(jellyfinRepository: JellyfinRepository): KanapBoxSet {
-    return KanapBoxSet(
+private suspend fun BaseItemDto.toKanapSources(
+    jellyfinRepository: JellyfinRepository,
+    database: ServerDatabaseDao?,
+): List<KanapSource> {
+    val remoteSources = mediaSources.orEmpty().map { it.toKanapSource(jellyfinRepository, id) }
+    if (database == null) return remoteSources
+    return remoteSources + database.getSources(id).map { it.toKanapSource(database) }
+}
+
+private fun BaseItemDto.toKanapTrickplayInfos(): Map<String, KanapTrickplayInfo>? =
+    trickplay
+        ?.mapNotNull { (width, info) ->
+            info?.get(info.keys.max())?.toKanapTrickplayInfo()?.let { width to it }
+        }
+        ?.toMap()
+
+fun BaseItemDto.toKanapBoxSet(jellyfinRepository: JellyfinRepository): KanapBoxSet =
+    KanapBoxSet(
         id = id,
         name = name.orEmpty(),
         images = toKanapImages(jellyfinRepository),
     )
-}
 
 fun BaseItemDto.toKanapCollection(jellyfinRepository: JellyfinRepository): KanapCollection? {
     val type = CollectionType.fromString(collectionType?.serialName)
@@ -197,8 +190,8 @@ fun BaseItemDto.toKanapCollection(jellyfinRepository: JellyfinRepository): Kanap
     )
 }
 
-fun BaseItemDto.toKanapFolder(jellyfinRepository: JellyfinRepository): KanapFolder {
-    return KanapFolder(
+fun BaseItemDto.toKanapFolder(jellyfinRepository: JellyfinRepository): KanapFolder =
+    KanapFolder(
         id = id,
         name = name.orEmpty(),
         played = userData?.played == true,
@@ -206,102 +199,51 @@ fun BaseItemDto.toKanapFolder(jellyfinRepository: JellyfinRepository): KanapFold
         unplayedItemCount = userData?.unplayedItemCount,
         images = toKanapImages(jellyfinRepository),
     )
-}
 
-fun BaseItemDto.toKanapPerson(repository: JellyfinRepository): KanapPerson {
-    return KanapPerson(
+fun BaseItemDto.toKanapPerson(repository: JellyfinRepository): KanapPerson =
+    KanapPerson(
         id = id,
         name = name.orEmpty(),
         overview = overview.orEmpty(),
         images = toKanapImages(repository),
     )
-}
 
-fun BaseItemPerson.toKanapImage(repository: JellyfinRepository): KanapItemPersonImage {
-    val baseUrl = Uri.parse(repository.getBaseUrl())
-    return KanapItemPersonImage(
-        uri =
-            primaryImageTag?.let { tag ->
-                baseUrl
-                    .buildUpon()
-                    .appendEncodedPath("items/$id/Images/${ImageType.PRIMARY}")
-                    .appendQueryParameter("tag", tag)
-                    .build()
-            },
-        blurHash = imageBlurHashes?.get(ImageType.PRIMARY)?.get(primaryImageTag),
-    )
-}
-
-fun BaseItemPerson.toKanapPerson(repository: JellyfinRepository): KanapItemPerson {
-    return KanapItemPerson(
+fun BaseItemPerson.toKanapPerson(repository: JellyfinRepository): KanapItemPerson =
+    KanapItemPerson(
         id = id,
         name = name.orEmpty(),
         type = type,
         role = role.orEmpty(),
-        image = toKanapImage(repository),
+        image =
+            KanapItemPersonImage(
+                uri = repository.imageUri(id, "${ImageType.PRIMARY}", primaryImageTag),
+                blurHash = imageBlurHashes?.get(ImageType.PRIMARY)?.get(primaryImageTag),
+            ),
     )
-}
 
 fun JellyfinRepository.logoUri(itemId: UUID): Uri =
-    Uri.parse(getBaseUrl())
-        .buildUpon()
-        .appendEncodedPath("items/$itemId/Images/${ImageType.LOGO}")
-        .build()
+    imageUriBuilder(itemId, "${ImageType.LOGO}").build()
+
+private fun JellyfinRepository.imageUriBuilder(itemId: UUID?, path: String): Uri.Builder =
+    Uri.parse(getBaseUrl()).buildUpon().appendEncodedPath("items/$itemId/Images/$path")
+
+private fun JellyfinRepository.imageUri(itemId: UUID?, path: String, tag: String?): Uri? =
+    tag?.let {
+        imageUriBuilder(itemId, path).appendQueryParameter("tag", it).build()
+    }
 
 fun BaseItemDto.toKanapImages(jellyfinRepository: JellyfinRepository): KanapImages {
-    val baseUrl = Uri.parse(jellyfinRepository.getBaseUrl())
-    val primary =
-        imageTags?.get(ImageType.PRIMARY)?.let { tag ->
-            baseUrl
-                .buildUpon()
-                .appendEncodedPath("items/$id/Images/${ImageType.PRIMARY}")
-                .appendQueryParameter("tag", tag)
-                .build()
-        }
-    val backdrop =
-        backdropImageTags?.firstOrNull()?.let { tag ->
-            baseUrl
-                .buildUpon()
-                .appendEncodedPath("items/$id/Images/${ImageType.BACKDROP}/0")
-                .appendQueryParameter("tag", tag)
-                .build()
-        }
-    val logo =
-        imageTags?.get(ImageType.LOGO)?.let { tag ->
-            baseUrl
-                .buildUpon()
-                .appendEncodedPath("items/$id/Images/${ImageType.LOGO}")
-                .appendQueryParameter("tag", tag)
-                .build()
-        }
-    val showPrimary = seriesPrimaryImageTag?.let { tag ->
-        baseUrl
-            .buildUpon()
-            .appendEncodedPath("items/$seriesId/Images/${ImageType.PRIMARY}")
-            .appendQueryParameter("tag", tag)
-            .build()
+    val primary = "${ImageType.PRIMARY}"
+    val backdrop = "${ImageType.BACKDROP}/0"
+    val logo = "${ImageType.LOGO}"
+    return with(jellyfinRepository) {
+        KanapImages(
+            primary = imageUri(id, primary, imageTags?.get(ImageType.PRIMARY)),
+            backdrop = imageUri(id, backdrop, backdropImageTags?.firstOrNull()),
+            logo = imageUri(id, logo, imageTags?.get(ImageType.LOGO)),
+            showPrimary = imageUri(seriesId, primary, seriesPrimaryImageTag),
+            showBackdrop = imageUri(seriesId, backdrop, seriesPrimaryImageTag),
+            showLogo = imageUri(seriesId, logo, seriesPrimaryImageTag),
+        )
     }
-    val showBackdrop = seriesPrimaryImageTag?.let { tag ->
-        baseUrl
-            .buildUpon()
-            .appendEncodedPath("items/$seriesId/Images/${ImageType.BACKDROP}/0")
-            .appendQueryParameter("tag", tag)
-            .build()
-    }
-    val showLogo = seriesPrimaryImageTag?.let { tag ->
-        baseUrl
-            .buildUpon()
-            .appendEncodedPath("items/$seriesId/Images/${ImageType.LOGO}")
-            .appendQueryParameter("tag", tag)
-            .build()
-    }
-
-    return KanapImages(
-        primary = primary,
-        backdrop = backdrop,
-        logo = logo,
-        showPrimary = showPrimary,
-        showBackdrop = showBackdrop,
-        showLogo = showLogo,
-    )
 }

@@ -1,7 +1,7 @@
 package app.kanap.ui.detail
 
 import android.text.format.Formatter
-import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -44,11 +44,14 @@ import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.AudioCodec
 import app.kanap.data.model.DisplayProfile
+import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapItemPerson
 import app.kanap.data.model.VideoMetadata
 import app.kanap.preview.dummyMovie
 import app.kanap.preview.dummyPerson
 import app.kanap.preview.dummyVideoMetadata
+import app.kanap.ui.components.Direction
+import app.kanap.ui.components.ItemCard
 import app.kanap.ui.components.SectionHeader
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.ui.theme.rememberPressedCookieShape
@@ -57,9 +60,9 @@ import coil3.compose.AsyncImage
 import java.util.UUID
 
 @Composable
-fun DetailsRow(details: List<String>, rating: Float?, modifier: Modifier = Modifier) {
+fun DetailsRow(details: List<String>, rating: Float?) {
     FlowRow(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Space.S12),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
@@ -90,61 +93,34 @@ fun InfoText(
     director: KanapItemPerson?,
     writers: List<KanapItemPerson>,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
-        if (genres.isNotEmpty()) {
-            Text(
-                text = "${stringResource(CoreR.string.genres)}: ${genres.joinToString()}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (director != null) {
-            Text(
-                text = "${stringResource(CoreR.string.director)}: ${director.name}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (writers.isNotEmpty()) {
-            Text(
-                text =
-                    "${stringResource(CoreR.string.writers)}: ${writers.joinToString { it.name }}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+    Column(
+        modifier = Modifier.padding(bottom = Space.S16),
+        verticalArrangement = Arrangement.spacedBy(Space.S8),
+    ) {
+        LabeledText(CoreR.string.genres, genres)
+        LabeledText(CoreR.string.director, listOfNotNull(director?.name))
+        LabeledText(CoreR.string.writers, writers.map { it.name })
     }
 }
 
 @Composable
 fun ExtraInfoText(videoMetadata: VideoMetadata) {
-    val context = LocalContext.current
-
+    val size = Formatter.formatFileSize(LocalContext.current, videoMetadata.size)
     Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
-        Text(
-            text =
-                "${stringResource(CoreR.string.size)}: ${Formatter.formatFileSize(context, videoMetadata.size)}",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        if (videoMetadata.videoTracks.isNotEmpty()) {
-            Text(
-                text =
-                    "${stringResource(CoreR.string.video)}: ${videoMetadata.videoTracks.joinToString { it }}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (videoMetadata.audioTracks.isNotEmpty()) {
-            Text(
-                text =
-                    "${stringResource(CoreR.string.audio)}: ${videoMetadata.audioTracks.joinToString { it }}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (videoMetadata.subtitleTracks.isNotEmpty()) {
-            Text(
-                text =
-                    "${stringResource(CoreR.string.subtitle)}: ${videoMetadata.subtitleTracks.joinToString { it }}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+        LabeledText(CoreR.string.size, listOf(size))
+        LabeledText(CoreR.string.video, videoMetadata.videoTracks)
+        LabeledText(CoreR.string.audio, videoMetadata.audioTracks)
+        LabeledText(CoreR.string.subtitle, videoMetadata.subtitleTracks)
     }
+}
+
+@Composable
+private fun LabeledText(@StringRes label: Int, values: List<String>) {
+    if (values.isEmpty()) return
+    Text(
+        text = "${stringResource(label)}: ${values.joinToString()}",
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Composable
@@ -152,26 +128,23 @@ fun OverviewText(text: String, maxCollapsedLines: Int = Int.MAX_VALUE) {
     var showChevron by remember { mutableStateOf(false) }
     var isOverviewExpanded by remember { mutableStateOf(false) }
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = text,
-            modifier =
-                Modifier.then(
-                        if (showChevron)
-                            Modifier.clickable { isOverviewExpanded = !isOverviewExpanded }
-                        else Modifier,
-                    )
-                    .animateContentSize(),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = if (isOverviewExpanded) Int.MAX_VALUE else maxCollapsedLines,
-            onTextLayout = { textLayoutResult ->
-                if (!isOverviewExpanded) {
-                    showChevron = textLayoutResult.hasVisualOverflow
-                }
-            },
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+    Text(
+        text = text,
+        modifier =
+            Modifier.then(
+                    if (showChevron) Modifier.clickable { isOverviewExpanded = !isOverviewExpanded }
+                    else Modifier,
+                )
+                .animateContentSize(),
+        overflow = TextOverflow.Ellipsis,
+        maxLines = if (isOverviewExpanded) Int.MAX_VALUE else maxCollapsedLines,
+        onTextLayout = { textLayoutResult ->
+            if (!isOverviewExpanded) {
+                showChevron = textLayoutResult.hasVisualOverflow
+            }
+        },
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Composable
@@ -186,32 +159,22 @@ fun VideoMetadataBar(videoMetadata: VideoMetadata) {
         horizontalArrangement = Arrangement.spacedBy(Space.S8),
         verticalArrangement = Arrangement.spacedBy(Space.S4),
     ) {
-        videoMetadata.resolution.firstOrNull()?.apply { VideoMetadataBarItem(text = this.raw) }
-        videoMetadata.videoCodecs.firstOrNull()?.apply { VideoMetadataBarItem(text = this.raw) }
-        videoMetadata.displayProfiles.firstOrNull()?.apply {
-            val icon =
-                when (this) {
-                    DisplayProfile.DOLBY_VISION -> CoreR.drawable.ic_dolby
-                    else -> null
-                }
-            VideoMetadataBarItem(text = this.raw, icon = icon)
+        videoMetadata.resolution.firstOrNull()?.let { VideoMetadataBarItem(it.raw) }
+        videoMetadata.videoCodecs.firstOrNull()?.let { VideoMetadataBarItem(it.raw) }
+        videoMetadata.displayProfiles.firstOrNull()?.let {
+            VideoMetadataBarItem(it.raw, dolby = it == DisplayProfile.DOLBY_VISION)
         }
-        videoMetadata.audioCodecs.firstOrNull()?.apply {
-            val icon =
-                when (this) {
-                    AudioCodec.AC3,
-                    AudioCodec.EAC3,
-                    AudioCodec.TRUEHD -> CoreR.drawable.ic_dolby
-                    else -> null
-                }
-            VideoMetadataBarItem(text = this.raw, icon = icon)
+        videoMetadata.audioCodecs.firstOrNull()?.let {
+            VideoMetadataBarItem(it.raw, dolby = it in DolbyCodecs)
         }
-        videoMetadata.audioChannels.firstOrNull()?.apply { VideoMetadataBarItem(text = this.raw) }
+        videoMetadata.audioChannels.firstOrNull()?.let { VideoMetadataBarItem(it.raw) }
     }
 }
 
+private val DolbyCodecs = listOf(AudioCodec.AC3, AudioCodec.EAC3, AudioCodec.TRUEHD)
+
 @Composable
-fun VideoMetadataBarItem(text: String, @DrawableRes icon: Int? = null) {
+private fun VideoMetadataBarItem(text: String, dolby: Boolean = false) {
     Row(
         modifier =
             Modifier.clip(MaterialTheme.shapes.small)
@@ -223,8 +186,8 @@ fun VideoMetadataBarItem(text: String, @DrawableRes icon: Int? = null) {
         horizontalArrangement = Arrangement.spacedBy(Space.S4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Icon(painter = painterResource(icon), contentDescription = null)
+        if (dolby) {
+            Icon(painter = painterResource(CoreR.drawable.ic_dolby), contentDescription = null)
         }
         Text(text = text, style = MaterialTheme.typography.labelMedium)
     }
@@ -242,6 +205,7 @@ fun ActorsRow(
     onActorClick: (personId: UUID) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    if (actors.isEmpty()) return
     SectionHeader(
         title = stringResource(CoreR.string.cast_amp_crew),
         modifier = Modifier.padding(contentPadding),
@@ -257,12 +221,33 @@ fun ActorsRow(
 }
 
 @Composable
-fun PersonItem(person: KanapItemPerson, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ItemCardRow(
+    title: String,
+    items: List<KanapItem>,
+    contentPadding: PaddingValues,
+    onItemClick: (KanapItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (items.isEmpty()) return
+    Column(modifier = modifier) {
+        SectionHeader(title = title, modifier = Modifier.padding(contentPadding))
+        LazyRow(
+            contentPadding = contentPadding,
+            horizontalArrangement = Arrangement.spacedBy(Space.S24),
+        ) {
+            items(items = items, key = { it.id }) { item ->
+                ItemCard(item = item, direction = Direction.VERTICAL, onClick = onItemClick)
+            }
+        }
+    }
+}
+
+@Composable
+fun PersonItem(person: KanapItemPerson, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier =
-            modifier
-                .width(110.dp)
+            Modifier.width(110.dp)
                 .clip(MaterialTheme.shapes.small)
                 .clickable(
                     interactionSource = interactionSource,

@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +49,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -226,14 +224,7 @@ private fun MessagePill(message: PlayerMessage) {
             horizontalArrangement = Arrangement.spacedBy(Space.S12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            message.image?.let {
-                Image(
-                    bitmap = it.asImageBitmap(),
-                    contentDescription = null,
-                    modifier = Modifier.size(80.dp, 45.dp).clip(RoundedCornerShape(22.dp)),
-                    contentScale = ContentScale.Crop,
-                )
-            }
+            Thumbnail(message.image, Modifier.size(80.dp, 45.dp).clip(RoundedCornerShape(22.dp)))
             message.icon?.let {
                 Icon(painter = painterResource(it), contentDescription = null)
             }

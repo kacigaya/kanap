@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
@@ -50,7 +51,6 @@ import app.kanap.ui.components.ErrorDialog
 import app.kanap.ui.components.ErrorMessage
 import app.kanap.ui.components.GridCellsAdaptiveWithMinColumns
 import app.kanap.ui.components.ItemCard
-import app.kanap.ui.components.plus
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.viewmodel.library.LibraryAction
 import app.kanap.viewmodel.library.LibraryState
@@ -104,8 +104,6 @@ internal fun LibraryScreenLayout(
     state: LibraryState,
     onAction: (LibraryAction) -> Unit,
 ) {
-    val contentPadding = PaddingValues(all = Space.S24)
-
     val items = state.items.collectAsLazyPagingItems()
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -142,13 +140,12 @@ internal fun LibraryScreenLayout(
             LazyVerticalGrid(
                 columns = GridCellsAdaptiveWithMinColumns(minSize = 160.dp, minColumns = 2),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = contentPadding + innerPadding,
+                contentPadding = PaddingValues(all = Space.S24) + innerPadding,
                 horizontalArrangement = Arrangement.spacedBy(Space.S24),
                 verticalArrangement = Arrangement.spacedBy(Space.S24),
             ) {
                 items(count = items.itemCount, key = items.itemKey { it.id }) {
-                    val item = items[it]
-                    item?.let { item ->
+                    items[it]?.let { item ->
                         ItemCard(
                             item = item,
                             direction = Direction.VERTICAL,
@@ -172,17 +169,8 @@ private fun ErrorGroup(
     var showErrorDialog by rememberSaveable { mutableStateOf(false) }
 
     val loadStateError =
-        when {
-            loadStates.refresh is LoadState.Error -> {
-                loadStates.refresh as LoadState.Error
-            }
-            loadStates.prepend is LoadState.Error -> {
-                loadStates.prepend as LoadState.Error
-            }
-            loadStates.append is LoadState.Error -> {
-                loadStates.append as LoadState.Error
-            }
-            else -> null
+        listOf(loadStates.refresh, loadStates.prepend, loadStates.append).firstNotNullOfOrNull {
+            it as? LoadState.Error
         }
 
     loadStateError?.let {

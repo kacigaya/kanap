@@ -1,10 +1,10 @@
 package app.kanap.viewmodel
 
 import android.app.Application
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.kanap.core.R
+import app.kanap.data.Preference
 import app.kanap.data.model.CollectionType
 import app.kanap.data.model.HomeItem
 import app.kanap.data.model.HomeSection
@@ -68,7 +68,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             _state.emit(_state.value.copy(isLoading = true, error = null))
             try {
                 appPreferences.getValue(appPreferences.currentServer)?.let { serverId ->
-                    loadServerName(serverId)
+                    database.getServer(serverId)?.let { server ->
+                        _state.emit(_state.value.copy(server = server))
+                    }
                 }
 
                 loadSection { loadSuggestions() }
@@ -90,98 +92,56 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun loadServerName(serverId: String) {
-        val server = database.getServer(serverId)
-        if (server != null) {
-            _state.emit(_state.value.copy(server = server))
-        }
-    }
-
     private suspend fun loadSuggestions() {
         Timber.i("Loading suggestions")
-        if (!appPreferences.getValue(appPreferences.homeSuggestions)) {
-            _state.emit(_state.value.copy(suggestionsSection = null))
-            return
-        }
-
-        val items = repository.getSuggestions()
-
         val section =
-            if (items.isEmpty()) {
-                null
-            } else {
-                HomeItem.Suggestions(id = uuidSuggestions, items = items)
-            }
-
+            ifEnabled(appPreferences.homeSuggestions) { repository.getSuggestions() }
+                ?.let { HomeItem.Suggestions(id = uuidSuggestions, items = it) }
         _state.emit(_state.value.copy(suggestionsSection = section))
     }
 
     private suspend fun loadResumeItems() {
         Timber.i("Loading resume items")
-        if (!appPreferences.getValue(appPreferences.homeContinueWatching)) {
-            _state.emit(_state.value.copy(resumeSection = null))
-            return
-        }
-
-        val resumeItems = repository.getResumeItems()
-
         val section =
-            if (resumeItems.isEmpty()) {
-                null
-            } else {
-                HomeItem.Section(
-                    HomeSection(uuidContinueWatching, uiTextContinueWatching, resumeItems),
-                )
-            }
-
+            ifEnabled(appPreferences.homeContinueWatching) { repository.getResumeItems() }
+                ?.let { HomeSection(uuidContinueWatching, uiTextContinueWatching, it) }
+                ?.let(HomeItem::Section)
         _state.emit(_state.value.copy(resumeSection = section))
     }
 
     private suspend fun loadNextUpItems() {
         Timber.i("Loading next up items")
-        if (!appPreferences.getValue(appPreferences.homeNextUp)) {
-            _state.emit(_state.value.copy(nextUpSection = null))
-            return
-        }
-
-        val nextUpItems = repository.getNextUp()
-
         val section =
-            if (nextUpItems.isEmpty()) {
-                null
-            } else {
-                HomeItem.Section(HomeSection(uuidNextUp, uiTextNextUp, nextUpItems))
-            }
-
+            ifEnabled(appPreferences.homeNextUp) { repository.getNextUp() }
+                ?.let { HomeSection(uuidNextUp, uiTextNextUp, it) }
+                ?.let(HomeItem::Section)
         _state.emit(_state.value.copy(nextUpSection = section))
     }
 
     private suspend fun loadViews() {
         Timber.i("Loading views")
         val items =
-            if (appPreferences.getValue(appPreferences.homeLatest)) {
-                repository
-                    .getUserViews()
-                    .filter { view ->
-                        CollectionType.fromString(view.collectionType?.serialName) in
-                            CollectionType.supported
-                    }
-                    .map { view -> view to repository.getLatestMedia(view.id) }
-                    .filter { (_, latest) -> latest.isNotEmpty() }
-                    .map { (view, latest) -> view.toView(latest) }
-                    .map { HomeItem.ViewItem(it) }
-            } else {
-                emptyList()
-            }
-
+            ifEnabled(appPreferences.homeLatest) { repository.getUserViews() }
+                .orEmpty()
+                .filter { view ->
+                    CollectionType.fromString(view.collectionType?.serialName) in
+                        CollectionType.supported
+                }
+                .map { view -> view to repository.getLatestMedia(view.id) }
+                .filter { (_, latest) -> latest.isNotEmpty() }
+                .map { (view, latest) -> HomeItem.ViewItem(view.toView(latest)) }
         _state.emit(_state.value.copy(views = items))
     }
 
+    private suspend fun <T> ifEnabled(
+        preference: Preference<Boolean>,
+        load: suspend () -> List<T>,
+    ): List<T>? =
+        if (appPreferences.getValue(preference)) load().takeIf { it.isNotEmpty() } else null
+
     fun onAction(action: HomeAction) {
         when (action) {
-            is HomeAction.OnRetryClick -> {
-                loadData()
-            }
+            is HomeAction.OnRetryClick -> loadData()
             else -> Unit
         }
     }

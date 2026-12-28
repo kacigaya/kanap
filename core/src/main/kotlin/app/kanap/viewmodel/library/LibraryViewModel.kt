@@ -10,6 +10,7 @@ import app.kanap.data.model.KanapItem
 import app.kanap.data.model.SortBy
 import app.kanap.data.model.SortOrder
 import app.kanap.kanap
+import app.kanap.viewmodel.launchCatching
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,8 +31,6 @@ data class LibraryState(
     val items: Flow<PagingData<KanapItem>> = emptyFlow(),
     val sortBy: SortBy = SortBy.NAME,
     val sortOrder: SortOrder = SortOrder.ASCENDING,
-    val isLoading: Boolean = false,
-    val error: Exception? = null,
 )
 
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
@@ -63,35 +62,25 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 else -> null
             }
 
-        val recursive = itemType == null || !itemType.contains(BaseItemKind.FOLDER)
+        val recursive = itemType?.contains(BaseItemKind.FOLDER) != true
 
-        viewModelScope.launch {
-            _state.emit(_state.value.copy(isLoading = true, error = null))
-
+        launchCatching {
             initSorting()
 
-            try {
-                val items =
-                    jellyfinRepository
-                        .getItemsPaging(
-                            parentId = parentId,
-                            includeTypes = itemType,
-                            recursive = recursive,
-                            sortBy =
-                                if (
-                                    libraryType == CollectionType.TvShows &&
-                                        sortBy == SortBy.DATE_PLAYED
-                                )
-                                    SortBy.SERIES_DATE_PLAYED
-                                else sortBy, // Jellyfin uses a different enum for sorting series by
-                            // data played
-                            sortOrder = sortOrder,
-                        )
-                        .cachedIn(viewModelScope)
-                _state.emit(_state.value.copy(items = items))
-            } catch (e: Exception) {
-                _state.emit(_state.value.copy(error = e))
-            }
+            // Jellyfin uses a different enum for sorting series by date played
+            val isSeriesDatePlayed =
+                libraryType == CollectionType.TvShows && sortBy == SortBy.DATE_PLAYED
+            val items =
+                jellyfinRepository
+                    .getItemsPaging(
+                        parentId = parentId,
+                        includeTypes = itemType,
+                        recursive = recursive,
+                        sortBy = if (isSeriesDatePlayed) SortBy.SERIES_DATE_PLAYED else sortBy,
+                        sortOrder = sortOrder,
+                    )
+                    .cachedIn(viewModelScope)
+            _state.emit(_state.value.copy(items = items))
         }
     }
 

@@ -63,133 +63,66 @@ enum class AudioCodec(val raw: String) {
 }
 
 object VideoMetadataParser {
-    suspend fun parse(source: KanapSource): VideoMetadata {
-        val videoTracks = mutableListOf<String>()
-        val audioTracks = mutableListOf<String>()
-        val subtitleTracks = mutableListOf<String>()
-        val resolution = mutableListOf<Resolution>()
-        val videoCodecs = mutableListOf<VideoCodec?>()
-        val audioChannels = mutableListOf<AudioChannel>()
-        val displayProfiles = mutableListOf<DisplayProfile>()
-        val audioCodecs = mutableListOf<AudioCodec?>()
-        val isAtmosAudio = mutableListOf<Boolean>()
-
+    suspend fun parse(source: KanapSource): VideoMetadata =
         withContext(Dispatchers.Default) {
-            source.mediaStreams.forEach { stream ->
-                when (stream.type) {
-                    MediaStreamType.AUDIO -> {
-                        stream.displayTitle?.let { audioTracks.add(it) }
-
-                        /**
-                         * Match audio profile from
-                         * [org.jellyfin.sdk.model.api.MediaStream.channelLayout]
-                         */
-                        audioChannels.add(
-                            when (stream.channelLayout) {
-                                AudioChannel.CH_2_1.raw -> AudioChannel.CH_2_1
-                                AudioChannel.CH_5_1.raw -> AudioChannel.CH_5_1
-                                AudioChannel.CH_7_1.raw -> AudioChannel.CH_7_1
-                                else -> AudioChannel.CH_2_0
-                            },
-                        )
-
-                        /**
-                         * Match [org.jellyfin.sdk.model.api.MediaStream.displayTitle] for Dolby
-                         * Atmos
-                         */
-                        stream.displayTitle?.apply { isAtmosAudio.add(contains("ATMOS", true)) }
-
-                        /** Match audio codec from [org.jellyfin.sdk.model.api.MediaStream.codec] */
-                        audioCodecs.add(
-                            when (stream.codec.lowercase()) {
-                                AudioCodec.FLAC.toString() -> AudioCodec.FLAC
-                                AudioCodec.MP3.toString() -> AudioCodec.MP3
-                                AudioCodec.AAC.toString() -> AudioCodec.AAC
-                                AudioCodec.AC3.toString() -> AudioCodec.AC3
-                                AudioCodec.EAC3.toString() -> AudioCodec.EAC3
-                                AudioCodec.VORBIS.toString() -> AudioCodec.VORBIS
-                                AudioCodec.OPUS.toString() -> AudioCodec.OPUS
-                                AudioCodec.TRUEHD.toString() -> AudioCodec.TRUEHD
-                                AudioCodec.DTS.toString() -> AudioCodec.DTS
-                                else -> null
-                            },
-                        )
-                    }
-
-                    MediaStreamType.VIDEO -> {
-                        with(stream) {
-                            displayTitle?.let { videoTracks.add(it) }
-
-                            /**
-                             * Match dynamic range from
-                             * [org.jellyfin.sdk.model.api.MediaStream.videoRangeType]
-                             */
-                            when (videoRangeType) {
-                                VideoRangeType.SDR -> DisplayProfile.SDR
-                                VideoRangeType.HDR10 -> DisplayProfile.HDR10
-                                VideoRangeType.HDR10_PLUS -> DisplayProfile.HDR10_PLUS
-                                VideoRangeType.HLG -> DisplayProfile.HLG
-                                VideoRangeType.DOVI,
-                                VideoRangeType.DOVI_WITH_EL,
-                                VideoRangeType.DOVI_WITH_ELHDR10_PLUS,
-                                VideoRangeType.DOVI_WITH_HLG,
-                                VideoRangeType.DOVI_WITH_SDR,
-                                VideoRangeType.DOVI_WITH_HDR10,
-                                VideoRangeType.DOVI_WITH_HDR10_PLUS -> DisplayProfile.DOLBY_VISION
-                                else -> null
-                            }?.let { displayProfiles.add(it) }
-
-                            /**
-                             * Force stream [org.jellyfin.sdk.model.api.MediaStream.height] and
-                             * [org.jellyfin.sdk.model.api.MediaStream.width] as not null since we
-                             * are inside [MediaStreamType.VIDEO] block
-                             */
-                            resolution.add(
-                                when {
-                                    height!! <= 1080 && width!! <= 1920 -> {
-                                        Resolution.HD
-                                    }
-
-                                    height!! <= 2160 && width!! <= 3840 -> {
-                                        Resolution.UHD
-                                    }
-
-                                    else -> Resolution.SD
-                                },
-                            )
-
-                            videoCodecs.add(
-                                when (stream.codec.lowercase()) {
-                                    VideoCodec.H264.toString() -> VideoCodec.H264
-                                    VideoCodec.HEVC.toString() -> VideoCodec.HEVC
-                                    VideoCodec.VVC.toString() -> VideoCodec.VVC
-                                    VideoCodec.AV1.toString() -> VideoCodec.AV1
-                                    else -> null
-                                },
-                            )
+            val video = source.mediaStreams.filter { it.type == MediaStreamType.VIDEO }
+            val audio = source.mediaStreams.filter { it.type == MediaStreamType.AUDIO }
+            val subtitles = source.mediaStreams.filter { it.type == MediaStreamType.SUBTITLE }
+            VideoMetadata(
+                size = source.size,
+                videoTracks = video.mapNotNull { it.displayTitle },
+                audioTracks = audio.mapNotNull { it.displayTitle },
+                subtitleTracks = subtitles.mapNotNull { it.displayTitle },
+                resolution = video.map { it.resolution() },
+                videoCodecs =
+                    video
+                        .map { stream ->
+                            VideoCodec.entries.find {
+                                it.toString() == stream.codec.lowercase()
+                            }
                         }
-                    }
-
-                    MediaStreamType.SUBTITLE -> {
-                        stream.displayTitle?.let { subtitleTracks.add(it) }
-                    }
-
-                    else -> {}
-                }
-            }
+                        .distinct(),
+                displayProfiles = video.mapNotNull { it.displayProfile() }.distinct(),
+                audioChannels =
+                    audio
+                        .map { stream ->
+                            AudioChannel.entries.find { it.raw == stream.channelLayout }
+                                ?: AudioChannel.CH_2_0
+                        }
+                        .distinct(),
+                audioCodecs =
+                    audio
+                        .map { stream ->
+                            AudioCodec.entries.find {
+                                it.toString() == stream.codec.lowercase()
+                            }
+                        }
+                        .distinct(),
+                isAtmos = audio.mapNotNull { it.displayTitle?.contains("ATMOS", true) },
+            )
         }
 
-        return VideoMetadata(
-            size = source.size,
-            videoTracks = videoTracks,
-            audioTracks = audioTracks,
-            subtitleTracks = subtitleTracks,
-            resolution = resolution,
-            videoCodecs = videoCodecs.toSet().toList(),
-            displayProfiles = displayProfiles.toSet().toList(),
-            audioChannels = audioChannels.toSet().toList(),
-            audioCodecs = audioCodecs.toSet().toList(),
-            isAtmos = isAtmosAudio,
-        )
-    }
+    /** The height and the width of a [MediaStreamType.VIDEO] stream are not null. */
+    private fun KanapMediaStream.resolution(): Resolution =
+        when {
+            height!! <= 1080 && width!! <= 1920 -> Resolution.HD
+            height!! <= 2160 && width!! <= 3840 -> Resolution.UHD
+            else -> Resolution.SD
+        }
+
+    private fun KanapMediaStream.displayProfile(): DisplayProfile? =
+        when (videoRangeType) {
+            VideoRangeType.SDR -> DisplayProfile.SDR
+            VideoRangeType.HDR10 -> DisplayProfile.HDR10
+            VideoRangeType.HDR10_PLUS -> DisplayProfile.HDR10_PLUS
+            VideoRangeType.HLG -> DisplayProfile.HLG
+            VideoRangeType.DOVI,
+            VideoRangeType.DOVI_WITH_EL,
+            VideoRangeType.DOVI_WITH_ELHDR10_PLUS,
+            VideoRangeType.DOVI_WITH_HLG,
+            VideoRangeType.DOVI_WITH_SDR,
+            VideoRangeType.DOVI_WITH_HDR10,
+            VideoRangeType.DOVI_WITH_HDR10_PLUS -> DisplayProfile.DOLBY_VISION
+            else -> null
+        }
 }

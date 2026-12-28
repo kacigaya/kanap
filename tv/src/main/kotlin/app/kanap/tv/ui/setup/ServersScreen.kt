@@ -2,12 +2,8 @@ package app.kanap.tv.ui.setup
 
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -20,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
@@ -55,19 +50,13 @@ fun ServersScreen(
     LaunchedEffect(true) { viewModel.loadServers() }
 
     ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            is ServersEvent.ServerChanged -> navigateToUsers()
-            else -> Unit
-        }
+        if (event is ServersEvent.ServerChanged) navigateToUsers()
     }
 
     ServersScreenLayout(
         state = state,
         onAction = { action ->
-            when (action) {
-                is ServersAction.OnAddClick -> onAddClick()
-                else -> Unit
-            }
+            if (action is ServersAction.OnAddClick) onAddClick()
             viewModel.onAction(action)
         },
     )
@@ -75,68 +64,49 @@ fun ServersScreen(
 
 @Composable
 private fun ServersScreenLayout(state: ServersState, onAction: (ServersAction) -> Unit) {
-    var openDeleteDialog by remember { mutableStateOf(false) }
-    var selectedServer by remember { mutableStateOf<Server?>(null) }
+    var serverToDelete by remember { mutableStateOf<Server?>(null) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().align(Alignment.Center),
-        ) {
+    SetupScreen(title = CoreR.string.servers) {
+        Spacer(modifier = Modifier.height(Space.S32))
+        if (state.servers.isEmpty()) {
             Text(
-                text = stringResource(id = CoreR.string.servers),
-                style = MaterialTheme.typography.displayMedium,
+                text = stringResource(id = CoreR.string.servers_no_servers),
+                style = MaterialTheme.typography.bodyMedium,
             )
-            Spacer(modifier = Modifier.height(Space.S32))
-            if (state.servers.isEmpty()) {
-                Text(
-                    text = stringResource(id = CoreR.string.servers_no_servers),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            } else {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(Space.S32),
-                    contentPadding = PaddingValues(horizontal = Space.S24),
-                ) {
-                    items(state.servers) { server ->
-                        ServerItem(
-                            name = server.server.name,
-                            address = server.addresses.first().address,
-                            onClick = { onAction(ServersAction.OnServerClick(server.server.id)) },
-                            onLongClick = {
-                                selectedServer = server.server
-                                openDeleteDialog = true
-                            },
-                        )
-                    }
+        } else {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.S32),
+                contentPadding = PaddingValues(horizontal = Space.S24),
+            ) {
+                items(state.servers) { server ->
+                    ServerItem(
+                        name = server.server.name,
+                        address = server.addresses.first().address,
+                        onClick = { onAction(ServersAction.OnServerClick(server.server.id)) },
+                        onLongClick = { serverToDelete = server.server },
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(Space.S32))
-            OutlinedButton(onClick = { onAction(ServersAction.OnAddClick) }) {
-                Text(text = stringResource(id = CoreR.string.add_server))
-            }
+        }
+        Spacer(modifier = Modifier.height(Space.S32))
+        OutlinedButton(onClick = { onAction(ServersAction.OnAddClick) }) {
+            Text(text = stringResource(id = CoreR.string.add_server))
         }
     }
 
-    if (openDeleteDialog && selectedServer != null) {
+    serverToDelete?.let { server ->
         var firstInteraction by remember { mutableStateOf(true) }
         AlertDialog(
             title = { Text(text = stringResource(CoreR.string.remove_server_dialog)) },
             text = {
-                Text(
-                    text =
-                        stringResource(
-                            CoreR.string.remove_server_dialog_text,
-                            selectedServer!!.name,
-                        ),
-                )
+                Text(text = stringResource(CoreR.string.remove_server_dialog_text, server.name))
             },
-            onDismissRequest = { openDeleteDialog = false },
+            onDismissRequest = { serverToDelete = null },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        openDeleteDialog = false
-                        onAction(ServersAction.DeleteServer(selectedServer!!.id))
+                        serverToDelete = null
+                        onAction(ServersAction.DeleteServer(server.id))
                     },
                 ) {
                     Text(text = stringResource(CoreR.string.confirm))
@@ -144,7 +114,7 @@ private fun ServersScreenLayout(state: ServersState, onAction: (ServersAction) -
             },
             dismissButton = {
                 TextButton(
-                    onClick = { openDeleteDialog = false },
+                    onClick = { serverToDelete = null },
                     modifier =
                         Modifier.onPreviewKeyEvent { event ->
                             // Long press on server would trigger the cancel button. This fixes that

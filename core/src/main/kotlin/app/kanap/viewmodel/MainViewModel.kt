@@ -35,12 +35,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadServerAndUser() {
         viewModelScope.launch {
-            val serverId = appPreferences.getValue(appPreferences.currentServer)
-            serverId?.let { id ->
-                database.getServerWithAddressAndUser(id)?.let { data ->
-                    _uiState.emit(UiState.Normal(data.server, data.user))
-                }
-            }
+            val serverId = appPreferences.getValue(appPreferences.currentServer) ?: return@launch
+            val data = database.getServerWithAddressAndUser(serverId) ?: return@launch
+            _uiState.emit(UiState.Normal(data.server, data.user))
         }
     }
 
@@ -51,25 +48,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun check() {
         viewModelScope.launch {
-            _state.emit(MainState(isLoading = true))
-
-            val setupFlags =
+            val setupState =
                 appPreferences.observe(appPreferences.currentServer).flatMapLatest { serverId ->
                     if (serverId == null) {
-                        database.observeServersCount().map { serverCount ->
-                            SetupFlags(
-                                hasServers = serverCount > 0,
-                                hasCurrentServer = false,
-                                hasCurrentUser = false,
-                            )
-                        }
+                        database.observeServersCount().map { MainState(hasServers = it > 0) }
                     } else {
                         combine(
                             database.observeServersCount(),
                             database.observeServer(serverId),
                             database.observeServerCurrentUserId(serverId),
                         ) { serverCount, server, currentUserId ->
-                            SetupFlags(
+                            MainState(
                                 hasServers = serverCount > 0,
                                 hasCurrentServer = server != null,
                                 hasCurrentUser = currentUserId != null,
@@ -79,30 +68,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
             combine(
-                    setupFlags,
+                    setupState,
                     appPreferences.observe(appPreferences.theme),
                     appPreferences.observe(appPreferences.dynamicColors),
                     appPreferences.observe(appPreferences.offlineMode),
-                ) { flags, theme, dynamicColors, offlineMode ->
-                    MainState(
+                ) { setup, theme, dynamicColors, offlineMode ->
+                    setup.copy(
                         isLoading = false,
                         themeMode = themeMode(theme),
                         isDynamicColors = dynamicColors,
-                        hasServers = flags.hasServers,
-                        hasCurrentServer = flags.hasCurrentServer,
-                        hasCurrentUser = flags.hasCurrentUser,
                         isOfflineMode = offlineMode,
                     )
                 }
                 .collect { mainState -> _state.emit(mainState) }
         }
     }
-
-    private data class SetupFlags(
-        val hasServers: Boolean,
-        val hasCurrentServer: Boolean,
-        val hasCurrentUser: Boolean,
-    )
 }
 
 data class MainState(

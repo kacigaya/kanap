@@ -21,11 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import app.kanap.data.model.KanapEpisode
 import app.kanap.preview.dummyEpisodes
 import app.kanap.preview.dummySeason
 import app.kanap.tv.ui.components.EpisodeCard
 import app.kanap.tv.ui.components.KanapTheme
-import app.kanap.viewmodel.detail.SeasonAction
 import app.kanap.viewmodel.detail.SeasonState
 import app.kanap.viewmodel.detail.SeasonViewModel
 import app.kit.theme.Space
@@ -43,46 +43,30 @@ fun SeasonScreen(
 
     SeasonScreenLayout(
         state = state,
-        onAction = { action ->
-            when (action) {
-                is SeasonAction.NavigateToItem -> navigateToPlayer(action.item.id)
-                else -> Unit
-            }
-        },
+        onEpisodeClick = { navigateToPlayer(it.id) },
     )
 }
 
 @Composable
-private fun SeasonScreenLayout(state: SeasonState, onAction: (SeasonAction) -> Unit) {
+private fun SeasonScreenLayout(state: SeasonState, onEpisodeClick: (KanapEpisode) -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         state.season?.let { season ->
             Row(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier =
                         Modifier.weight(1f)
-                            .padding(
-                                start = 64.dp,
-                                top = Space.S32,
-                                end = Space.S32,
-                            ),
+                            .padding(start = 64.dp, top = Space.S32, end = Space.S32),
                 ) {
                     Text(text = season.name, style = MaterialTheme.typography.displayMedium)
                     Text(text = season.seriesName, style = MaterialTheme.typography.headlineMedium)
                 }
                 LazyColumn(
-                    contentPadding =
-                        PaddingValues(
-                            top = Space.S32,
-                            bottom = Space.S32,
-                        ),
+                    contentPadding = PaddingValues(vertical = Space.S32),
                     verticalArrangement = Arrangement.spacedBy(Space.S16),
                     modifier = Modifier.weight(2f).padding(end = 64.dp),
                 ) {
                     items(state.episodes) { episode ->
-                        EpisodeCard(
-                            episode = episode,
-                            onClick = { onAction(SeasonAction.NavigateToItem(episode)) },
-                        )
+                        EpisodeCard(episode = episode, onClick = onEpisodeClick)
                     }
                 }
             }
@@ -96,7 +80,7 @@ private fun SeasonScreenLayoutPreview() {
     KanapTheme {
         SeasonScreenLayout(
             state = SeasonState(season = dummySeason, episodes = dummyEpisodes),
-            onAction = {},
+            onEpisodeClick = {},
         )
     }
 }

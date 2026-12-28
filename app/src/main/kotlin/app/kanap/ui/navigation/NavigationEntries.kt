@@ -1,7 +1,7 @@
 package app.kanap.ui.navigation
 
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.kanap.core.R as CoreR
@@ -86,13 +86,13 @@ internal fun EntryProviderScope<NavKey>.setupEntries(
     showBack: Boolean,
     onSetupComplete: () -> Unit,
     permissionViewModel: PermissionViewModel,
-    permissionApplicable: Boolean,
 ) {
     entry<WelcomeRoute> {
         WelcomeScreen(
             onContinueClick =
                 dropUnlessResumed {
-                    navigate(if (permissionApplicable) PermissionRoute else ServersRoute)
+                    val request = permissionViewModel.state.value.currentRequest
+                    navigate(if (request != null) PermissionRoute else ServersRoute)
                 },
         )
     }
@@ -153,7 +153,6 @@ internal fun EntryProviderScope<NavKey>.setupEntries(
 internal fun EntryProviderScope<NavKey>.mainEntries(
     navigator: Navigator,
     permissionViewModel: PermissionViewModel,
-    permissionApplicable: Boolean,
     onDownloadsSelectingChange: (Boolean) -> Unit,
     onContentChange: () -> Unit,
 ) {
@@ -164,41 +163,30 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
         showBack = true,
         onSetupComplete = { navigator.navigateHome() },
         permissionViewModel = permissionViewModel,
-        permissionApplicable = permissionApplicable,
     )
     entry<HomeRoute> {
         HomeScreen(
-            onLibraryClick =
-                resumedAction { library ->
-                    navigator.navigate(
-                        LibraryRoute(
-                            libraryId = library.id.toString(),
-                            libraryName = library.name,
-                            libraryType = library.type,
-                        ),
-                    )
-                },
+            onLibraryClick = navigator.openItem(),
             onSettingsClick =
                 dropUnlessResumed {
                     navigator.navigate(SettingsRoute(indexes = listOf(CoreR.string.title_settings)))
                 },
             onManageServers = dropUnlessResumed { navigator.navigate(ServersRoute) },
-            onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
+            onItemClick = navigator.openItem(),
         )
     }
     entry<MediaRoute> {
         MediaScreen(
-            onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
+            onItemClick = navigator.openItem(),
             onFavoritesClick = dropUnlessResumed { navigator.navigate(FavoritesRoute) },
-            navigateToList = resumedAction { list -> navigator.navigate(ExploreListRoute(list)) },
-            navigateToConnect =
-                resumedAction { address -> navigator.navigate(SeerrConnectRoute(address)) },
+            navigateToList = navigator.open { ExploreListRoute(it) },
+            navigateToConnect = navigator.open { SeerrConnectRoute(it) },
             onContentChange = onContentChange,
         )
     }
     entry<SearchRoute> {
         SearchScreen(
-            onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
+            onItemClick = navigator.openItem(),
             navigateBack = dropUnlessResumed { navigator.goBack() },
         )
     }
@@ -216,13 +204,7 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
     }
     entry<DownloadsRoute> {
         DownloadsScreen(
-            onItemClick =
-                resumedAction { item ->
-                    navigateToItem(
-                        navigator,
-                        item,
-                    )
-                },
+            onItemClick = navigator.openItem(),
             onSelectingChange = onDownloadsSelectingChange,
             onContentChange = onContentChange,
         )
@@ -232,7 +214,7 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
             libraryId = UUID.fromString(key.libraryId),
             libraryName = key.libraryName,
             libraryType = key.libraryType,
-            onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
+            onItemClick = navigator.openItem(),
             navigateBack = dropUnlessResumed { navigator.goBack() },
         )
     }
@@ -240,13 +222,13 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
         CollectionScreen(
             collectionId = UUID.fromString(key.collectionId),
             collectionName = key.collectionName,
-            onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
+            onItemClick = navigator.openItem(),
             navigateBack = dropUnlessResumed { navigator.goBack() },
         )
     }
     entry<FavoritesRoute> {
         FavoritesScreen(
-            onItemClick = resumedAction { item -> navigateToItem(navigator, item) },
+            onItemClick = navigator.openItem(),
             navigateBack = dropUnlessResumed { navigator.goBack() },
         )
     }
@@ -255,10 +237,7 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
             movieId = UUID.fromString(key.movieId),
             navigateBack = dropUnlessResumed { navigator.goBack() },
             navigateHome = dropUnlessResumed { navigator.navigateHome() },
-            navigateToPerson =
-                resumedAction { personId ->
-                    navigator.navigate(PersonRoute(personId = personId.toString()))
-                },
+            navigateToPerson = navigator.open { PersonRoute(personId = it.toString()) },
         )
     }
     entry<ShowRoute> { key ->
@@ -266,17 +245,8 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
             showId = UUID.fromString(key.showId),
             navigateBack = dropUnlessResumed { navigator.goBack() },
             navigateHome = dropUnlessResumed { navigator.navigateHome() },
-            navigateToItem =
-                resumedAction { item ->
-                    navigateToItem(
-                        navigator,
-                        item,
-                    )
-                },
-            navigateToPerson =
-                resumedAction { personId ->
-                    navigator.navigate(PersonRoute(personId = personId.toString()))
-                },
+            navigateToItem = navigator.openItem(),
+            navigateToPerson = navigator.open { PersonRoute(personId = it.toString()) },
         )
     }
     entry<SeasonRoute> { key ->
@@ -284,13 +254,7 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
             seasonId = UUID.fromString(key.seasonId),
             navigateBack = dropUnlessResumed { navigator.goBack() },
             navigateHome = dropUnlessResumed { navigator.navigateHome() },
-            navigateToItem =
-                resumedAction { item ->
-                    navigateToItem(
-                        navigator,
-                        item,
-                    )
-                },
+            navigateToItem = navigator.openItem(),
             navigateToSeries =
                 resumedAction { seriesId ->
                     navigator.navigateOrReuse(ShowRoute(showId = seriesId.toString()))
@@ -302,10 +266,7 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
             episodeId = UUID.fromString(key.episodeId),
             navigateBack = dropUnlessResumed { navigator.goBack() },
             navigateHome = dropUnlessResumed { navigator.navigateHome() },
-            navigateToPerson =
-                resumedAction { personId ->
-                    navigator.navigate(PersonRoute(personId = personId.toString()))
-                },
+            navigateToPerson = navigator.open { PersonRoute(personId = it.toString()) },
             navigateToSeason =
                 resumedAction { seasonId ->
                     navigator.navigateOrReuse(SeasonRoute(seasonId = seasonId.toString()))
@@ -317,24 +278,14 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
             personId = UUID.fromString(key.personId),
             navigateBack = dropUnlessResumed { navigator.goBack() },
             navigateHome = dropUnlessResumed { navigator.navigateHome() },
-            navigateToItem =
-                resumedAction { item ->
-                    navigateToItem(
-                        navigator,
-                        item,
-                    )
-                },
+            navigateToItem = navigator.openItem(),
         )
     }
     entry<SettingsRoute> { key ->
         SettingsScreen(
             indexes = key.indexes,
-            navigateToSettings =
-                resumedAction { indexes -> navigator.navigate(SettingsRoute(indexes = indexes)) },
-            navigateToSettingsFileEdit =
-                resumedAction { filePath ->
-                    navigator.navigate(SettingsFileEditRoute(filePath = filePath))
-                },
+            navigateToSettings = navigator.open { SettingsRoute(indexes = it) },
+            navigateToSettingsFileEdit = navigator.open { SettingsFileEditRoute(filePath = it) },
             navigateToServers = dropUnlessResumed { navigator.navigate(ServersRoute) },
             navigateToUsers = dropUnlessResumed { navigator.navigate(UsersRoute) },
             navigateToAbout = dropUnlessResumed { navigator.navigate(AboutRoute) },
@@ -356,7 +307,7 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
     entry<LicensesRoute> {
         LicensesPage(
             onBack = dropUnlessResumed { navigator.goBack() },
-            openLicense = resumedAction { route -> navigator.navigate(route) },
+            openLicense = navigator.open { it },
         )
     }
     entry<LicenseRoute> { key ->
@@ -364,32 +315,30 @@ internal fun EntryProviderScope<NavKey>.mainEntries(
     }
 }
 
-private fun navigateToItem(navigator: Navigator, item: KanapItem) {
-    when (item) {
-        is KanapBoxSet ->
-            navigator.navigate(
-                CollectionRoute(collectionId = item.id.toString(), collectionName = item.name),
-            )
-        is KanapMovie -> navigator.navigate(MovieRoute(movieId = item.id.toString()))
-        is KanapShow -> navigator.navigate(ShowRoute(showId = item.id.toString()))
-        is KanapSeason -> navigator.navigate(SeasonRoute(seasonId = item.id.toString()))
-        is KanapEpisode -> navigator.navigate(EpisodeRoute(episodeId = item.id.toString()))
-        is KanapCollection ->
-            navigator.navigate(
-                LibraryRoute(
-                    libraryId = item.id.toString(),
-                    libraryName = item.name,
-                    libraryType = item.type,
-                ),
-            )
-        is KanapFolder ->
-            navigator.navigate(
-                LibraryRoute(
-                    libraryId = item.id.toString(),
-                    libraryName = item.name,
-                    libraryType = CollectionType.Folders,
-                ),
-            )
-        else -> Unit
-    }
+@Composable
+private fun <T> Navigator.open(route: (T) -> NavKey): (T) -> Unit = resumedAction { argument ->
+    navigate(route(argument))
 }
+
+@Composable
+private fun Navigator.openItem(): (KanapItem) -> Unit = resumedAction { item ->
+    item.route()?.let { navigate(it) }
+}
+
+private fun KanapItem.route(): NavKey? =
+    when (this) {
+        is KanapBoxSet -> CollectionRoute(collectionId = id.toString(), collectionName = name)
+        is KanapMovie -> MovieRoute(movieId = id.toString())
+        is KanapShow -> ShowRoute(showId = id.toString())
+        is KanapSeason -> SeasonRoute(seasonId = id.toString())
+        is KanapEpisode -> EpisodeRoute(episodeId = id.toString())
+        is KanapCollection ->
+            LibraryRoute(libraryId = id.toString(), libraryName = name, libraryType = type)
+        is KanapFolder ->
+            LibraryRoute(
+                libraryId = id.toString(),
+                libraryName = name,
+                libraryType = CollectionType.Folders,
+            )
+        else -> null
+    }

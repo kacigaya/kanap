@@ -1,6 +1,5 @@
 package app.kanap.ui.detail
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -146,17 +145,15 @@ fun EpisodeCard(episode: KanapEpisode, onClick: () -> Unit, modifier: Modifier =
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            Canvas(
-                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(Space.S24),
-            ) {
-                drawRect(
-                    brush =
-                        Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, backgroundColor),
-                            startY = 0f,
+            Box(
+                modifier =
+                    Modifier.align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .height(Space.S24)
+                        .background(
+                            Brush.verticalGradient(listOf(Color.Transparent, backgroundColor)),
                         ),
-                )
-            }
+            )
         }
     }
 }

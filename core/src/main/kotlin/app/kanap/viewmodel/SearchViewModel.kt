@@ -2,18 +2,14 @@ package app.kanap.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import app.kanap.data.Preference
 import app.kanap.data.model.KanapItem
 import app.kanap.kanap
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import timber.log.Timber
 
 sealed interface SearchAction {
     data class Search(val query: String) : SearchAction
@@ -52,18 +48,12 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
             _state.update { SearchState(recent = it.recent) }
             return
         }
-        currentJob = viewModelScope.launch {
-            try {
+        currentJob =
+            launchCatching(onError = { _state.update { it.copy(loading = false) } }) {
                 _state.update { it.copy(loading = true) }
                 val items = repository.getSearchItems(query).bestMatchFirst(query)
                 _state.update { it.copy(items = items, loading = false, searched = true) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e)
-                _state.update { it.copy(loading = false) }
             }
-        }
     }
 
     private fun loadRecent(): List<String> =

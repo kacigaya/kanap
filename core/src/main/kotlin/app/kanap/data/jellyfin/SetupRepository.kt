@@ -14,7 +14,10 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import org.jellyfin.sdk.api.client.extensions.authenticationApi
+import org.jellyfin.sdk.api.client.extensions.brandingApi
 import org.jellyfin.sdk.api.client.extensions.imageApi
+import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.discovery.RecommendedServerInfo
 import org.jellyfin.sdk.discovery.RecommendedServerInfoScore
 import org.jellyfin.sdk.discovery.RecommendedServerIssue
@@ -25,66 +28,22 @@ import org.jellyfin.sdk.model.api.QuickConnectResult
 import org.jellyfin.sdk.model.api.ServerDiscoveryInfo
 import timber.log.Timber
 
-interface SetupRepository {
-    fun discoverServers(): Flow<ServerDiscoveryInfo>
-
-    suspend fun getServers(): List<ServerWithAddresses>
-
-    suspend fun getCurrentServer(): Server?
-
-    suspend fun deleteServer(serverId: String)
-
-    suspend fun getIsQuickConnectEnabled(): Boolean
-
-    suspend fun initiateQuickConnect(): QuickConnectResult
-
-    suspend fun getQuickConnectState(secret: String): QuickConnectResult
-
-    suspend fun setCurrentServer(serverId: String)
-
-    suspend fun addServer(address: String): Server
-
-    suspend fun loadDisclaimer(): String?
-
-    suspend fun login(username: String, password: String)
-
-    suspend fun loginWithSecret(secret: String)
-
-    suspend fun getUsers(serverId: String): List<User>
-
-    suspend fun getPublicUsers(serverId: String): List<User>
-
-    fun getUserImageUrl(userId: UUID): String
-
-    suspend fun getCurrentUser(): User?
-
-    suspend fun deleteUser(userId: UUID)
-
-    suspend fun setCurrentUser(userId: UUID)
-
-    suspend fun setCurrentAddress(addressId: UUID)
-}
-
-class SetupRepositoryImpl(
+class SetupRepository(
     private val jellyfinApi: JellyfinApi,
     private val database: ServerDatabaseDao,
     private val appPreferences: AppPreferences,
-) : SetupRepository {
-    override fun discoverServers(): Flow<ServerDiscoveryInfo> {
-        return jellyfinApi.jellyfin.discovery.discoverLocalServers()
-    }
+) {
+    private val api = jellyfinApi.api
 
-    override suspend fun getServers(): List<ServerWithAddresses> {
-        return database.getServersWithAddresses()
-    }
+    fun discoverServers(): Flow<ServerDiscoveryInfo> =
+        jellyfinApi.jellyfin.discovery.discoverLocalServers()
 
-    override suspend fun getCurrentServer(): Server? {
-        return appPreferences.getValue(appPreferences.currentServer)?.let { id ->
-            database.getServer(id)
-        }
-    }
+    suspend fun getServers(): List<ServerWithAddresses> = database.getServersWithAddresses()
 
-    override suspend fun deleteServer(serverId: String) {
+    suspend fun getCurrentServer(): Server? =
+        appPreferences.getValue(appPreferences.currentServer)?.let { database.getServer(it) }
+
+    suspend fun deleteServer(serverId: String) {
         database.getUsers(serverId).forEach { user ->
             appPreferences.setValue(appPreferences.seerrSession(user.id), null)
             appPreferences.setValue(appPreferences.recentSearches(user.id), null)
@@ -92,31 +51,25 @@ class SetupRepositoryImpl(
         database.deleteServer(serverId)
     }
 
-    override suspend fun getIsQuickConnectEnabled(): Boolean =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.authenticationApi.getQuickConnectEnabled().content
-        }
+    suspend fun getIsQuickConnectEnabled(): Boolean =
+        withContext(Dispatchers.IO) { api.authenticationApi.getQuickConnectEnabled().content }
 
-    override suspend fun initiateQuickConnect(): QuickConnectResult =
-        withContext(Dispatchers.IO) { jellyfinApi.authenticationApi.initiateQuickConnect().content }
+    suspend fun initiateQuickConnect(): QuickConnectResult =
+        withContext(Dispatchers.IO) { api.authenticationApi.initiateQuickConnect().content }
 
-    override suspend fun getQuickConnectState(secret: String): QuickConnectResult =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.authenticationApi.getQuickConnectState(secret).content
-        }
+    suspend fun getQuickConnectState(secret: String): QuickConnectResult =
+        withContext(Dispatchers.IO) { api.authenticationApi.getQuickConnectState(secret).content }
 
-    override suspend fun setCurrentServer(serverId: String) {
+    suspend fun setCurrentServer(serverId: String) {
         val serverWithAddressAndUser = database.getServerWithAddressAndUser(serverId) ?: return
         val serverAddress = serverWithAddressAndUser.address ?: return
         val user = serverWithAddressAndUser.user
 
-        jellyfinApi.apply {
-            api.update(baseUrl = serverAddress.address, accessToken = user?.accessToken)
-            userId = user?.id
-        }
+        api.update(baseUrl = serverAddress.address, accessToken = user?.accessToken)
+        jellyfinApi.userId = user?.id
     }
 
-    override suspend fun addServer(address: String): Server {
+    suspend fun addServer(address: String): Server {
         // Check if address is not blank
         if (address.isBlank()) {
             throw ExceptionUiText(
@@ -124,40 +77,19 @@ class SetupRepositoryImpl(
             )
         }
 
-        val candidates = jellyfinApi.jellyfin.discovery.getAddressCandidates(address)
-        val recommended =
-            jellyfinApi.jellyfin.discovery.getRecommendedServers(
-                candidates,
-                RecommendedServerInfoScore.OK,
-            )
-        val goodServers = mutableListOf<RecommendedServerInfo>()
-        val okServers = mutableListOf<RecommendedServerInfo>()
-
-        for (recommendedServerInfo in recommended) {
-            when (recommendedServerInfo.score) {
-                RecommendedServerInfoScore.GREAT -> {
-                    return saveServerInDatabase(recommendedServerInfo)
-                }
-                RecommendedServerInfoScore.GOOD -> goodServers.add(recommendedServerInfo)
-                RecommendedServerInfoScore.OK -> okServers.add(recommendedServerInfo)
-                RecommendedServerInfoScore.BAD -> Unit
-            }
-        }
-
-        when {
-            goodServers.isNotEmpty() -> {
-                return saveServerInDatabase(goodServers.first())
-            }
-            okServers.isNotEmpty() -> {
-                val okServer = okServers.first()
-                throw ExceptionUiTexts(createIssuesString(okServer))
-            }
-            else -> {
-                throw ExceptionUiText(
+        val servers =
+            jellyfinApi.jellyfin.discovery
+                .getRecommendedServers(address, RecommendedServerInfoScore.OK)
+                .groupBy { it.score }
+        val goodServers =
+            servers[RecommendedServerInfoScore.GREAT] ?: servers[RecommendedServerInfoScore.GOOD]
+        if (goodServers != null) return saveServerInDatabase(goodServers.first())
+        val okServers =
+            servers[RecommendedServerInfoScore.OK]
+                ?: throw ExceptionUiText(
                     UiText.StringResource(R.string.add_server_error_not_found),
                 )
-            }
-        }
+        throw ExceptionUiTexts(okServers.first().issues.map { it.toUiText() })
     }
 
     private suspend fun saveServerInDatabase(recommendedServerInfo: RecommendedServerInfo): Server {
@@ -169,7 +101,13 @@ class SetupRepositoryImpl(
 
         Timber.d("Connecting to server: ${serverInfo.serverName}")
 
-        val serverInDatabase = database.getServer(serverInfo.id!!)
+        val serverAddress =
+            ServerAddress(
+                id = UUID.randomUUID(),
+                serverId = serverInfo.id!!,
+                address = recommendedServerInfo.address,
+            )
+        val serverInDatabase = database.getServer(serverAddress.serverId)
 
         // Check if server is already in the database
         // If so only add a new address to that server if it's different
@@ -177,28 +115,14 @@ class SetupRepositoryImpl(
             if (serverInDatabase != null) {
                 val addresses = database.getServerWithAddresses(serverInDatabase.id).addresses
                 // If address is not in database, add it
-                if (addresses.none { it.address == recommendedServerInfo.address }) {
-                    val serverAddress =
-                        ServerAddress(
-                            id = UUID.randomUUID(),
-                            serverId = serverInDatabase.id,
-                            address = recommendedServerInfo.address,
-                        )
-
+                if (addresses.none { it.address == serverAddress.address }) {
                     database.insertServerAddress(serverAddress)
                 }
                 serverInDatabase
             } else {
-                val serverAddress =
-                    ServerAddress(
-                        id = UUID.randomUUID(),
-                        serverId = serverInfo.id!!,
-                        address = recommendedServerInfo.address,
-                    )
-
                 val server =
                     Server(
-                        id = serverInfo.id!!,
+                        id = serverAddress.serverId,
                         name = serverInfo.serverName!!,
                         currentServerAddressId = serverAddress.id,
                         currentUserId = null,
@@ -209,53 +133,31 @@ class SetupRepositoryImpl(
                 server
             }
 
-        jellyfinApi.apply {
-            api.update(baseUrl = recommendedServerInfo.address, accessToken = null)
-        }
+        api.update(baseUrl = serverAddress.address, accessToken = null)
 
         return server
     }
 
-    /**
-     * Create a presentable string of issues with a server
-     *
-     * @param server The server with issues
-     * @return A presentable string of issues separated with \n
-     */
-    private fun createIssuesString(server: RecommendedServerInfo): Collection<UiText> {
-        return server.issues.map {
-            when (it) {
-                is RecommendedServerIssue.OutdatedServerVersion -> {
-                    UiText.StringResource(R.string.add_server_error_outdated, it.version)
-                }
-                is RecommendedServerIssue.InvalidProductName -> {
-                    UiText.StringResource(
-                        R.string.add_server_error_not_jellyfin,
-                        it.productName ?: "",
-                    )
-                }
-                is RecommendedServerIssue.UnsupportedServerVersion -> {
-                    UiText.StringResource(R.string.add_server_error_version, it.version)
-                }
-                is RecommendedServerIssue.SlowResponse -> {
-                    UiText.StringResource(R.string.add_server_error_slow, it.responseTime)
-                }
-                else -> {
-                    UiText.StringResource(R.string.unknown_error)
-                }
-            }
-        }
-    }
-
-    override suspend fun loadDisclaimer(): String? =
-        withContext(Dispatchers.IO) {
-            jellyfinApi.brandingApi.getBrandingOptions().content.loginDisclaimer
+    private fun RecommendedServerIssue.toUiText(): UiText =
+        when (this) {
+            is RecommendedServerIssue.OutdatedServerVersion ->
+                UiText.StringResource(R.string.add_server_error_outdated, version)
+            is RecommendedServerIssue.InvalidProductName ->
+                UiText.StringResource(R.string.add_server_error_not_jellyfin, productName ?: "")
+            is RecommendedServerIssue.UnsupportedServerVersion ->
+                UiText.StringResource(R.string.add_server_error_version, version)
+            is RecommendedServerIssue.SlowResponse ->
+                UiText.StringResource(R.string.add_server_error_slow, responseTime)
+            else -> UiText.StringResource(R.string.unknown_error)
         }
 
-    override suspend fun login(username: String, password: String) {
+    suspend fun loadDisclaimer(): String? =
+        withContext(Dispatchers.IO) { api.brandingApi.getBrandingOptions().content.loginDisclaimer }
+
+    suspend fun login(username: String, password: String) {
         withContext(Dispatchers.IO) {
             val authenticationResult by
-                jellyfinApi.authenticationApi.authenticateUserByName(
+                api.authenticationApi.authenticateUserByName(
                     data = AuthenticateUserByName(username = username, pw = password),
                 )
 
@@ -263,10 +165,10 @@ class SetupRepositoryImpl(
         }
     }
 
-    override suspend fun loginWithSecret(secret: String) {
+    suspend fun loginWithSecret(secret: String) {
         withContext(Dispatchers.IO) {
             val authenticationResult by
-                jellyfinApi.authenticationApi.authenticateWithQuickConnect(
+                api.authenticationApi.authenticateWithQuickConnect(
                     data = QuickConnectDto(secret = secret),
                 )
 
@@ -284,58 +186,41 @@ class SetupRepositoryImpl(
             )
 
         database.insertUser(user)
-        database.updateServerCurrentUser(authenticationResult.serverId!!, user.id)
+        database.updateServerCurrentUser(user.serverId, user.id)
 
-        jellyfinApi.apply {
-            api.update(accessToken = authenticationResult.accessToken)
-            userId = authenticationResult.user?.id
-        }
+        api.update(accessToken = user.accessToken)
+        jellyfinApi.userId = user.id
     }
 
-    override suspend fun getUsers(serverId: String): List<User> {
-        return database.getUsers(serverId)
-    }
+    suspend fun getUsers(serverId: String): List<User> = database.getUsers(serverId)
 
-    override suspend fun getPublicUsers(serverId: String): List<User> =
+    suspend fun getPublicUsers(serverId: String): List<User> =
         withContext(Dispatchers.IO) {
-            jellyfinApi.userApi.getPublicUsers().content.mapNotNull {
+            api.userApi.getPublicUsers().content.mapNotNull {
                 User(id = it.id, name = it.name ?: return@mapNotNull null, serverId = serverId)
             }
         }
 
-    override fun getUserImageUrl(userId: UUID): String =
-        jellyfinApi.api.imageApi.getUserImageUrl(userId)
+    fun getUserImageUrl(userId: UUID): String = api.imageApi.getUserImageUrl(userId)
 
-    override suspend fun getCurrentUser(): User? {
-        val currentServer = getCurrentServer() ?: return null
-        return database.getServerCurrentUser(currentServer.id)
-    }
-
-    override suspend fun deleteUser(userId: UUID) {
+    suspend fun deleteUser(userId: UUID) {
         // Let the user delete the current active user for now
-        /*val currentUser = getCurrentUser() ?: return
-        if (userId == currentUser.id) {
-            Timber.e("You cannot delete the current user")
-            return
-        }*/
         appPreferences.setValue(appPreferences.seerrSession(userId), null)
         appPreferences.setValue(appPreferences.recentSearches(userId), null)
         database.deleteUser(userId)
     }
 
-    override suspend fun setCurrentUser(userId: UUID) {
+    suspend fun setCurrentUser(userId: UUID) {
         val server = getCurrentServer() ?: return
         val user = database.getUser(userId) ?: return
         server.currentUserId = user.id
         database.updateServer(server)
 
-        jellyfinApi.apply {
-            api.update(accessToken = user.accessToken)
-            this.userId = user.id
-        }
+        api.update(accessToken = user.accessToken)
+        jellyfinApi.userId = user.id
     }
 
-    override suspend fun setCurrentAddress(addressId: UUID) {
+    suspend fun setCurrentAddress(addressId: UUID) {
         val server = getCurrentServer() ?: return
         val address = database.getAddress(id = addressId)
         if (address.serverId != server.id) {
@@ -343,6 +228,6 @@ class SetupRepositoryImpl(
         }
         server.currentServerAddressId = address.id
         database.updateServer(server)
-        jellyfinApi.apply { api.update(baseUrl = address.address) }
+        api.update(baseUrl = address.address)
     }
 }

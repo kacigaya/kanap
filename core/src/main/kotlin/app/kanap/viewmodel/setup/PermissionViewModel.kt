@@ -75,7 +75,7 @@ class PermissionViewModel(private val application: Application) : AndroidViewMod
         when (action) {
             is PermissionAction.Check -> selectCurrentRequest()
             is PermissionAction.OnSkipClick -> decideCurrent()
-            is PermissionAction.OnPermissionResult -> onPermissionResult(action.granted)
+            is PermissionAction.OnPermissionResult -> if (action.granted) decideCurrent()
             is PermissionAction.OnPermanentlyDenied ->
                 _state.update { it.copy(permanentlyDenied = true) }
             is PermissionAction.OnDismiss -> _state.update { it.copy(dismissedThisSession = true) }
@@ -101,12 +101,6 @@ class PermissionViewModel(private val application: Application) : AndroidViewMod
                 // Reset the denial state for the next request.
                 state.copy(currentRequest = current, permanentlyDenied = false)
             }
-        }
-    }
-
-    private fun onPermissionResult(granted: Boolean) {
-        if (granted) {
-            decideCurrent()
         }
     }
 

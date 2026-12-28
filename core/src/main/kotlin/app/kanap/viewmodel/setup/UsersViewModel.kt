@@ -96,12 +96,8 @@ class UsersViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAction(action: UsersAction) {
         when (action) {
-            is UsersAction.OnUserClick -> {
-                loginAsUser(action.userId)
-            }
-            is UsersAction.OnDeleteUser -> {
-                deleteUser(action.userId)
-            }
+            is UsersAction.OnUserClick -> loginAsUser(action.userId)
+            is UsersAction.OnDeleteUser -> deleteUser(action.userId)
             else -> Unit
         }
     }

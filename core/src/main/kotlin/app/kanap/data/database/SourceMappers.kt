@@ -9,8 +9,8 @@ import org.jellyfin.sdk.model.api.VideoRangeType
 
 suspend fun KanapSourceDto.toKanapSource(
     serverDatabaseDao: ServerDatabaseDao,
-): KanapSource {
-    return KanapSource(
+): KanapSource =
+    KanapSource(
         id = id,
         name = name,
         type = type,
@@ -20,10 +20,9 @@ suspend fun KanapSourceDto.toKanapSource(
             serverDatabaseDao.getMediaStreamsBySourceId(id).map { it.toKanapMediaStream() },
         downloadId = downloadId,
     )
-}
 
-fun KanapMediaStreamDto.toKanapMediaStream(): KanapMediaStream {
-    return KanapMediaStream(
+fun KanapMediaStreamDto.toKanapMediaStream(): KanapMediaStream =
+    KanapMediaStream(
         title = title,
         displayTitle = displayTitle,
         language = language,
@@ -37,14 +36,12 @@ fun KanapMediaStreamDto.toKanapMediaStream(): KanapMediaStream {
         width = width,
         videoDoViTitle = videoDoViTitle,
     )
-}
 
-fun KanapSegmentDto.toKanapSegment(): KanapSegment {
-    return KanapSegment(type = type, startTicks = startTicks, endTicks = endTicks)
-}
+fun KanapSegmentDto.toKanapSegment(): KanapSegment =
+    KanapSegment(type = type, startTicks = startTicks, endTicks = endTicks)
 
-fun KanapTrickplayInfoDto.toKanapTrickplayInfo(): KanapTrickplayInfo {
-    return KanapTrickplayInfo(
+fun KanapTrickplayInfoDto.toKanapTrickplayInfo(): KanapTrickplayInfo =
+    KanapTrickplayInfo(
         width = width,
         height = height,
         tileWidth = tileWidth,
@@ -53,4 +50,3 @@ fun KanapTrickplayInfoDto.toKanapTrickplayInfo(): KanapTrickplayInfo {
         interval = interval,
         bandwidth = bandwidth,
     )
-}

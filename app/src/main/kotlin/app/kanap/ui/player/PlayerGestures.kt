@@ -1,6 +1,7 @@
 package app.kanap.ui.player
 
 import android.content.res.Resources
+import android.graphics.Insets
 import android.media.AudioManager
 import android.os.Build
 import android.os.SystemClock
@@ -8,6 +9,7 @@ import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
+import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF
@@ -27,6 +29,21 @@ import timber.log.Timber
 
 private const val JUMP_WINDOW = 900L
 private const val MESSAGE_TIME = 1_200L
+private const val LEVEL_TIME = 1_000L
+private const val HOLD_SPEED = 2f
+
+internal fun Window.setBrightness(level: Float) {
+    attributes = attributes.apply { screenBrightness = level }
+}
+
+internal fun Window.restoreBrightness(appPreferences: AppPreferences) {
+    if (
+        appPreferences.getValue(appPreferences.playerGesturesVB) &&
+            appPreferences.getValue(appPreferences.playerGesturesBrightnessRemember)
+    ) {
+        setBrightness(appPreferences.getValue(appPreferences.playerBrightness))
+    }
+}
 
 class PlayerGestureHelper(
     private val appPreferences: AppPreferences,
@@ -48,7 +65,6 @@ class PlayerGestureHelper(
      */
     private var swipeGestureValueTrackerVolume = -1f
     private var swipeGestureValueTrackerBrightness = -1f
-    private var swipeGestureValueTrackerProgress = -1L
 
     private var swipeGestureVolumeOpen = false
     private var swipeGestureBrightnessOpen = false
@@ -56,7 +72,6 @@ class PlayerGestureHelper(
 
     private var lastScaleEvent: Long = 0
 
-    private var playbackSpeedIncrease: Float = 2f
     private var lastPlaybackSpeed: Float = 0f
 
     private val screenWidth = Resources.getSystem().displayMetrics.widthPixels
@@ -116,7 +131,18 @@ class PlayerGestureHelper(
 
     private fun jump(event: MotionEvent): Boolean {
         val isForward = tappedSide(event) ?: return false
-        if (isForward) fastForward() else rewind()
+        val player = playerView.player ?: return true
+        val milliseconds =
+            appPreferences.getValue(
+                if (isForward) appPreferences.playerSeekForwardInc
+                else appPreferences.playerSeekBackInc,
+            )
+        val offset = if (isForward) milliseconds else -milliseconds
+        player.seekTo((player.currentPosition + offset).coerceAtLeast(0))
+        val previous = overlay.jump?.takeIf { it.isForward == isForward }?.seconds ?: 0
+        overlay.jump = PlayerJump(isForward, previous + (milliseconds / 1000).toInt())
+        lastJump = SystemClock.uptimeMillis()
+        runLater(hideJumpAction, JUMP_WINDOW)
         return true
     }
 
@@ -133,19 +159,15 @@ class PlayerGestureHelper(
         playerView.player?.let {
             if (it.isPlaying) {
                 lastPlaybackSpeed = it.playbackParameters.speed
-                it.setPlaybackSpeed(playbackSpeedIncrease)
+                it.setPlaybackSpeed(HOLD_SPEED)
                 playerView.removeCallbacks(hideMessageAction)
                 overlay.message =
-                    PlayerMessage(speedText(playbackSpeedIncrease), CoreR.drawable.ic_speed_forward)
+                    PlayerMessage(speedText(HOLD_SPEED), CoreR.drawable.ic_speed_forward)
             }
         }
     }
 
     private fun handleChapterSkip(e: MotionEvent) {
-        if (isControlsLocked) {
-            return
-        }
-
         when (tappedSide(e)) {
             false -> activity.viewModel.seekToPreviousChapter()?.let(::displayChapter)
             true ->
@@ -171,25 +193,12 @@ class PlayerGestureHelper(
 
     fun showMessage(message: PlayerMessage) {
         overlay.message = message
-        playerView.removeCallbacks(hideMessageAction)
-        playerView.postDelayed(hideMessageAction, MESSAGE_TIME)
+        runLater(hideMessageAction, MESSAGE_TIME)
     }
 
-    private fun fastForward() =
-        jumpBy(appPreferences.getValue(appPreferences.playerSeekForwardInc), isForward = true)
-
-    private fun rewind() =
-        jumpBy(appPreferences.getValue(appPreferences.playerSeekBackInc), isForward = false)
-
-    private fun jumpBy(milliseconds: Long, isForward: Boolean) {
-        val player = playerView.player ?: return
-        val offset = if (isForward) milliseconds else -milliseconds
-        player.seekTo((player.currentPosition + offset).coerceAtLeast(0))
-        val previous = overlay.jump?.takeIf { it.isForward == isForward }?.seconds ?: 0
-        overlay.jump = PlayerJump(isForward, previous + (milliseconds / 1000).toInt())
-        lastJump = SystemClock.uptimeMillis()
-        playerView.removeCallbacks(hideJumpAction)
-        playerView.postDelayed(hideJumpAction, JUMP_WINDOW)
+    private fun runLater(action: Runnable, delay: Long) {
+        playerView.removeCallbacks(action)
+        playerView.postDelayed(action, delay)
     }
 
     private fun togglePlayback() {
@@ -204,122 +213,113 @@ class PlayerGestureHelper(
         showMessage(PlayerMessage(activity.getString(label), icon))
     }
 
+    private fun scrollGestureDetector(
+        handleScroll:
+            (
+                firstEvent: MotionEvent,
+                currentEvent: MotionEvent,
+                distanceX: Float,
+                distanceY: Float,
+            ) -> Boolean,
+    ) =
+        GestureDetector(
+            playerView.context,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onScroll(
+                    firstEvent: MotionEvent?,
+                    currentEvent: MotionEvent,
+                    distanceX: Float,
+                    distanceY: Float,
+                ): Boolean {
+                    if (firstEvent == null) return false
+                    // Excludes area where app gestures conflicting with system gestures
+                    if (inExclusionArea(firstEvent)) return false
+                    // Disables scroll gestures if view is locked
+                    if (isControlsLocked) return false
+                    return handleScroll(firstEvent, currentEvent, distanceX, distanceY)
+                }
+            },
+        )
+
     private val seekGestureDetector =
-        GestureDetector(
-            playerView.context,
-            object : GestureDetector.SimpleOnGestureListener() {
-                override fun onScroll(
-                    firstEvent: MotionEvent?,
-                    currentEvent: MotionEvent,
-                    distanceX: Float,
-                    distanceY: Float,
-                ): Boolean {
-                    if (firstEvent == null) return false
-                    // Excludes area where app gestures conflicting with system gestures
-                    if (inExclusionArea(firstEvent)) return false
-                    // Disables seek gestures if view is locked
-                    if (isControlsLocked) return false
+        scrollGestureDetector { firstEvent, currentEvent, distanceX, distanceY ->
+            // Check whether swipe was oriented vertically
+            if (abs(distanceY / distanceX) < 2) {
+                return@scrollGestureDetector if (
+                    (abs(currentEvent.x - firstEvent.x) > 50 || swipeGestureProgressOpen) &&
+                        !swipeGestureBrightnessOpen &&
+                        !swipeGestureVolumeOpen &&
+                        (SystemClock.elapsedRealtime() - lastScaleEvent) > 200
+                ) {
+                    val currentPos = playerView.player?.currentPosition ?: 0
+                    val vidDuration = (playerView.player?.duration ?: 0).coerceAtLeast(0)
 
-                    // Check whether swipe was oriented vertically
-                    if (abs(distanceY / distanceX) < 2) {
-                        return if (
-                            (abs(currentEvent.x - firstEvent.x) > 50 || swipeGestureProgressOpen) &&
-                                !swipeGestureBrightnessOpen &&
-                                !swipeGestureVolumeOpen &&
-                                (SystemClock.elapsedRealtime() - lastScaleEvent) > 200
-                        ) {
-                            val currentPos = playerView.player?.currentPosition ?: 0
-                            val vidDuration = (playerView.player?.duration ?: 0).coerceAtLeast(0)
+                    val difference = ((currentEvent.x - firstEvent.x) * 90).toLong()
+                    val newPos = (currentPos + difference).coerceIn(0, vidDuration)
 
-                            val difference = ((currentEvent.x - firstEvent.x) * 90).toLong()
-                            val newPos = (currentPos + difference).coerceIn(0, vidDuration)
-
-                            swipeGestureValueTrackerProgress = newPos
-                            if (overlay.scrubPosition == null) {
-                                wereControlsVisible = overlay.controlsVisible
-                                activity.keepControls(true)
-                            }
-                            overlay.scrubPosition = newPos
-
-                            swipeGestureProgressOpen = true
-                            true
-                        } else {
-                            false
-                        }
+                    if (overlay.scrubPosition == null) {
+                        wereControlsVisible = overlay.controlsVisible
+                        activity.keepControls(true)
                     }
-                    return true
+                    overlay.scrubPosition = newPos
+
+                    swipeGestureProgressOpen = true
+                    true
+                } else {
+                    false
                 }
-            },
-        )
+            }
+            true
+        }
 
-    private val vbGestureDetector =
-        GestureDetector(
-            playerView.context,
-            object : GestureDetector.SimpleOnGestureListener() {
-                override fun onScroll(
-                    firstEvent: MotionEvent?,
-                    currentEvent: MotionEvent,
-                    distanceX: Float,
-                    distanceY: Float,
-                ): Boolean {
-                    if (firstEvent == null) return false
-                    // Excludes area where app gestures conflicting with system gestures
-                    if (inExclusionArea(firstEvent)) return false
-                    // Disables volume gestures when player is locked
-                    if (isControlsLocked) return false
+    private val vbGestureDetector = scrollGestureDetector { firstEvent, _, distanceX, distanceY ->
+        if (abs(distanceY / distanceX) < 2 || swipeGestureProgressOpen) {
+            return@scrollGestureDetector false
+        }
 
-                    if (abs(distanceY / distanceX) < 2) return false
+        val viewCenterX = playerView.measuredWidth / 2
 
-                    if (swipeGestureValueTrackerProgress > -1 || swipeGestureProgressOpen) {
-                        return false
-                    }
+        // Distance to swipe to go from min to max
+        val distanceFull = playerView.measuredHeight * Constants.FULL_SWIPE_RANGE_SCREEN_RATIO
+        val ratioChange = distanceY / distanceFull
 
-                    val viewCenterX = playerView.measuredWidth / 2
+        if (firstEvent.x.toInt() > viewCenterX) {
+            // Swiping on the right, change volume
 
-                    // Distance to swipe to go from min to max
-                    val distanceFull =
-                        playerView.measuredHeight * Constants.FULL_SWIPE_RANGE_SCREEN_RATIO
-                    val ratioChange = distanceY / distanceFull
+            val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+            if (swipeGestureValueTrackerVolume == -1f)
+                swipeGestureValueTrackerVolume = currentVolume.toFloat()
 
-                    if (firstEvent.x.toInt() > viewCenterX) {
-                        // Swiping on the right, change volume
+            changeVolume(swipeGestureValueTrackerVolume / maxVolume + ratioChange)
 
-                        val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                        if (swipeGestureValueTrackerVolume == -1f)
-                            swipeGestureValueTrackerVolume = currentVolume.toFloat()
+            swipeGestureVolumeOpen = true
+        } else {
+            // Swiping on the left, change brightness
+            val window = activity.window
+            val brightnessRange = BRIGHTNESS_OVERRIDE_OFF..BRIGHTNESS_OVERRIDE_FULL
 
-                        changeVolume(swipeGestureValueTrackerVolume / maxVolume + ratioChange)
-
-                        swipeGestureVolumeOpen = true
+            // Initialize on first swipe
+            if (swipeGestureValueTrackerBrightness == -1f) {
+                val brightness = window.attributes.screenBrightness
+                Timber.d(
+                    "Brightness ${Settings.System.getFloat(activity.contentResolver, Settings.System.SCREEN_BRIGHTNESS)}",
+                )
+                swipeGestureValueTrackerBrightness =
+                    if (brightness in brightnessRange) {
+                        brightness
                     } else {
-                        // Swiping on the left, change brightness
-                        val window = activity.window
-                        val brightnessRange = BRIGHTNESS_OVERRIDE_OFF..BRIGHTNESS_OVERRIDE_FULL
-
-                        // Initialize on first swipe
-                        if (swipeGestureValueTrackerBrightness == -1f) {
-                            val brightness = window.attributes.screenBrightness
-                            Timber.d(
-                                "Brightness ${Settings.System.getFloat(activity.contentResolver, Settings.System.SCREEN_BRIGHTNESS)}",
-                            )
-                            swipeGestureValueTrackerBrightness =
-                                when (brightness) {
-                                    in brightnessRange -> brightness
-                                    else ->
-                                        Settings.System.getFloat(
-                                            activity.contentResolver,
-                                            Settings.System.SCREEN_BRIGHTNESS,
-                                        ) / 255
-                                }
-                        }
-                        changeBrightness(swipeGestureValueTrackerBrightness + ratioChange)
-
-                        swipeGestureBrightnessOpen = true
+                        Settings.System.getFloat(
+                            activity.contentResolver,
+                            Settings.System.SCREEN_BRIGHTNESS,
+                        ) / 255
                     }
-                    return true
-                }
-            },
-        )
+            }
+            changeBrightness(swipeGestureValueTrackerBrightness + ratioChange)
+
+            swipeGestureBrightnessOpen = true
+        }
+        true
+    }
 
     private val maxVolume
         get() = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
@@ -338,32 +338,19 @@ class PlayerGestureHelper(
     private fun changeBrightness(level: Float) {
         swipeGestureValueTrackerBrightness =
             level.coerceIn(BRIGHTNESS_OVERRIDE_OFF, BRIGHTNESS_OVERRIDE_FULL)
-        activity.window.attributes =
-            activity.window.attributes.apply {
-                screenBrightness = swipeGestureValueTrackerBrightness
-            }
+        activity.window.setBrightness(swipeGestureValueTrackerBrightness)
         overlay.brightness = swipeGestureValueTrackerBrightness
         overlay.isBrightnessVisible = true
     }
 
     fun setVolume(level: Float) {
         changeVolume(level)
-        hideVolumeLater()
+        runLater(hideGestureVolumeIndicatorOverlayAction, LEVEL_TIME)
     }
 
     fun setBrightness(level: Float) {
         changeBrightness(level)
-        hideBrightnessLater()
-    }
-
-    private fun hideVolumeLater() {
-        playerView.removeCallbacks(hideGestureVolumeIndicatorOverlayAction)
-        playerView.postDelayed(hideGestureVolumeIndicatorOverlayAction, 1000)
-    }
-
-    private fun hideBrightnessLater() {
-        playerView.removeCallbacks(hideGestureBrightnessIndicatorOverlayAction)
-        playerView.postDelayed(hideGestureBrightnessIndicatorOverlayAction, 1000)
+        runLater(hideGestureBrightnessIndicatorOverlayAction, LEVEL_TIME)
     }
 
     private val hideGestureVolumeIndicatorOverlayAction = Runnable {
@@ -388,9 +375,7 @@ class PlayerGestureHelper(
     private val zoomGestureDetector =
         ScaleGestureDetector(
                 playerView.context,
-                object : ScaleGestureDetector.OnScaleGestureListener {
-                    override fun onScaleBegin(detector: ScaleGestureDetector): Boolean = true
-
+                object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                     override fun onScale(detector: ScaleGestureDetector): Boolean {
                         // Disables zoom gesture if view is locked
                         if (isControlsLocked) return false
@@ -400,13 +385,10 @@ class PlayerGestureHelper(
                             abs(scaleFactor - Constants.ZOOM_SCALE_BASE) >
                                 Constants.ZOOM_SCALE_THRESHOLD
                         ) {
-                            val enableZoom = scaleFactor > 1
-                            updateZoomMode(enableZoom)
+                            updateZoomMode(scaleFactor > 1)
                         }
                         return true
                     }
-
-                    override fun onScaleEnd(detector: ScaleGestureDetector) = Unit
                 },
             )
             .apply { isQuickScaleEnabled = false }
@@ -423,29 +405,26 @@ class PlayerGestureHelper(
     }
 
     private fun releaseAction(event: MotionEvent) {
-        if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
-            if (overlay.isVolumeVisible) {
-                hideVolumeLater()
-                swipeGestureVolumeOpen = false
-            }
-            if (overlay.isBrightnessVisible) {
-                hideBrightnessLater()
-                swipeGestureBrightnessOpen = false
-            }
-            overlay.scrubPosition?.let { position ->
-                playerView.player?.seekTo(position)
-                overlay.scrubPosition = null
-                swipeGestureProgressOpen = false
-                swipeGestureValueTrackerProgress = -1L
-                activity.keepControls(false)
-                if (!wereControlsVisible) playerView.hideController()
-            }
-            currentNumberOfPointers = 0
+        if (event.action != MotionEvent.ACTION_UP && event.action != MotionEvent.ACTION_CANCEL) {
+            return
         }
-        if (
-            lastPlaybackSpeed > 0 &&
-                (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL)
-        ) {
+        if (overlay.isVolumeVisible) {
+            runLater(hideGestureVolumeIndicatorOverlayAction, LEVEL_TIME)
+            swipeGestureVolumeOpen = false
+        }
+        if (overlay.isBrightnessVisible) {
+            runLater(hideGestureBrightnessIndicatorOverlayAction, LEVEL_TIME)
+            swipeGestureBrightnessOpen = false
+        }
+        overlay.scrubPosition?.let { position ->
+            playerView.player?.seekTo(position)
+            overlay.scrubPosition = null
+            swipeGestureProgressOpen = false
+            activity.keepControls(false)
+            if (!wereControlsVisible) playerView.hideController()
+        }
+        currentNumberOfPointers = 0
+        if (lastPlaybackSpeed > 0) {
             playerView.player?.setPlaybackSpeed(lastPlaybackSpeed)
             lastPlaybackSpeed = 0f
             overlay.message = null
@@ -454,46 +433,25 @@ class PlayerGestureHelper(
 
     /** Check if [firstEvent] is in the gesture exclusion area */
     private fun inExclusionArea(firstEvent: MotionEvent): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val insets =
+        val insets =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 playerView.rootWindowInsets.getInsetsIgnoringVisibility(
                     WindowInsets.Type.systemGestures(),
                 )
-
-            if (
-                (firstEvent.x < insets.left) ||
-                    (firstEvent.x > (screenWidth - insets.right)) ||
-                    (firstEvent.y < insets.top) ||
-                    (firstEvent.y > (screenHeight - insets.bottom))
-            ) {
-                return true
+            } else {
+                val horizontal =
+                    playerView.resources.dip(Constants.GESTURE_EXCLUSION_AREA_HORIZONTAL)
+                val vertical = playerView.resources.dip(Constants.GESTURE_EXCLUSION_AREA_VERTICAL)
+                Insets.of(horizontal, vertical, horizontal, vertical)
             }
-        } else if (
-            firstEvent.y < playerView.resources.dip(Constants.GESTURE_EXCLUSION_AREA_VERTICAL) ||
-                firstEvent.y >
-                    screenHeight -
-                        playerView.resources.dip(Constants.GESTURE_EXCLUSION_AREA_VERTICAL) ||
-                firstEvent.x <
-                    playerView.resources.dip(Constants.GESTURE_EXCLUSION_AREA_HORIZONTAL) ||
-                firstEvent.x >
-                    screenWidth -
-                        playerView.resources.dip(Constants.GESTURE_EXCLUSION_AREA_HORIZONTAL)
-        ) {
-            return true
-        }
-        return false
+        return firstEvent.x < insets.left ||
+            firstEvent.x > screenWidth - insets.right ||
+            firstEvent.y < insets.top ||
+            firstEvent.y > screenHeight - insets.bottom
     }
 
     init {
-        if (
-            appPreferences.getValue(appPreferences.playerGesturesVB) &&
-                appPreferences.getValue(appPreferences.playerGesturesBrightnessRemember)
-        ) {
-            activity.window.attributes =
-                activity.window.attributes.apply {
-                    screenBrightness = appPreferences.getValue(appPreferences.playerBrightness)
-                }
-        }
+        activity.window.restoreBrightness(appPreferences)
 
         updateZoomMode(appPreferences.getValue(appPreferences.playerGesturesStartMaximized))
 

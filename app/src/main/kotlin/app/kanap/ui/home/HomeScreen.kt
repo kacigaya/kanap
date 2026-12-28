@@ -53,11 +53,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.HomeItem
-import app.kanap.data.model.HomeSection
 import app.kanap.data.model.KanapCollection
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapImages
 import app.kanap.data.model.KanapItem
+import app.kanap.data.model.View
 import app.kanap.preview.dummyHomeSection
 import app.kanap.preview.dummyHomeSuggestions
 import app.kanap.preview.dummyHomeView
@@ -167,17 +167,20 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                         )
                     }
                 }
-                state.resumeSection?.let { section ->
-                    item(key = section.id) {
+                fun section(section: HomeItem.Section?, resumable: Boolean) {
+                    val home = section?.homeSection ?: return
+                    item(key = home.id) {
                         HomeSection(
-                            section = section.homeSection,
+                            title = home.name.asString(),
+                            items = home.items,
                             itemsPadding = itemsPadding,
                             onAction = onAction,
-                            resumable = true,
                             modifier = Modifier.animateItem(),
+                            resumable = resumable,
                         )
                     }
                 }
+                section(state.resumeSection, resumable = true)
                 state.suggestionsSection?.let { section ->
                     item(key = section.id) {
                         HomeCarousel(
@@ -188,22 +191,15 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                         )
                     }
                 }
-                state.nextUpSection?.let { section ->
-                    item(key = section.id) {
-                        HomeSection(
-                            section = section.homeSection,
-                            itemsPadding = itemsPadding,
-                            onAction = onAction,
-                            modifier = Modifier.animateItem(),
-                        )
-                    }
-                }
-                items(state.views, key = { it.id }) { view ->
-                    HomeView(
-                        view = view,
+                section(state.nextUpSection, resumable = false)
+                items(state.views, key = { it.id }) { (library) ->
+                    HomeSection(
+                        title = stringResource(CoreR.string.latest_library, library.name),
+                        items = library.items,
                         itemsPadding = itemsPadding,
                         onAction = onAction,
                         modifier = Modifier.animateItem(),
+                        library = library,
                     )
                 }
             }
@@ -299,22 +295,16 @@ fun HomeHeader(
 private fun HeaderButton(
     onClick: () -> Unit,
     description: String,
-    enabled: Boolean = true,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
     content: @Composable () -> Unit,
 ) {
     FilledIconButton(
         onClick = onClick,
         modifier = Modifier.size(56.dp).semantics { contentDescription = description },
-        enabled = enabled,
         shape = CircleShape,
         colors =
             IconButtonDefaults.filledIconButtonColors(
-                containerColor = containerColor,
-                contentColor = contentColor,
-                disabledContainerColor = containerColor,
-                disabledContentColor = contentColor,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ),
         content = content,
     )
@@ -333,32 +323,51 @@ private fun HomeHeaderLoadingPreview() {
 }
 
 @Composable
-fun HomeSection(
-    section: HomeSection,
+private fun HomeSection(
+    title: String,
+    items: List<KanapItem>,
     itemsPadding: PaddingValues,
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
     resumable: Boolean = false,
+    library: View? = null,
 ) {
     Column(modifier = modifier) {
-        SectionHeader(
-            title = section.name.asString(),
-            modifier = Modifier.padding(itemsPadding),
-        )
+        SectionHeader(title = title, modifier = Modifier.padding(itemsPadding)) {
+            library?.let { view ->
+                ShowAllButton(
+                    title = view.name,
+                    onClick = {
+                        onAction(
+                            HomeAction.OnLibraryClick(
+                                KanapCollection(
+                                    id = view.id,
+                                    name = view.name,
+                                    images = KanapImages(),
+                                    type = view.type,
+                                ),
+                            ),
+                        )
+                    },
+                )
+            }
+        }
         LazyRow(
             contentPadding = itemsPadding,
             horizontalArrangement = Arrangement.spacedBy(Space.S24),
         ) {
-            items(section.items, key = { it.id }) { item ->
+            items(items, key = { it.id }) { item ->
                 if (resumable) {
                     ResumeCard(item = item, onAction = onAction)
-                    return@items
+                } else {
+                    ItemCard(
+                        item = item,
+                        direction =
+                            if (library == null) Direction.HORIZONTAL else Direction.VERTICAL,
+                        showSeriesName = library != null,
+                        onClick = { onAction(HomeAction.OnItemClick(item)) },
+                    )
                 }
-                ItemCard(
-                    item = item,
-                    direction = Direction.HORIZONTAL,
-                    onClick = { onAction(HomeAction.OnItemClick(item)) },
-                )
             }
         }
     }
@@ -386,50 +395,6 @@ private fun ResumeCard(item: KanapItem, onAction: (HomeAction) -> Unit) {
                 painter = painterResource(CoreR.drawable.ic_play),
                 contentDescription = stringResource(CoreR.string.resume_item, title),
             )
-        }
-    }
-}
-
-@Composable
-fun HomeView(
-    view: HomeItem.ViewItem,
-    itemsPadding: PaddingValues,
-    onAction: (HomeAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier) {
-        SectionHeader(
-            title = stringResource(CoreR.string.latest_library, view.view.name),
-            modifier = Modifier.padding(itemsPadding),
-        ) {
-            ShowAllButton(
-                title = view.view.name,
-                onClick = {
-                    onAction(
-                        HomeAction.OnLibraryClick(
-                            KanapCollection(
-                                id = view.view.id,
-                                name = view.view.name,
-                                images = KanapImages(),
-                                type = view.view.type,
-                            ),
-                        ),
-                    )
-                },
-            )
-        }
-        LazyRow(
-            contentPadding = itemsPadding,
-            horizontalArrangement = Arrangement.spacedBy(Space.S24),
-        ) {
-            items(view.view.items, key = { it.id }) { item ->
-                ItemCard(
-                    item = item,
-                    direction = Direction.VERTICAL,
-                    showSeriesName = true,
-                    onClick = { onAction(HomeAction.OnItemClick(item)) },
-                )
-            }
         }
     }
 }

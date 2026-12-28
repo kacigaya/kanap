@@ -9,12 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedSecureTextField
@@ -31,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,14 +36,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Button
-import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
-import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.UiText
+import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.util.ObserveAsEvents
 import app.kanap.viewmodel.setup.LoginAction
@@ -79,10 +75,7 @@ fun LoginScreen(
     LoginScreenLayout(
         state = state,
         onAction = { action ->
-            when (action) {
-                is LoginAction.OnChangeServerClick -> onChangeServerClick()
-                else -> Unit
-            }
+            if (action is LoginAction.OnChangeServerClick) onChangeServerClick()
             viewModel.onAction(action)
         },
         prefilledUsername = prefilledUsername,
@@ -106,7 +99,7 @@ private fun LoginScreenLayout(
             onClick = { onAction(LoginAction.OnChangeServerClick) },
             modifier = Modifier.align(Alignment.TopEnd).padding(Space.S8),
         ) {
-            Icon(painter = painterResource(CoreR.drawable.ic_server), contentDescription = null)
+            DecorativeIcon(CoreR.drawable.ic_server)
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -118,31 +111,15 @@ private fun LoginScreenLayout(
             )
             Spacer(modifier = Modifier.height(Space.S8))
             Text(
-                text =
-                    stringResource(
-                        CoreR.string.server_subtitle,
-                        state.serverName ?: "",
-                    ),
+                text = stringResource(CoreR.string.server_subtitle, state.serverName ?: ""),
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(modifier = Modifier.height(Space.S24))
             OutlinedTextField(
                 value = username,
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(id = CoreR.drawable.ic_user),
-                        contentDescription = null,
-                    )
-                },
+                leadingIcon = { DecorativeIcon(CoreR.drawable.ic_user) },
                 onValueChange = { username = it },
-                label = {
-                    Text(
-                        text =
-                            stringResource(
-                                id = CoreR.string.edit_text_username_hint,
-                            ),
-                    )
-                },
+                label = { Text(text = stringResource(id = CoreR.string.edit_text_username_hint)) },
                 singleLine = true,
                 keyboardOptions =
                     KeyboardOptions(
@@ -157,20 +134,8 @@ private fun LoginScreenLayout(
             Spacer(modifier = Modifier.height(Space.S16))
             OutlinedSecureTextField(
                 state = passwordState,
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(id = CoreR.drawable.ic_lock),
-                        contentDescription = null,
-                    )
-                },
-                label = {
-                    Text(
-                        text =
-                            stringResource(
-                                id = CoreR.string.edit_text_password_hint,
-                            ),
-                    )
-                },
+                leadingIcon = { DecorativeIcon(CoreR.drawable.ic_lock) },
+                label = { Text(text = stringResource(id = CoreR.string.edit_text_password_hint)) },
                 keyboardOptions =
                     KeyboardOptions(
                         autoCorrectEnabled = false,
@@ -192,28 +157,15 @@ private fun LoginScreenLayout(
                 modifier = Modifier.width(360.dp),
             )
             Spacer(modifier = Modifier.height(Space.S24))
-            Box {
-                Button(
-                    onClick = { doLogin() },
-                    enabled = !state.isLoading,
-                    modifier = Modifier.width(360.dp),
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (state.isLoading) {
-                            CircularProgressIndicator(
-                                color = LocalContentColor.current,
-                                modifier = Modifier.size(24.dp).align(Alignment.CenterStart),
-                            )
-                        }
-                        Text(
-                            text =
-                                stringResource(
-                                    id = CoreR.string.login_btn_login,
-                                ),
-                            modifier = Modifier.align(Alignment.Center),
-                        )
-                    }
-                }
+            Button(
+                onClick = { doLogin() },
+                enabled = !state.isLoading,
+                modifier = Modifier.width(360.dp),
+            ) {
+                LoadingButtonContent(
+                    text = stringResource(id = CoreR.string.login_btn_login),
+                    isLoading = state.isLoading,
+                )
             }
             AnimatedVisibility(state.quickConnectEnabled) {
                 Column {
@@ -235,41 +187,20 @@ private fun LoginScreenLayout(
                         )
                     }
                     Spacer(modifier = Modifier.height(Space.S16))
-                    Box {
-                        OutlinedButton(
-                            onClick = { onAction(LoginAction.OnQuickConnectClick) },
-                            modifier = Modifier.width(360.dp),
-                        ) {
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                if (state.quickConnectCode != null) {
-                                    CircularProgressIndicator(
-                                        color = LocalContentColor.current,
-                                        modifier =
-                                            Modifier.size(24.dp).align(Alignment.CenterStart),
-                                    )
-                                }
-                                Text(
-                                    text =
-                                        if (state.quickConnectCode != null) {
-                                            state.quickConnectCode!!
-                                        } else {
-                                            stringResource(
-                                                CoreR.string.login_btn_quick_connect,
-                                            )
-                                        },
-                                    modifier = Modifier.align(Alignment.Center),
-                                )
-                            }
-                        }
+                    OutlinedButton(
+                        onClick = { onAction(LoginAction.OnQuickConnectClick) },
+                        modifier = Modifier.width(360.dp),
+                    ) {
+                        LoadingButtonContent(
+                            text =
+                                state.quickConnectCode
+                                    ?: stringResource(CoreR.string.login_btn_quick_connect),
+                            isLoading = state.quickConnectCode != null,
+                        )
                     }
                 }
             }
-            if (state.disclaimer != null) {
-                Text(
-                    text = state.disclaimer!!,
-                    modifier = Modifier.padding(Space.S24),
-                )
-            }
+            state.disclaimer?.let { Text(text = it, modifier = Modifier.padding(Space.S24)) }
         }
     }
 

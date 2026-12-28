@@ -3,12 +3,10 @@ package app.kanap.ui.theme
 import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -109,10 +107,5 @@ internal fun Modifier.artworkWash(alpha: Float, color: () -> Color?): Modifier =
 }
 
 @Composable
-internal fun rememberArtworkColor(key: Any?): ArtworkColorState =
-    remember(key) { ArtworkColorState() }
-
-@Stable
-internal class ArtworkColorState {
-    var value by mutableStateOf<Color?>(null)
-}
+internal fun rememberArtworkColor(key: Any?): MutableState<Color?> =
+    remember(key) { mutableStateOf<Color?>(null) }

@@ -52,7 +52,6 @@ import kotlinx.coroutines.launch
 fun SettingsSelectCard(
     preference: PreferenceSelect,
     onUpdate: (value: String?) -> Unit,
-    modifier: Modifier = Modifier,
     index: Int = 0,
     count: Int = 1,
 ) {
@@ -62,17 +61,11 @@ fun SettingsSelectCard(
 
     val options =
         remember(preference.nameStringResource) {
-            val options = mutableListOf<Pair<String?, String>>()
-
-            if (preference.optionsIncludeNull) {
-                options.add(Pair(null, notSetString))
+            buildList<Pair<String?, String>> {
+                if (preference.optionsIncludeNull) add(null to notSetString)
+                addAll(optionValues.zip(optionNames))
             }
-            options.addAll(optionValues.zip(optionNames))
-
-            options
         }
-
-    val optionsMap = remember(options) { options.toMap() }
 
     var showDialog by remember { mutableStateOf(false) }
 
@@ -80,8 +73,7 @@ fun SettingsSelectCard(
         preference,
         index,
         count,
-        modifier,
-        summary = optionsMap.getOrDefault(preference.value, notSetString),
+        summary = options.toMap().getOrDefault(preference.value, notSetString),
     ) {
         showDialog = true
     }
@@ -245,7 +237,6 @@ private fun SettingsSelectSheetPreview() {
 fun SettingsMultiSelectCard(
     preference: PreferenceMultiSelect,
     onUpdate: (value: Set<String>) -> Unit,
-    modifier: Modifier = Modifier,
     index: Int = 0,
     count: Int = 1,
 ) {
@@ -263,7 +254,6 @@ fun SettingsMultiSelectCard(
         preference,
         index,
         count,
-        modifier,
         summary =
             preference.value
                 .joinToString(", ") { key -> optionsMap[key].toString() }

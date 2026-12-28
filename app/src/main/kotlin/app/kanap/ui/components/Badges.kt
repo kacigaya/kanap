@@ -1,5 +1,6 @@
 package app.kanap.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -28,29 +29,30 @@ import app.kanap.ui.theme.KanapTheme
 import app.kit.theme.Space
 
 @Composable
-fun BaseBadge(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+private fun BaseBadge(content: @Composable BoxScope.() -> Unit) {
     Box(
         modifier =
-            modifier
-                .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
+            Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.primary),
-    ) {
-        content()
-    }
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
 }
 
 @Composable
-fun DownloadedBadge(modifier: Modifier = Modifier) {
-    BaseBadge(modifier = modifier) {
+private fun IconBadge(@DrawableRes icon: Int) {
+    BaseBadge {
         Icon(
-            painter = painterResource(CoreR.drawable.ic_download),
+            painter = painterResource(icon),
             contentDescription = "",
             tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(16.dp).align(Alignment.Center),
+            modifier = Modifier.size(16.dp),
         )
     }
 }
+
+@Composable fun DownloadedBadge() = IconBadge(CoreR.drawable.ic_download)
 
 @Composable
 @Preview
@@ -58,17 +60,7 @@ private fun DownloadedBadgePreview() {
     KanapTheme { DownloadedBadge() }
 }
 
-@Composable
-fun PlayedBadge(modifier: Modifier = Modifier) {
-    BaseBadge(modifier = modifier) {
-        Icon(
-            painter = painterResource(CoreR.drawable.ic_check),
-            contentDescription = "",
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(16.dp).align(Alignment.Center),
-        )
-    }
-}
+@Composable fun PlayedBadge() = IconBadge(CoreR.drawable.ic_check)
 
 @Composable
 @Preview
@@ -77,13 +69,13 @@ private fun PlayedBadgePreview() {
 }
 
 @Composable
-fun ItemCountBadge(unplayedItemCount: Int, modifier: Modifier = Modifier) {
-    BaseBadge(modifier = modifier) {
+fun ItemCountBadge(unplayedItemCount: Int) {
+    BaseBadge {
         Text(
             text = unplayedItemCount.toString(),
             color = MaterialTheme.colorScheme.onPrimary,
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = Space.S4),
+            modifier = Modifier.padding(horizontal = Space.S4),
         )
     }
 }

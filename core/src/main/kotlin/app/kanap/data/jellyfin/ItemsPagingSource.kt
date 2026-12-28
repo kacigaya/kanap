@@ -43,7 +43,5 @@ class ItemsPagingSource(
         }
     }
 
-    override fun getRefreshKey(state: PagingState<Int, KanapItem>): Int {
-        return 0
-    }
+    override fun getRefreshKey(state: PagingState<Int, KanapItem>): Int = 0
 }

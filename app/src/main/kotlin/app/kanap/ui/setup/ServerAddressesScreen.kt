@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -39,6 +37,7 @@ import app.kanap.core.R as CoreR
 import app.kanap.data.model.ServerAddress
 import app.kanap.preview.dummyServerAddress
 import app.kanap.ui.components.BaseDialog
+import app.kanap.ui.components.IconAction
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.viewmodel.setup.ServerAddressesAction
 import app.kanap.viewmodel.setup.ServerAddressesState
@@ -62,10 +61,7 @@ fun ServerAddressesScreen(
     ServerAddressesLayout(
         state = state,
         onAction = { action ->
-            when (action) {
-                is ServerAddressesAction.OnBackClick -> navigateBack()
-                else -> Unit
-            }
+            if (action is ServerAddressesAction.OnBackClick) navigateBack()
             viewModel.onAction(action)
         },
     )
@@ -98,16 +94,11 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
                             index = index,
                             count = state.addresses.size,
                             trailing = {
-                                IconButton(
+                                IconAction(
+                                    icon = CoreR.drawable.ic_trash,
+                                    label = stringResource(CoreR.string.remove_server_address),
                                     onClick = { selectedAddress = address },
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(CoreR.drawable.ic_trash),
-                                        contentDescription =
-                                            stringResource(CoreR.string.remove_server_address),
-                                    )
-                                }
+                                )
                             },
                         )
                     }

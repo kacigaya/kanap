@@ -1,6 +1,5 @@
 package app.kanap.tv.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ClickableSurfaceScale
 import androidx.tv.material3.Icon
@@ -62,11 +60,7 @@ fun ItemCard(
         Surface(
             onClick = { onClick(item) },
             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-            border =
-                ClickableSurfaceDefaults.border(
-                    focusedBorder =
-                        Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-                ),
+            border = focusBorder(RoundedCornerShape(10.dp)),
             scale = ClickableSurfaceScale.None,
         ) {
             Box {
@@ -76,22 +70,20 @@ fun ItemCard(
                     modifier = Modifier.align(Alignment.TopEnd).padding(Space.S8),
                 )
                 if (direction == Direction.HORIZONTAL) {
-                    Column(
-                        modifier = Modifier.align(Alignment.BottomStart).padding(Space.S8),
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier.height(4.dp)
-                                    .width(
-                                        item.playbackPositionTicks
-                                            .div(item.runtimeTicks.toFloat())
-                                            .times(width - 16)
-                                            .dp,
-                                    )
-                                    .clip(MaterialTheme.shapes.extraSmall)
-                                    .background(MaterialTheme.colorScheme.primary),
-                        )
-                    }
+                    Box(
+                        modifier =
+                            Modifier.align(Alignment.BottomStart)
+                                .padding(Space.S8)
+                                .height(4.dp)
+                                .width(
+                                    item.playbackPositionTicks
+                                        .div(item.runtimeTicks.toFloat())
+                                        .times(width - 16)
+                                        .dp,
+                                )
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(MaterialTheme.colorScheme.primary),
+                    )
                 }
             }
         }
@@ -155,16 +147,8 @@ fun EpisodeCard(episode: KanapEpisode, onClick: (KanapEpisode) -> Unit) {
     Surface(
         onClick = { onClick(episode) },
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
-            ),
-        border =
-            ClickableSurfaceDefaults.border(
-                focusedBorder =
-                    Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(10.dp)),
-            ),
+        colors = surfaceColors(Color.Transparent),
+        border = focusBorder(RoundedCornerShape(10.dp)),
         scale = ClickableSurfaceScale.None,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -218,18 +202,12 @@ enum class Direction {
 
 @Composable
 fun ItemPoster(item: KanapItem, direction: Direction, modifier: Modifier = Modifier) {
-    var imageUri = item.images.primary
-
-    when (direction) {
-        Direction.HORIZONTAL -> {
-            if (item is KanapMovie) imageUri = item.images.backdrop
+    val imageUri =
+        when {
+            direction == Direction.HORIZONTAL && item is KanapMovie -> item.images.backdrop
+            direction == Direction.VERTICAL && item is KanapEpisode -> item.images.showPrimary
+            else -> item.images.primary
         }
-        Direction.VERTICAL -> {
-            when (item) {
-                is KanapEpisode -> imageUri = item.images.showPrimary
-            }
-        }
-    }
 
     AsyncImage(
         model = imageUri,
@@ -255,7 +233,7 @@ fun LoadingIndicator() {
 
 @Composable
 fun ProgressBadge(item: KanapItem, modifier: Modifier = Modifier) {
-    if (!(!item.played && item.unplayedItemCount == null)) {
+    if (item.played || item.unplayedItemCount != null) {
         Box(
             modifier =
                 modifier
@@ -264,24 +242,20 @@ fun ProgressBadge(item: KanapItem, modifier: Modifier = Modifier) {
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.primary),
         ) {
-            when (item.played) {
-                true -> {
-                    Icon(
-                        painter = painterResource(id = CoreR.drawable.ic_check),
-                        contentDescription = "",
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(16.dp).align(Alignment.Center),
-                    )
-                }
-
-                false -> {
-                    Text(
-                        text = item.unplayedItemCount.toString(),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = Space.S4),
-                    )
-                }
+            if (item.played) {
+                Icon(
+                    painter = painterResource(id = CoreR.drawable.ic_check),
+                    contentDescription = "",
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(16.dp).align(Alignment.Center),
+                )
+            } else {
+                Text(
+                    text = item.unplayedItemCount.toString(),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = Space.S4),
+                )
             }
         }
     }

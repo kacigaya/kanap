@@ -55,19 +55,13 @@ fun BroadcastReceiver.launchAsync(
 }
 
 fun getShowDateString(item: KanapShow): String {
-    val dateRange: MutableList<String> = mutableListOf()
-    item.productionYear?.let { dateRange.add(it.toString()) }
-    when (item.status) {
-        "Continuing" -> {
-            dateRange.add("Present")
+    val end =
+        when (item.status) {
+            "Continuing" -> "Present"
+            "Ended" -> item.endDate?.year?.toString()
+            else -> null
         }
-
-        "Ended" -> {
-            item.endDate?.let { dateRange.add(it.year.toString()) }
-        }
-    }
-    if (dateRange.count() > 1 && dateRange[0] == dateRange[1]) return dateRange[0]
-    return dateRange.joinToString(separator = " - ")
+    return listOfNotNull(item.productionYear?.toString(), end).distinct().joinToString(" - ")
 }
 
 /** Returns whether the given runtime permission is currently granted. */

@@ -50,30 +50,27 @@ class AppPreferences(val sharedPreferences: SharedPreferences) {
     val playerChapterMarkers = Preference("pref_player_chapter_markers", true)
 
     // Player - Media Segments
-    val playerMediaSegmentsSkipButton
-        get() = Preference("pref_player_media_segments_skip_button", true)
+    val playerMediaSegmentsSkipButton = Preference("pref_player_media_segments_skip_button", true)
 
-    val playerMediaSegmentsSkipButtonType
-        get() = Preference("pref_player_media_segments_skip_button_type", setOf("INTRO", "OUTRO"))
+    val playerMediaSegmentsSkipButtonType =
+        Preference("pref_player_media_segments_skip_button_type", setOf("INTRO", "OUTRO"))
 
-    val playerMediaSegmentsSkipButtonDuration
-        get() = Preference("pref_player_media_segments_skip_button_duration", 5L)
+    val playerMediaSegmentsSkipButtonDuration =
+        Preference("pref_player_media_segments_skip_button_duration", 5L)
 
-    val playerMediaSegmentsAutoSkip
-        get() = Preference("pref_player_media_segments_auto_skip", false)
+    val playerMediaSegmentsAutoSkip = Preference("pref_player_media_segments_auto_skip", false)
 
-    val playerMediaSegmentsAutoSkipMode
-        get() =
-            Preference(
-                "pref_player_media_segments_auto_skip_mode",
-                Constants.PlayerMediaSegmentsAutoSkip.ALWAYS,
-            )
+    val playerMediaSegmentsAutoSkipMode =
+        Preference(
+            "pref_player_media_segments_auto_skip_mode",
+            Constants.PlayerMediaSegmentsAutoSkip.ALWAYS,
+        )
 
-    val playerMediaSegmentsAutoSkipType
-        get() = Preference("pref_player_media_segments_auto_skip_type", setOf("INTRO", "OUTRO"))
+    val playerMediaSegmentsAutoSkipType =
+        Preference("pref_player_media_segments_auto_skip_type", setOf("INTRO", "OUTRO"))
 
-    val playerMediaSegmentsNextEpisodeThreshold
-        get() = Preference("pref_player_media_segments_next_episode_threshold", 5_000L)
+    val playerMediaSegmentsNextEpisodeThreshold =
+        Preference("pref_player_media_segments_next_episode_threshold", 5_000L)
 
     // Player - trickplay
     val playerTrickplay = Preference("pref_player_trickplay", true)
@@ -116,40 +113,30 @@ class AppPreferences(val sharedPreferences: SharedPreferences) {
     // Migrations
     val mpvMigrated = Preference("mpv_migrated", false)
 
-    inline fun <reified T> getValue(preference: Preference<T>): T {
+    @Suppress("UNCHECKED_CAST")
+    fun <T> getValue(preference: Preference<T>): T {
+        val (name, default) = preference
         return try {
-            @Suppress("UNCHECKED_CAST")
-            when (preference.defaultValue) {
-                is Boolean ->
-                    sharedPreferences.getBoolean(preference.backendName, preference.defaultValue)
-                        as T
-                is Int ->
-                    sharedPreferences.getInt(preference.backendName, preference.defaultValue) as T
-                is Long ->
-                    sharedPreferences.getLong(preference.backendName, preference.defaultValue) as T
-                is Float ->
-                    sharedPreferences.getFloat(preference.backendName, preference.defaultValue) as T
-                is String? ->
-                    sharedPreferences.getString(preference.backendName, preference.defaultValue)
-                        as T
-                is Set<*> ->
-                    sharedPreferences.getStringSet(
-                        preference.backendName,
-                        preference.defaultValue as Set<String>,
-                    ) as T
-                else -> preference.defaultValue
-            }
+            val value: Any? =
+                when (default) {
+                    is Boolean -> sharedPreferences.getBoolean(name, default)
+                    is Int -> sharedPreferences.getInt(name, default)
+                    is Long -> sharedPreferences.getLong(name, default)
+                    is Float -> sharedPreferences.getFloat(name, default)
+                    is String? -> sharedPreferences.getString(name, default)
+                    is Set<*> -> sharedPreferences.getStringSet(name, default as Set<String>)
+                    else -> default
+                }
+            value as T
         } catch (_: Exception) {
-            Timber.w(
-                "Failed to load ${preference.backendName} preference. Resetting to default value...",
-            )
-            setValue(preference, preference.defaultValue)
-            preference.defaultValue
+            Timber.w("Failed to load $name preference. Resetting to default value...")
+            setValue(preference, default)
+            default
         }
     }
 
     /** Emits the current value of [preference] and then emits a new value every time it changes. */
-    inline fun <reified T> observe(preference: Preference<T>): Flow<T> = callbackFlow {
+    fun <T> observe(preference: Preference<T>): Flow<T> = callbackFlow {
         trySend(getValue(preference))
 
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
@@ -161,9 +148,9 @@ class AppPreferences(val sharedPreferences: SharedPreferences) {
         awaitClose { sharedPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
-    inline fun <reified T> setValue(preference: Preference<T>, value: T) {
+    @Suppress("UNCHECKED_CAST")
+    fun <T> setValue(preference: Preference<T>, value: T) {
         val editor = sharedPreferences.edit()
-        @Suppress("UNCHECKED_CAST")
         when (preference.defaultValue) {
             is Boolean -> editor.putBoolean(preference.backendName, value as Boolean)
             is Int -> editor.putInt(preference.backendName, value as Int)

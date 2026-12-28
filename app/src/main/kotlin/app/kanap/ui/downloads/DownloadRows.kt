@@ -60,9 +60,9 @@ import app.kanap.ui.components.ItemPoster
 import app.kanap.ui.components.LocalArtworkTransitions
 import app.kanap.ui.components.artworkSource
 import app.kanap.ui.components.number
+import app.kanap.ui.components.posterStack
 import app.kanap.ui.components.rememberArtworkToken
 import app.kanap.ui.components.runtimeText
-import app.kanap.ui.components.scaledPosterStack
 import app.kanap.ui.theme.rememberArtworkColor
 import app.kanap.viewmodel.downloads.ReadyDownload
 import app.kanap.viewmodel.downloads.StorageSpace
@@ -129,7 +129,7 @@ internal fun DownloadRow(
                         Modifier.width(56.dp)
                             .then(
                                 if (grouped) {
-                                    Modifier.scaledPosterStack(artwork.value, surface)
+                                    Modifier.posterStack(artwork.value, surface, scale = 0.7f)
                                 } else {
                                     Modifier
                                 },
@@ -290,9 +290,14 @@ private fun PlayIconButton(title: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun downloadDetails(length: String?, bytes: Long): String =
-    listOfNotNull(length, Formatter.formatShortFileSize(LocalContext.current, bytes))
-        .joinToString(" · ")
+private fun DownloadDetails(length: String?, bytes: Long) {
+    val size = Formatter.formatShortFileSize(LocalContext.current, bytes)
+    Text(
+        text = listOfNotNull(length, size).joinToString(" · "),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -338,11 +343,7 @@ internal fun ReadyDownloadRow(
             selected = selected,
             onLongClick = onLongClick,
         ) {
-            Text(
-                text = downloadDetails(length, download.bytes),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            DownloadDetails(length, download.bytes)
         }
     }
 }
@@ -395,11 +396,7 @@ internal fun EpisodeDownloadRow(
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Text(
-                    text = downloadDetails(runtimeText(item.runtimeTicks), download.bytes),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                DownloadDetails(runtimeText(item.runtimeTicks), download.bytes)
             }
             PlayIconButton(title, onPlayClick)
         }

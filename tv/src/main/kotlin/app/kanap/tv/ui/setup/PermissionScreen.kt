@@ -4,8 +4,6 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -23,21 +20,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import app.kanap.core.R as CoreR
+import app.kanap.data.model.Permission
+import app.kanap.data.model.PermissionDefinitions
+import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.tv.ui.components.KanapTheme
 import app.kanap.util.openAppSettings
 import app.kanap.util.shouldShowPermissionRationale
@@ -55,16 +52,7 @@ fun PermissionScreen(
     val context = LocalContext.current
 
     // Re-check when returning to the screen, e.g. after visiting the system settings.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.onAction(PermissionAction.Check)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onAction(PermissionAction.Check) }
 
     // Only set for the upgrader interstitial: back dismisses it for the session without
     // recording a decision.
@@ -95,9 +83,7 @@ fun PermissionScreen(
         }
 
     PermissionScreenLayout(
-        title = request.permission.nameStringResource,
-        rationale = request.permission.rationaleStringRes,
-        icon = request.permission.iconDrawableId,
+        permission = request.permission,
         permanentlyDenied = state.permanentlyDenied,
         onGrantClick = { launcher.launch(request.permission.id) },
         onOpenSettingsClick = { openAppSettings(context) },
@@ -107,9 +93,7 @@ fun PermissionScreen(
 
 @Composable
 private fun PermissionScreenLayout(
-    @StringRes title: Int,
-    @StringRes rationale: Int,
-    @DrawableRes icon: Int,
+    permission: Permission,
     permanentlyDenied: Boolean,
     onGrantClick: () -> Unit,
     onOpenSettingsClick: () -> Unit,
@@ -122,19 +106,15 @@ private fun PermissionScreenLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.align(Alignment.Center).widthIn(max = 640.dp),
         ) {
-            Icon(
-                painter = painterResource(id = icon),
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-            )
+            DecorativeIcon(icon = permission.iconDrawableId, modifier = Modifier.size(64.dp))
             Spacer(modifier = Modifier.height(Space.S16))
             Text(
-                text = stringResource(title),
+                text = stringResource(permission.nameStringResource),
                 style = MaterialTheme.typography.displayMedium,
             )
             Spacer(modifier = Modifier.height(Space.S24))
             Text(
-                text = stringResource(rationale),
+                text = stringResource(permission.rationaleStringRes),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
@@ -144,7 +124,7 @@ private fun PermissionScreenLayout(
                     text =
                         stringResource(
                             CoreR.string.permission_permanently_denied,
-                            stringResource(title),
+                            stringResource(permission.nameStringResource),
                         ),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
@@ -181,9 +161,7 @@ private fun PermissionScreenLayout(
 private fun PermissionScreenLayoutPreview() {
     KanapTheme {
         PermissionScreenLayout(
-            title = CoreR.string.permission_local_network,
-            rationale = CoreR.string.permission_local_network_rationale,
-            icon = CoreR.drawable.ic_network,
+            permission = PermissionDefinitions.localNetwork,
             permanentlyDenied = false,
             onGrantClick = {},
             onOpenSettingsClick = {},

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -25,11 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +39,6 @@ import app.kanap.data.seerr.SeerrRequest
 import app.kanap.data.seerr.SeerrStatus
 import app.kanap.ui.theme.KanapTheme
 import app.kit.theme.Space
-import coil3.compose.AsyncImage
 
 @Composable
 internal fun StatusPill(status: SeerrStatus, requestable: Boolean) {
@@ -99,24 +95,13 @@ internal val SeerrStatus.step: Int
         }
 
 @Composable
-internal fun RequestRow(
-    request: SeerrRequest,
-    onClick: (SeerrMedia) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun RequestRow(request: SeerrRequest, onClick: (SeerrMedia) -> Unit) {
     PosterRow(
         title = AnnotatedString(request.title ?: stringResource(CoreR.string.seerr_no_title)),
         details = requestDetails(request) ?: request.media?.let { mediaDetails(it) },
         onClick = request.media?.let { { onClick(it) } },
-        modifier = modifier.widthIn(max = 640.dp),
-        poster = {
-            AsyncImage(
-                model = request.posterUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        },
+        modifier = Modifier.widthIn(max = 640.dp),
+        poster = { Artwork(request.posterUrl) },
     ) {
         val step = request.status.step
         if (step > 0) {
@@ -200,10 +185,8 @@ internal fun RequestCard(
 ) {
     Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
         Box {
-            AsyncImage(
-                model = posterUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            Artwork(
+                url = posterUrl,
                 modifier =
                     Modifier.fillMaxWidth()
                         .aspectRatio(0.66f)

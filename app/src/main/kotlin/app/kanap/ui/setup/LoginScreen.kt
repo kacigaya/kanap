@@ -1,7 +1,6 @@
 package app.kanap.ui.setup
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,8 +20,6 @@ import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -52,10 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kanap.core.R as CoreR
+import app.kanap.ui.components.IconAction
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.util.ObserveAsEvents
 import app.kanap.viewmodel.setup.LoginAction
-import app.kanap.viewmodel.setup.LoginEvent
 import app.kanap.viewmodel.setup.LoginState
 import app.kanap.viewmodel.setup.LoginViewModel
 import app.kit.theme.Space
@@ -76,11 +71,7 @@ fun LoginScreen(
         viewModel.loadQuickConnectEnabled()
     }
 
-    ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            is LoginEvent.Success -> onSuccess()
-        }
-    }
+    ObserveAsEvents(viewModel.events) { onSuccess() }
 
     LoginScreenLayout(
         state = state,
@@ -120,17 +111,7 @@ internal fun LoginScreenLayout(
                     .align(Alignment.Center)
                     .verticalScroll(scrollState),
         ) {
-            Image(
-                painter = painterResource(id = CoreR.drawable.ic_banner),
-                contentDescription = null,
-                modifier = Modifier.width(250.dp).align(Alignment.CenterHorizontally),
-            )
-            Spacer(modifier = Modifier.height(32.dp))
-            Text(
-                text = stringResource(CoreR.string.login),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMediumEmphasized,
-            )
+            SetupHeader(stringResource(CoreR.string.login))
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(CoreR.string.server_subtitle, state.serverName ?: ""),
@@ -166,21 +147,17 @@ internal fun LoginScreenLayout(
                     )
                 },
                 trailingIcon = {
-                    IconButton(
-                        shapes = IconButtonDefaults.shapes(),
+                    IconAction(
+                        icon =
+                            if (passwordVisible) CoreR.drawable.ic_eye_off
+                            else CoreR.drawable.ic_eye,
+                        label =
+                            stringResource(
+                                if (passwordVisible) CoreR.string.hide_password
+                                else CoreR.string.show_password,
+                            ),
                         onClick = { passwordVisible = !passwordVisible },
-                    ) {
-                        Icon(
-                            painter =
-                                if (passwordVisible) painterResource(CoreR.drawable.ic_eye_off)
-                                else painterResource(CoreR.drawable.ic_eye),
-                            contentDescription =
-                                stringResource(
-                                    if (passwordVisible) CoreR.string.hide_password
-                                    else CoreR.string.show_password,
-                                ),
-                        )
-                    }
+                    )
                 },
                 label = { Text(text = stringResource(CoreR.string.edit_text_password_hint)) },
                 keyboardOptions =
@@ -211,17 +188,14 @@ internal fun LoginScreenLayout(
                 Column {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        HorizontalDivider(
-                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                        )
+                        val line = Modifier.weight(1f).padding(horizontal = 12.dp)
+                        HorizontalDivider(modifier = line)
                         Text(
                             text = stringResource(CoreR.string.or),
                             color = DividerDefaults.color,
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        HorizontalDivider(
-                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                        )
+                        HorizontalDivider(modifier = line)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     val code = state.quickConnectCode
@@ -243,26 +217,11 @@ internal fun LoginScreenLayout(
                 Text(text = state.disclaimer!!)
             }
         }
-        IconButton(
-            shapes = IconButtonDefaults.shapes(),
+        BackButton(
             onClick = { onAction(LoginAction.OnBackClick) },
-            modifier = Modifier.padding(start = 8.dp),
-        ) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_arrow_left),
-                contentDescription = stringResource(CoreR.string.back),
-            )
-        }
-        IconButton(
-            shapes = IconButtonDefaults.shapes(),
-            onClick = { onAction(LoginAction.OnChangeServerClick) },
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
-        ) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_server),
-                contentDescription = stringResource(CoreR.string.home_choose_server),
-            )
-        }
+            contentDescription = stringResource(CoreR.string.back),
+        )
+        ChangeServerButton(onClick = { onAction(LoginAction.OnChangeServerClick) })
     }
 }
 

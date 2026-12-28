@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -43,9 +40,6 @@ import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapPerson
 import app.kanap.preview.dummyMovies
 import app.kanap.preview.dummyPersonDetail
-import app.kanap.ui.components.Direction
-import app.kanap.ui.components.ItemCard
-import app.kanap.ui.components.SectionHeader
 import app.kanap.ui.components.rememberSafePadding
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.viewmodel.detail.PersonAction
@@ -87,106 +81,55 @@ internal fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> 
     val safePadding = rememberSafePadding()
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
 
-    val paddingStart = safePadding.start + Space.S24
-    val paddingTop = safePadding.top + Space.S24
-    val paddingEnd = safePadding.end + Space.S24
-    val paddingBottom = safePadding.bottom + Space.S24
-
-    val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
-
     Box(modifier = Modifier.fillMaxSize()) {
         state.person?.let { person ->
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Spacer(Modifier.height(paddingTop))
-                when {
+                Spacer(Modifier.height(safePadding.top + Space.S24))
+                if (
                     windowSizeClass.isWidthAtLeastBreakpoint(
                         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
-                    ) -> {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(itemsPadding),
-                            horizontalArrangement = Arrangement.spacedBy(Space.S24),
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(safePadding.sides),
+                        horizontalArrangement = Arrangement.spacedBy(Space.S24),
+                    ) {
+                        PersonImage(person)
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(Space.S16),
                         ) {
-                            PersonImage(person)
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(Space.S16),
-                            ) {
-                                Text(
-                                    text = person.name,
-                                    modifier = Modifier.semantics { heading() },
-                                    style = MaterialTheme.typography.headlineMediumEmphasized,
-                                )
-                                if (person.overview.isNotBlank()) {
-                                    OverviewText(text = person.overview, maxCollapsedLines = 12)
-                                }
-                            }
+                            PersonText(person, maxOverviewLines = 12)
                         }
                     }
-                    else -> {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(itemsPadding),
-                            verticalArrangement = Arrangement.spacedBy(Space.S16),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            PersonImage(person)
-                            Text(
-                                text = person.name,
-                                modifier = Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.headlineMediumEmphasized,
-                            )
-                            if (person.overview.isNotBlank()) {
-                                OverviewText(text = person.overview, maxCollapsedLines = 4)
-                            }
-                        }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(safePadding.sides),
+                        verticalArrangement = Arrangement.spacedBy(Space.S16),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        PersonImage(person)
+                        PersonText(person, maxOverviewLines = 4)
                     }
                 }
 
                 Spacer(Modifier.height(Space.S24))
 
                 Column(verticalArrangement = Arrangement.spacedBy(Space.S24)) {
-                    if (state.starredInMovies.isNotEmpty()) {
-                        Column {
-                            SectionHeader(
-                                title = stringResource(CoreR.string.movies_label),
-                                modifier = Modifier.padding(itemsPadding),
-                            )
-                            LazyRow(
-                                contentPadding = itemsPadding,
-                                horizontalArrangement = Arrangement.spacedBy(Space.S24),
-                            ) {
-                                items(state.starredInMovies, key = { it.id }) { item ->
-                                    ItemCard(
-                                        item = item,
-                                        direction = Direction.VERTICAL,
-                                        onClick = { onAction(PersonAction.NavigateToItem(item)) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (state.starredInShows.isNotEmpty()) {
-                        Column {
-                            SectionHeader(
-                                title = stringResource(CoreR.string.shows_label),
-                                modifier = Modifier.padding(itemsPadding),
-                            )
-                            LazyRow(
-                                contentPadding = itemsPadding,
-                                horizontalArrangement = Arrangement.spacedBy(Space.S24),
-                            ) {
-                                items(state.starredInShows, key = { it.id }) { item ->
-                                    ItemCard(
-                                        item = item,
-                                        direction = Direction.VERTICAL,
-                                        onClick = { onAction(PersonAction.NavigateToItem(item)) },
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    ItemCardRow(
+                        title = stringResource(CoreR.string.movies_label),
+                        items = state.starredInMovies,
+                        contentPadding = safePadding.sides,
+                        onItemClick = { onAction(PersonAction.NavigateToItem(it)) },
+                    )
+                    ItemCardRow(
+                        title = stringResource(CoreR.string.shows_label),
+                        items = state.starredInShows,
+                        contentPadding = safePadding.sides,
+                        onItemClick = { onAction(PersonAction.NavigateToItem(it)) },
+                    )
                 }
 
-                Spacer(Modifier.height(paddingBottom))
+                Spacer(Modifier.height(safePadding.bottom + Space.S24))
             }
         } ?: PersonSkeleton()
 
@@ -194,6 +137,18 @@ internal fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> 
             onBackClick = { onAction(PersonAction.NavigateBack) },
             onHomeClick = { onAction(PersonAction.NavigateHome) },
         )
+    }
+}
+
+@Composable
+private fun PersonText(person: KanapPerson, maxOverviewLines: Int) {
+    Text(
+        text = person.name,
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.headlineMediumEmphasized,
+    )
+    if (person.overview.isNotBlank()) {
+        OverviewText(text = person.overview, maxCollapsedLines = maxOverviewLines)
     }
 }
 
@@ -223,15 +178,14 @@ private fun PersonSkeleton() {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PersonImage(person: KanapPerson, modifier: Modifier = Modifier) {
+private fun PersonImage(person: KanapPerson) {
     AsyncImage(
         model = person.images.primary,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         alignment = Alignment.TopCenter,
         modifier =
-            modifier
-                .size(PortraitSize)
+            Modifier.size(PortraitSize)
                 .clip(MaterialShapes.Cookie9Sided.toShape())
                 .background(MaterialTheme.colorScheme.surfaceContainer),
     )

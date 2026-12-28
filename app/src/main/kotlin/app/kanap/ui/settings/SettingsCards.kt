@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,9 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.kanap.core.R as CoreR
 import app.kanap.data.Preference
 import app.kanap.data.model.PermissionDefinitions
@@ -50,115 +47,66 @@ import app.kit.theme.ThemeMode
 import app.kit.ui.SettingsGroup
 import app.kit.ui.SettingsRow
 import app.kit.ui.ThemePicker
-import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsGroupCard(
-    group: PreferenceGroup,
-    onAction: (SettingsAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SettingsGroup(
-        modifier = modifier,
-        title = group.nameStringResource?.let { stringResource(it) },
-    ) {
+fun SettingsGroupCard(group: PreferenceGroup, onAction: (SettingsAction) -> Unit) {
+    val count = group.preferences.size
+    val update = { preference: PreferenceItem -> onAction(SettingsAction.OnUpdate(preference)) }
+    SettingsGroup(title = group.nameStringResource?.let { stringResource(it) }) {
         group.preferences.fastForEachIndexed { index, preference ->
             when (preference) {
-                is PreferenceCategory ->
-                    SettingsCategoryCard(
-                        preference = preference,
-                        modifier = Modifier.fillMaxWidth(),
-                        index = index,
-                        count = group.preferences.size,
-                    )
+                is PreferenceCategory -> SettingsCategoryCard(preference, index, count)
                 is PreferenceSwitch ->
                     SettingsSwitchCard(
                         preference = preference,
                         onClick = {
-                            onAction(
-                                SettingsAction.OnUpdate(
-                                    preference.copy(value = !preference.value),
-                                ),
-                            )
+                            update(preference.copy(value = !preference.value))
                             preference.onClick(preference)
                         },
-                        modifier = Modifier.fillMaxWidth(),
                         index = index,
-                        count = group.preferences.size,
+                        count = count,
                     )
-                is PreferenceSelect if preference.nameStringResource == CoreR.string.theme ->
-                    SettingsThemeCard(
-                        preference = preference,
-                        onUpdate = { value ->
-                            onAction(SettingsAction.OnUpdate(preference.copy(value = value)))
-                            preference.onUpdate(value)
-                        },
-                        index = index,
-                        count = group.preferences.size,
-                    )
-                is PreferenceSelect ->
-                    SettingsSelectCard(
-                        preference = preference,
-                        onUpdate = { value ->
-                            onAction(SettingsAction.OnUpdate(preference.copy(value = value)))
-                            preference.onUpdate(value)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        index = index,
-                        count = group.preferences.size,
-                    )
+                is PreferenceSelect -> {
+                    val onUpdate = { value: String? ->
+                        update(preference.copy(value = value))
+                        preference.onUpdate(value)
+                    }
+                    if (preference.nameStringResource == CoreR.string.theme) {
+                        SettingsThemeCard(preference, onUpdate, index, count)
+                    } else {
+                        SettingsSelectCard(preference, onUpdate, index, count)
+                    }
+                }
                 is PreferenceMultiSelect ->
                     SettingsMultiSelectCard(
                         preference = preference,
-                        onUpdate = { value ->
-                            onAction(SettingsAction.OnUpdate(preference.copy(value = value)))
-                            preference.onUpdate(value)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
+                        onUpdate = { update(preference.copy(value = it)) },
                         index = index,
-                        count = group.preferences.size,
+                        count = count,
                     )
                 is PreferenceIntInput ->
-                    SettingsIntInputCard(
+                    SettingsNumberInputCard(
                         preference = preference,
-                        onUpdate = { value ->
-                            onAction(SettingsAction.OnUpdate(preference.copy(value = value)))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
+                        value = preference.value,
+                        suffixRes = preference.suffixRes,
+                        parse = { it.toIntOrNull() },
+                        onUpdate = { update(preference.copy(value = it)) },
                         index = index,
-                        count = group.preferences.size,
+                        count = count,
                     )
                 is PreferenceLongInput ->
-                    SettingsLongInputCard(
+                    SettingsNumberInputCard(
                         preference = preference,
-                        onUpdate = { value ->
-                            onAction(SettingsAction.OnUpdate(preference.copy(value = value)))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
+                        value = preference.value,
+                        suffixRes = preference.suffixRes,
+                        parse = { it.toLongOrNull() },
+                        onUpdate = { update(preference.copy(value = it)) },
                         index = index,
-                        count = group.preferences.size,
+                        count = count,
                     )
-                is PreferenceAppLanguage ->
-                    SettingsAppLanguageCard(
-                        preference = preference,
-                        modifier = Modifier.fillMaxWidth(),
-                        index = index,
-                        count = group.preferences.size,
-                    )
-                is PreferencePermission ->
-                    SettingsPermissionCard(
-                        preference = preference,
-                        modifier = Modifier.fillMaxWidth(),
-                        index = index,
-                        count = group.preferences.size,
-                    )
-                is PreferenceFileEdit ->
-                    SettingsFileEditCard(
-                        preference = preference,
-                        modifier = Modifier.fillMaxWidth(),
-                        index = index,
-                        count = group.preferences.size,
-                    )
+                is PreferenceAppLanguage -> SettingsAppLanguageCard(preference, index, count)
+                is PreferencePermission -> SettingsPermissionCard(preference, index, count)
+                is PreferenceFileEdit -> SettingsFileEditCard(preference, index, count)
             }
         }
     }
@@ -212,33 +160,30 @@ internal fun PreferenceRow(
     preference: PreferenceItem,
     index: Int,
     count: Int,
-    modifier: Modifier = Modifier,
     title: String = stringResource(preference.nameStringResource),
     summary: String? = preference.descriptionStringRes?.let { stringResource(it) },
     trailing: (@Composable () -> Unit)? = null,
+    checked: Boolean? = null,
     onClick: () -> Unit,
 ) {
     SettingsRow(
         title = title,
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth(),
         summary = summary,
         icon = preference.iconDrawableId?.let { painterResource(it) },
         index = index,
         count = count,
         enabled = preference.enabled,
         trailing = trailing,
+        checked = checked == true,
+        onCheckedChange = if (checked == null) null else ({ onClick() }),
         onClick = onClick,
     )
 }
 
 @Composable
-fun SettingsCategoryCard(
-    preference: PreferenceCategory,
-    modifier: Modifier = Modifier,
-    index: Int = 0,
-    count: Int = 1,
-) {
-    PreferenceRow(preference, index, count, modifier) { preference.onClick(preference) }
+fun SettingsCategoryCard(preference: PreferenceCategory, index: Int = 0, count: Int = 1) {
+    PreferenceRow(preference, index, count) { preference.onClick(preference) }
 }
 
 @Preview
@@ -284,20 +229,15 @@ private fun SettingsCategoryCardIconPreview() {
 fun SettingsSwitchCard(
     preference: PreferenceSwitch,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     index: Int = 0,
     count: Int = 1,
 ) {
-    SettingsRow(
-        title = stringResource(preference.nameStringResource),
-        modifier = modifier,
-        summary = preference.descriptionStringRes?.let { stringResource(it) },
-        icon = preference.iconDrawableId?.let { painterResource(it) },
-        index = index,
-        count = count,
-        enabled = preference.enabled,
+    PreferenceRow(
+        preference,
+        index,
+        count,
         checked = preference.enabled && preference.value,
-        onCheckedChange = { onClick() },
+        onClick = onClick,
     )
 }
 
@@ -337,7 +277,6 @@ private fun SettingsSwitchCardDisabledPreview() {
 fun SettingsThemeCard(
     preference: PreferenceSelect,
     onUpdate: (value: String?) -> Unit,
-    modifier: Modifier = Modifier,
     index: Int = 0,
     count: Int = 1,
 ) {
@@ -354,7 +293,6 @@ fun SettingsThemeCard(
             if (mode == ThemeMode.System) stringResource(CoreR.string.theme_auto)
             else names[values.indexOf(modes.getValue(mode))]
         },
-        modifier = modifier,
         icon = { mode ->
             painterResource(
                 when (mode) {
@@ -370,18 +308,13 @@ fun SettingsThemeCard(
 }
 
 @Composable
-fun SettingsAppLanguageCard(
-    preference: PreferenceItem,
-    modifier: Modifier = Modifier,
-    index: Int = 0,
-    count: Int = 1,
-) {
+fun SettingsAppLanguageCard(preference: PreferenceItem, index: Int = 0, count: Int = 1) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
 
     val currentValue = remember { configuration.locales.get(0).displayName }
 
-    PreferenceRow(preference, index, count, modifier, summary = currentValue) {
+    PreferenceRow(preference, index, count, summary = currentValue) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.startActivity(
                 Intent(
@@ -394,27 +327,16 @@ fun SettingsAppLanguageCard(
 }
 
 @Composable
-fun SettingsPermissionCard(
-    preference: PreferencePermission,
-    modifier: Modifier = Modifier,
-    index: Int = 0,
-    count: Int = 1,
-) {
+fun SettingsPermissionCard(preference: PreferencePermission, index: Int = 0, count: Int = 1) {
     val context = LocalContext.current
     var isGranted by remember {
         mutableStateOf(isPermissionGranted(context, preference.permission))
     }
 
     // Refresh the status when returning to the screen, e.g. after visiting the system settings.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                isGranted = isPermissionGranted(context, preference.permission)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    LifecycleResumeEffect(Unit) {
+        isGranted = isPermissionGranted(context, preference.permission)
+        onPauseOrDispose {}
     }
 
     val launcher =
@@ -436,7 +358,6 @@ fun SettingsPermissionCard(
         preference,
         index,
         count,
-        modifier,
         trailing = {
             Icon(
                 painter =
@@ -481,19 +402,13 @@ private fun SettingsPermissionCardPreview() {
 }
 
 @Composable
-fun SettingsFileEditCard(
-    preference: PreferenceFileEdit,
-    modifier: Modifier = Modifier,
-    index: Int = 0,
-    count: Int = 1,
-) {
+fun SettingsFileEditCard(preference: PreferenceFileEdit, index: Int = 0, count: Int = 1) {
     val fileName = preference.filePath.split("/").last()
 
     PreferenceRow(
         preference,
         index,
         count,
-        modifier,
         title = stringResource(preference.nameStringResource, fileName),
     ) {
         preference.onClick(preference)

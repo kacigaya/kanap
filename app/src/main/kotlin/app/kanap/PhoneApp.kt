@@ -37,7 +37,6 @@ class PhoneApp : KanapApp() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             val mode =
                 when (preferences.getValue(preferences.theme)) {
-                    "system" -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
                     "light" -> AppCompatDelegate.MODE_NIGHT_NO
                     "dark" -> AppCompatDelegate.MODE_NIGHT_YES
                     else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM

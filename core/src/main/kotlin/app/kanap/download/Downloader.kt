@@ -98,12 +98,7 @@ class DownloaderImpl(
             val source =
                 jellyfinRepository.getMediaSources(item.id, true).first { it.id == sourceId }
             val segments = jellyfinRepository.getSegments(item.id)
-            val trickplayInfo =
-                if (item is KanapSources) {
-                    item.trickplayInfo?.get(sourceId)
-                } else {
-                    null
-                }
+            val trickplayInfo = (item as? KanapSources)?.trickplayInfo?.get(sourceId)
             val storageLocation = context.getExternalFilesDirs(null)[storageIndex]
             if (
                 storageLocation == null ||
@@ -128,43 +123,23 @@ class DownloaderImpl(
                     ),
                 )
             }
-            val request =
-                DownloadManager.Request(source.path.toUri())
-                    .setTitle(item.name)
-                    .setAllowedOverMetered(
-                        appPreferences.getValue(appPreferences.downloadOverMobileData),
-                    )
-                    .setAllowedOverRoaming(
-                        appPreferences.getValue(appPreferences.downloadWhenRoaming),
-                    )
-                    .setNotificationVisibility(
-                        DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
-                    )
-                    .setDestinationUri(path)
-            val downloadId = downloadManager.enqueue(request)
+            val downloadId =
+                enqueue(
+                    source.path,
+                    item.name,
+                    path,
+                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED,
+                )
+            val serverId = appPreferences.getValue(appPreferences.currentServer)
 
             when (item) {
-                is KanapMovie -> {
-                    database.insertMovie(
-                        item.toKanapMovieDto(
-                            appPreferences.getValue(appPreferences.currentServer),
-                        ),
-                    )
-                }
+                is KanapMovie -> database.insertMovie(item.toKanapMovieDto(serverId))
                 is KanapEpisode -> {
                     val show = jellyfinRepository.getShow(item.seriesId)
-                    database.insertShow(
-                        show.toKanapShowDto(
-                            appPreferences.getValue(appPreferences.currentServer),
-                        ),
-                    )
+                    database.insertShow(show.toKanapShowDto(serverId))
                     val season = jellyfinRepository.getSeason(item.seasonId)
                     database.insertSeason(season.toKanapSeasonDto())
-                    database.insertEpisode(
-                        item.toKanapEpisodeDto(
-                            appPreferences.getValue(appPreferences.currentServer),
-                        ),
-                    )
+                    database.insertEpisode(item.toKanapEpisodeDto(serverId))
 
                     startImagesDownloader(show)
                     startImagesDownloader(season)
@@ -210,23 +185,17 @@ class DownloaderImpl(
 
     override suspend fun deleteItem(item: KanapItem, source: KanapSource) {
         when (item) {
-            is KanapMovie -> {
-                database.deleteMovie(item.id)
-            }
+            is KanapMovie -> database.deleteMovie(item.id)
             is KanapEpisode -> {
                 database.deleteEpisode(item.id)
                 val remainingEpisodes = database.getEpisodesBySeasonId(item.seasonId)
                 if (remainingEpisodes.isEmpty()) {
                     database.deleteSeason(item.seasonId)
-                    database.deleteUserData(item.seasonId)
-                    File(context.filesDir, "trickplay/${item.seasonId}").deleteRecursively()
-                    File(context.filesDir, "images/${item.seasonId}").deleteRecursively()
+                    deleteItemData(item.seasonId)
                     val remainingSeasons = database.getSeasonsByShowId(item.seriesId)
                     if (remainingSeasons.isEmpty()) {
                         database.deleteShow(item.seriesId)
-                        database.deleteUserData(item.seriesId)
-                        File(context.filesDir, "trickplay/${item.seriesId}").deleteRecursively()
-                        File(context.filesDir, "images/${item.seriesId}").deleteRecursively()
+                        deleteItemData(item.seriesId)
                     }
                 }
             }
@@ -235,16 +204,16 @@ class DownloaderImpl(
         database.deleteSource(source.id)
         File(source.path).delete()
 
-        val mediaStreams = database.getMediaStreamsBySourceId(source.id)
-        for (mediaStream in mediaStreams) {
-            File(mediaStream.path).delete()
-        }
+        database.getMediaStreamsBySourceId(source.id).forEach { File(it.path).delete() }
         database.deleteMediaStreamsBySourceId(source.id)
 
-        database.deleteUserData(item.id)
+        deleteItemData(item.id)
+    }
 
-        File(context.filesDir, "trickplay/${item.id}").deleteRecursively()
-        File(context.filesDir, "images/${item.id}").deleteRecursively()
+    private suspend fun deleteItemData(itemId: UUID) {
+        database.deleteUserData(itemId)
+        File(context.filesDir, "trickplay/$itemId").deleteRecursively()
+        File(context.filesDir, "images/$itemId").deleteRecursively()
     }
 
     override suspend fun getProgress(downloadId: Long?): DownloadProgress =
@@ -267,7 +236,7 @@ class DownloaderImpl(
     private suspend fun downloadExternalMediaStreams(
         item: KanapItem,
         source: KanapSource,
-        storageIndex: Int = 0,
+        storageIndex: Int,
     ) {
         val storageLocation = context.getExternalFilesDirs(null)[storageIndex]
         for (mediaStream in source.mediaStreams.filter { it.isExternal }) {
@@ -279,21 +248,28 @@ class DownloaderImpl(
             database.insertMediaStream(
                 mediaStream.toKanapMediaStreamDto(id, source.id, streamPath.path.orEmpty()),
             )
-            val request =
-                DownloadManager.Request(mediaStream.path!!.toUri())
-                    .setTitle(mediaStream.title)
-                    .setAllowedOverMetered(
-                        appPreferences.getValue(appPreferences.downloadOverMobileData),
-                    )
-                    .setAllowedOverRoaming(
-                        appPreferences.getValue(appPreferences.downloadWhenRoaming),
-                    )
-                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN)
-                    .setDestinationUri(streamPath)
-            val downloadId = downloadManager.enqueue(request)
+            val downloadId =
+                enqueue(
+                    mediaStream.path!!,
+                    mediaStream.title,
+                    streamPath,
+                    DownloadManager.Request.VISIBILITY_HIDDEN,
+                )
             database.setMediaStreamDownloadId(id, downloadId)
         }
     }
+
+    private fun enqueue(url: String, title: String, destination: Uri, visibility: Int): Long =
+        downloadManager.enqueue(
+            DownloadManager.Request(url.toUri())
+                .setTitle(title)
+                .setAllowedOverMetered(
+                    appPreferences.getValue(appPreferences.downloadOverMobileData),
+                )
+                .setAllowedOverRoaming(appPreferences.getValue(appPreferences.downloadWhenRoaming))
+                .setNotificationVisibility(visibility)
+                .setDestinationUri(destination),
+        )
 
     private suspend fun downloadTrickplayData(
         itemId: UUID,
@@ -307,28 +283,14 @@ class DownloaderImpl(
                         .div(trickplayInfo.tileWidth * trickplayInfo.tileHeight),
                 )
                 .toInt()
-        val byteArrays = mutableListOf<ByteArray>()
-        for (i in 0..maxIndex) {
-            jellyfinRepository.getTrickplayData(itemId, trickplayInfo.width, i)?.let { byteArray ->
-                byteArrays.add(byteArray)
+        val byteArrays =
+            (0..maxIndex).mapNotNull {
+                jellyfinRepository.getTrickplayData(itemId, trickplayInfo.width, it)
             }
-        }
-        saveTrickplayData(itemId, sourceId, trickplayInfo, byteArrays)
-    }
-
-    private suspend fun saveTrickplayData(
-        itemId: UUID,
-        sourceId: String,
-        trickplayInfo: KanapTrickplayInfo,
-        byteArrays: List<ByteArray>,
-    ) {
-        val basePath = "trickplay/$itemId/$sourceId"
+        val directory = File(context.filesDir, "trickplay/$itemId/$sourceId")
         database.insertTrickplayInfo(trickplayInfo.toKanapTrickplayInfoDto(sourceId))
-        File(context.filesDir, basePath).mkdirs()
-        for ((i, byteArray) in byteArrays.withIndex()) {
-            val file = File(context.filesDir, "$basePath/$i")
-            file.writeBytes(byteArray)
-        }
+        directory.mkdirs()
+        byteArrays.forEachIndexed { i, byteArray -> File(directory, "$i").writeBytes(byteArray) }
     }
 
     private fun startImagesDownloader(item: KanapItem) {
@@ -350,46 +312,37 @@ class DownloadReceiver : BroadcastReceiver() {
             val database = context.kanap.database
             val downloader = context.kanap.downloader
             val repository = context.kanap.repository
-            if (intent.action == "android.intent.action.DOWNLOAD_COMPLETE") {
-                val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
-                if (id != -1L) {
-                    val source = database.getSourceByDownloadId(id)
-                    if (source != null) {
-                        val path = source.path.replace(".download", "")
-                        val successfulRename = File(source.path).renameTo(File(path))
-                        if (successfulRename) {
-                            database.setSourcePath(source.id, path)
-                        } else {
-                            val items = mutableListOf<KanapItem>()
-                            items.addAll(
-                                database.getMovies().map {
-                                    it.toKanapMovie(database, repository.getUserId())
-                                },
-                            )
-                            items.addAll(
-                                database.getEpisodes().map {
-                                    it.toKanapEpisode(database, repository.getUserId())
-                                },
-                            )
+            if (intent.action != "android.intent.action.DOWNLOAD_COMPLETE") return@launchAsync
+            val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
+            if (id == -1L) return@launchAsync
+            val source = database.getSourceByDownloadId(id)
+            if (source != null) {
+                val path = source.path.replace(".download", "")
+                val successfulRename = File(source.path).renameTo(File(path))
+                if (successfulRename) {
+                    database.setSourcePath(source.id, path)
+                } else {
+                    val movies =
+                        database.getMovies().map {
+                            it.toKanapMovie(database, repository.getUserId())
+                        }
+                    val episodes =
+                        database.getEpisodes().map {
+                            it.toKanapEpisode(database, repository.getUserId())
+                        }
 
-                            items
-                                .firstOrNull { it.id == source.itemId }
-                                ?.let {
-                                    downloader.deleteItem(it, source.toKanapSource(database))
-                                }
-                        }
-                    } else {
-                        val mediaStream = database.getMediaStreamByDownloadId(id)
-                        if (mediaStream != null) {
-                            val path = mediaStream.path.replace(".download", "")
-                            val successfulRename = File(mediaStream.path).renameTo(File(path))
-                            if (successfulRename) {
-                                database.setMediaStreamPath(mediaStream.id, path)
-                            } else {
-                                database.deleteMediaStream(mediaStream.id)
-                            }
-                        }
-                    }
+                    (movies + episodes)
+                        .firstOrNull { it.id == source.itemId }
+                        ?.let { downloader.deleteItem(it, source.toKanapSource(database)) }
+                }
+            } else {
+                val mediaStream = database.getMediaStreamByDownloadId(id) ?: return@launchAsync
+                val path = mediaStream.path.replace(".download", "")
+                val successfulRename = File(mediaStream.path).renameTo(File(path))
+                if (successfulRename) {
+                    database.setMediaStreamPath(mediaStream.id, path)
+                } else {
+                    database.deleteMediaStream(mediaStream.id)
                 }
             }
         }

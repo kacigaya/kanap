@@ -43,9 +43,7 @@ class MediaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAction(action: MediaAction) {
         when (action) {
-            is MediaAction.OnRetryClick -> {
-                loadData()
-            }
+            is MediaAction.OnRetryClick -> loadData()
             else -> Unit
         }
     }

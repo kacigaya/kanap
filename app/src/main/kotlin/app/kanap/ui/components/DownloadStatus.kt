@@ -95,10 +95,9 @@ fun DownloadStatus(progress: DownloadProgress?, onArtwork: Boolean = false) {
 fun DownloadError(
     state: DownloaderState,
     onRetryClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(top = Space.S8),
+        modifier = Modifier.fillMaxWidth().padding(top = Space.S8),
         horizontalArrangement = Arrangement.spacedBy(Space.S12),
         verticalAlignment = Alignment.CenterVertically,
     ) {

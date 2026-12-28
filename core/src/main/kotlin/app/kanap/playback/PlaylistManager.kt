@@ -5,10 +5,8 @@ import androidx.core.net.toUri
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
 import app.kanap.data.jellyfin.JellyfinRepository
-import app.kanap.data.model.KanapChapter
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapItem
-import app.kanap.data.model.KanapMovie
 import app.kanap.data.model.KanapSourceType
 import app.kanap.data.model.KanapSources
 import java.util.Locale
@@ -22,24 +20,18 @@ class PlaylistManager(private val repository: JellyfinRepository) {
     private var startItem: KanapItem? = null
     private var items: List<KanapItem> = emptyList()
     private val playerItems: MutableList<PlayerItem> = mutableListOf()
-    var currentItemIndex: Int = 0
+    private var currentItemIndex: Int = 0
 
     suspend fun getInitialItem(
         itemId: UUID,
         itemKind: BaseItemKind,
-        mediaSourceIndex: Int? = null,
-        startFromBeginning: Boolean = false,
+        startFromBeginning: Boolean,
     ): PlayerItem? {
         Timber.d("Retrieving initial player item")
 
         val initialItem =
             when (itemKind) {
-                BaseItemKind.MOVIE -> {
-                    val movie = repository.getMovie(itemId)
-
-                    items = listOf(movie)
-                    movie
-                }
+                BaseItemKind.MOVIE -> repository.getMovie(itemId).also { items = listOf(it) }
                 BaseItemKind.SERIES -> {
                     val nextUpEpisode = repository.getNextUp(itemId).firstOrNull()
 
@@ -47,72 +39,33 @@ class PlaylistManager(private val repository: JellyfinRepository) {
                         if (nextUpEpisode != null) {
                             repository.getSeason(nextUpEpisode.seasonId)
                         } else {
-                            val seasons = repository.getSeasons(itemId)
-                            if (seasons.isEmpty()) {
-                                return null
-                            }
-                            seasons.first()
+                            repository.getSeasons(itemId).firstOrNull() ?: return null
                         }
 
                     val episodes =
-                        repository
-                            .getEpisodes(
-                                seriesId = itemId,
-                                seasonId = season.id,
-                                fields = listOf(ItemFields.CHAPTERS, ItemFields.TRICKPLAY),
-                            )
-                            .filter { !it.missing }
-
-                    if (episodes.isEmpty()) {
-                        return null
-                    }
-
-                    val episode = nextUpEpisode ?: episodes.first()
+                        getEpisodes(itemId, season.id).ifEmpty {
+                            return null
+                        }
 
                     items = episodes
-                    episode
+                    nextUpEpisode ?: episodes.first()
                 }
                 BaseItemKind.SEASON -> {
                     val season = repository.getSeason(itemId)
                     val episodes =
-                        repository
-                            .getEpisodes(
-                                seriesId = season.seriesId,
-                                seasonId = season.id,
-                                fields = listOf(ItemFields.CHAPTERS, ItemFields.TRICKPLAY),
-                            )
-                            .filter { !it.missing }
+                        getEpisodes(season.seriesId, season.id).ifEmpty {
+                            return null
+                        }
 
-                    if (episodes.isEmpty()) {
-                        return null
+                    items = episodes
+                    episodes.first()
+                }
+                BaseItemKind.EPISODE ->
+                    repository.getEpisode(itemId).also {
+                        items = getEpisodes(it.seriesId, it.seasonId)
                     }
-
-                    val episode = episodes.first()
-
-                    items = episodes
-                    episode
-                }
-                BaseItemKind.EPISODE -> {
-                    val episode = repository.getEpisode(itemId)
-
-                    val episodes =
-                        repository
-                            .getEpisodes(
-                                seriesId = episode.seriesId,
-                                seasonId = episode.seasonId,
-                                fields = listOf(ItemFields.CHAPTERS, ItemFields.TRICKPLAY),
-                            )
-                            .filter { !it.missing }
-
-                    items = episodes
-                    episode
-                }
-                else -> null
+                else -> return null
             }
-
-        if (initialItem == null) {
-            return null
-        }
 
         startItem = initialItem
 
@@ -120,97 +73,57 @@ class PlaylistManager(private val repository: JellyfinRepository) {
 
         val playbackPosition =
             if (!startFromBeginning) initialItem.playbackPositionTicks.div(10000) else 0
-        val playerItem = initialItem.toPlayerItem(mediaSourceIndex, playbackPosition)
+        val playerItem = initialItem.toPlayerItem(playbackPosition)
         playerItems.add(playerItem)
 
         return playerItem
     }
 
-    suspend fun getPreviousPlayerItem(): PlayerItem? {
-        Timber.d("Retrieving previous player item")
+    private suspend fun getEpisodes(seriesId: UUID, seasonId: UUID): List<KanapEpisode> =
+        repository
+            .getEpisodes(
+                seriesId = seriesId,
+                seasonId = seasonId,
+                fields = listOf(ItemFields.CHAPTERS, ItemFields.TRICKPLAY),
+            )
+            .filter { !it.missing }
 
-        val itemIndex = currentItemIndex - 1
-        val playerItem =
-            when (startItem) {
-                is KanapMovie -> null
-                is KanapEpisode -> {
-                    if (currentItemIndex == 0) {
-                        null
-                    } else {
-                        val item = items[itemIndex]
-                        if (playerItems.firstOrNull { it.itemId == item.id } == null) {
-                            try {
-                                item.toPlayerItem(null, 0L)
-                            } catch (e: Exception) {
-                                Timber.e("Failed to retrieve previous player item: $e")
-                                null
-                            }
-                        } else {
-                            null
-                        }
-                    }
-                }
-                else -> null
-            }
+    suspend fun getPreviousPlayerItem(): PlayerItem? =
+        getAdjacentPlayerItem("previous", offset = -1, lastIndex = 0)
 
-        if (playerItem != null) {
-            playerItems.add(playerItem)
+    suspend fun getNextPlayerItem(): PlayerItem? =
+        getAdjacentPlayerItem("next", offset = 1, lastIndex = items.lastIndex)
+
+    private suspend fun getAdjacentPlayerItem(
+        name: String,
+        offset: Int,
+        lastIndex: Int,
+    ): PlayerItem? {
+        Timber.d("Retrieving $name player item")
+
+        if (startItem !is KanapEpisode || currentItemIndex == lastIndex) return null
+
+        val item = items[currentItemIndex + offset]
+        if (playerItems.any { it.itemId == item.id }) return null
+
+        return try {
+            item.toPlayerItem(0L).also { playerItems.add(it) }
+        } catch (e: Exception) {
+            Timber.e("Failed to retrieve $name player item: $e")
+            null
         }
-
-        return playerItem
-    }
-
-    suspend fun getNextPlayerItem(): PlayerItem? {
-        Timber.d("Retrieving next player item")
-
-        val itemIndex = currentItemIndex + 1
-        val playerItem =
-            when (startItem) {
-                is KanapMovie -> null
-                is KanapEpisode -> {
-                    if (currentItemIndex == items.lastIndex) {
-                        null
-                    } else {
-                        val item = items[itemIndex]
-                        if (playerItems.firstOrNull { it.itemId == item.id } == null) {
-                            try {
-                                item.toPlayerItem(null, 0L)
-                            } catch (e: Exception) {
-                                Timber.e("Failed to retrieve next player item: $e")
-                                null
-                            }
-                        } else {
-                            null
-                        }
-                    }
-                }
-                else -> null
-            }
-
-        if (playerItem != null) {
-            playerItems.add(playerItem)
-        }
-
-        return playerItem
     }
 
     fun setCurrentMediaItemIndex(itemId: UUID) {
         currentItemIndex = items.indexOfFirst { it.id == itemId }
     }
 
-    private suspend fun KanapItem.toPlayerItem(
-        mediaSourceIndex: Int?,
-        playbackPosition: Long,
-    ): PlayerItem {
+    private suspend fun KanapItem.toPlayerItem(playbackPosition: Long): PlayerItem {
         Timber.d("Converting KanapItem ${this.id} to PlayerItem")
 
         val mediaSources = repository.getMediaSources(id, true)
         val mediaSource =
-            if (mediaSourceIndex == null) {
-                mediaSources.firstOrNull { it.type == KanapSourceType.LOCAL } ?: mediaSources[0]
-            } else {
-                mediaSources[mediaSourceIndex]
-            }
+            mediaSources.firstOrNull { it.type == KanapSourceType.LOCAL } ?: mediaSources[0]
         val externalSubtitles =
             mediaSource.mediaStreams
                 .filter { mediaStream ->
@@ -224,30 +137,13 @@ class PlaylistManager(private val repository: JellyfinRepository) {
                         mediaStream.language,
                         mediaStream.path!!.toUri(),
                         when (mediaStream.codec) {
-                            "subrip" -> MimeTypes.APPLICATION_SUBRIP
+                            "subrip",
                             "webvtt" -> MimeTypes.APPLICATION_SUBRIP
                             "ass" -> MimeTypes.TEXT_SSA
                             else -> MimeTypes.TEXT_UNKNOWN
                         },
                     )
                 }
-        val trickplayInfo =
-            when (this) {
-                is KanapSources -> {
-                    this.trickplayInfo?.get(mediaSource.id)?.let {
-                        TrickplayInfo(
-                            width = it.width,
-                            height = it.height,
-                            tileWidth = it.tileWidth,
-                            tileHeight = it.tileHeight,
-                            thumbnailCount = it.thumbnailCount,
-                            interval = it.interval,
-                            bandwidth = it.bandwidth,
-                        )
-                    }
-                }
-                else -> null
-            }
         return PlayerItem(
             name = name,
             itemId = id,
@@ -258,39 +154,24 @@ class PlaylistManager(private val repository: JellyfinRepository) {
             indexNumber = if (this is KanapEpisode) indexNumber else null,
             indexNumberEnd = if (this is KanapEpisode) indexNumberEnd else null,
             externalSubtitles = externalSubtitles,
-            chapters = chapters.toPlayerChapters(),
-            trickplayInfo = trickplayInfo,
+            chapters = chapters,
+            trickplayInfo = (this as? KanapSources)?.trickplayInfo?.get(mediaSource.id),
             seriesName = if (this is KanapEpisode) seriesName else null,
             logo = if (this is KanapEpisode) images.showLogo else images.logo,
             image = if (this is KanapEpisode) images.primary else images.backdrop,
         )
     }
-
-    private fun List<KanapChapter>.toPlayerChapters(): List<PlayerChapter> {
-        return this.map { chapter ->
-            PlayerChapter(startPosition = chapter.startPosition, name = chapter.name)
-        }
-    }
 }
 
-fun List<Tracks.Group>.getTrackNames(): Array<String> {
-    return this.map { group ->
-            val nameParts: MutableList<String?> = mutableListOf()
-            val format = group.mediaTrackGroup.getFormat(0)
-            nameParts.run {
-                add(format.label)
-                add(
-                    format.language?.let {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-                            Locale.of(it.split("-").last()).displayLanguage
-                        } else {
-                            @Suppress("DEPRECATION") Locale(it.split("-").last()).displayLanguage
-                        }
-                    },
-                )
-                add(format.codecs)
-                filterNotNull().joinToString(separator = " - ")
+fun List<Tracks.Group>.getTrackNames(): List<String> = map { group ->
+    val format = group.mediaTrackGroup.getFormat(0)
+    val language =
+        format.language?.let {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                Locale.of(it.split("-").last()).displayLanguage
+            } else {
+                @Suppress("DEPRECATION") Locale(it.split("-").last()).displayLanguage
             }
         }
-        .toTypedArray()
+    listOfNotNull(format.label, language, format.codecs).joinToString(separator = " - ")
 }

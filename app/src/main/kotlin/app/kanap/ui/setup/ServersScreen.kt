@@ -1,21 +1,17 @@
 package app.kanap.ui.setup
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,10 +56,7 @@ fun ServersScreen(
     LaunchedEffect(true) { viewModel.loadServers() }
 
     ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            is ServersEvent.ServerChanged -> navigateToUsers()
-            else -> Unit
-        }
+        if (event is ServersEvent.ServerChanged) navigateToUsers()
     }
 
     ServersScreenLayout(
@@ -90,9 +81,8 @@ private fun ServersScreenLayout(
     showBack: Boolean = true,
     onAction: (ServersAction) -> Unit,
 ) {
-    var openDeleteDialog by remember { mutableStateOf(false) }
-    var showBottomSheet by remember { mutableStateOf(false) }
     var selectedServer by remember { mutableStateOf<ServerWithAddresses?>(null) }
+    var deleteServer by remember { mutableStateOf<ServerWithAddresses?>(null) }
 
     RootLayout {
         Column(
@@ -103,17 +93,7 @@ private fun ServersScreenLayout(
                     .align(Alignment.Center),
         ) {
             Spacer(modifier = Modifier.weight(0.2f))
-            Image(
-                painter = painterResource(id = CoreR.drawable.ic_banner),
-                contentDescription = null,
-                modifier = Modifier.width(250.dp).align(Alignment.CenterHorizontally),
-            )
-            Spacer(modifier = Modifier.height(32.dp))
-            Text(
-                text = stringResource(CoreR.string.servers),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMediumEmphasized,
-            )
+            SetupHeader(stringResource(CoreR.string.servers))
             Spacer(modifier = Modifier.height(32.dp))
             if (state.servers.isEmpty()) {
                 Text(
@@ -134,26 +114,14 @@ private fun ServersScreenLayout(
                             onClick = {
                                 onAction(ServersAction.OnServerClick(serverId = server.server.id))
                             },
-                            onLongClick = {
-                                selectedServer = server
-                                showBottomSheet = true
-                            },
+                            onLongClick = { selectedServer = server },
                         )
                     }
                 }
             }
         }
         if (showBack) {
-            IconButton(
-                shapes = IconButtonDefaults.shapes(),
-                onClick = { onAction(ServersAction.OnBackClick) },
-                modifier = Modifier.padding(start = 8.dp),
-            ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_arrow_left),
-                    contentDescription = null,
-                )
-            }
+            BackButton(onClick = { onAction(ServersAction.OnBackClick) })
         }
         ExtendedFloatingActionButton(
             onClick = { onAction(ServersAction.OnAddClick) },
@@ -163,45 +131,41 @@ private fun ServersScreenLayout(
         )
     }
 
-    if (openDeleteDialog && selectedServer != null) {
+    deleteServer?.let { server ->
         ConfirmDialog(
             title = stringResource(CoreR.string.remove_server_dialog),
-            text =
-                stringResource(
-                    CoreR.string.remove_server_dialog_text,
-                    selectedServer!!.server.name,
-                ),
+            text = stringResource(CoreR.string.remove_server_dialog_text, server.server.name),
             confirmLabel = stringResource(CoreR.string.remove),
             cancelLabel = stringResource(CoreR.string.cancel),
             onConfirm = {
-                openDeleteDialog = false
-                onAction(ServersAction.DeleteServer(selectedServer!!.server.id))
+                deleteServer = null
+                onAction(ServersAction.DeleteServer(server.server.id))
             },
-            onDismiss = { openDeleteDialog = false },
+            onDismiss = { deleteServer = null },
         )
     }
 
-    if (showBottomSheet && selectedServer != null) {
+    selectedServer?.let { server ->
         ActionSheet(
-            title = selectedServer!!.server.name,
+            title = server.server.name,
             actions =
                 listOf(
                     SheetAction(
                         label = stringResource(CoreR.string.addresses),
                         icon = painterResource(CoreR.drawable.ic_globe),
                         onClick = {
-                            onAction(ServersAction.NavigateToAddresses(selectedServer!!.server.id))
+                            onAction(ServersAction.NavigateToAddresses(server.server.id))
                         },
                     ),
                     SheetAction(
                         label = stringResource(CoreR.string.remove_server_dialog),
                         icon = painterResource(CoreR.drawable.ic_trash),
                         destructive = true,
-                        onClick = { openDeleteDialog = true },
+                        onClick = { deleteServer = server },
                     ),
                 ),
-            onDismiss = { showBottomSheet = false },
-            summary = selectedServer!!.addresses.first().address,
+            onDismiss = { selectedServer = null },
+            summary = server.addresses.first().address,
             icon = painterResource(CoreR.drawable.ic_server),
         )
     }

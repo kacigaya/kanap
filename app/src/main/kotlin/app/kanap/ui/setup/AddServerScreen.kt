@@ -1,7 +1,6 @@
 package app.kanap.ui.setup
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -18,9 +16,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -38,8 +33,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -50,7 +43,6 @@ import app.kanap.core.R as CoreR
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.util.ObserveAsEvents
 import app.kanap.viewmodel.setup.AddServerAction
-import app.kanap.viewmodel.setup.AddServerEvent
 import app.kanap.viewmodel.setup.AddServerState
 import app.kanap.viewmodel.setup.AddServerViewModel
 
@@ -64,19 +56,12 @@ fun AddServerScreen(
 
     LaunchedEffect(true) { viewModel.discoverServers() }
 
-    ObserveAsEvents(viewModel.events) { event ->
-        when (event) {
-            is AddServerEvent.Success -> onSuccess()
-        }
-    }
+    ObserveAsEvents(viewModel.events) { onSuccess() }
 
     AddServerScreenLayout(
         state = state,
         onAction = { action ->
-            when (action) {
-                is AddServerAction.OnBackClick -> onBackClick()
-                else -> Unit
-            }
+            if (action is AddServerAction.OnBackClick) onBackClick()
             viewModel.onAction(action)
         },
     )
@@ -104,17 +89,7 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
                     .align(Alignment.Center)
                     .verticalScroll(scrollState),
         ) {
-            Image(
-                painter = painterResource(id = CoreR.drawable.ic_banner),
-                contentDescription = null,
-                modifier = Modifier.width(250.dp).align(Alignment.CenterHorizontally),
-            )
-            Spacer(modifier = Modifier.height(32.dp))
-            Text(
-                text = stringResource(CoreR.string.add_server),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMediumEmphasized,
-            )
+            SetupHeader(stringResource(CoreR.string.add_server))
             Spacer(modifier = Modifier.height(16.dp))
             AnimatedVisibility(state.discoveredServers.isNotEmpty()) {
                 LazyRow {
@@ -169,13 +144,7 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        IconButton(
-            shapes = IconButtonDefaults.shapes(),
-            onClick = { onAction(AddServerAction.OnBackClick) },
-            modifier = Modifier.padding(start = 8.dp),
-        ) {
-            Icon(painter = painterResource(CoreR.drawable.ic_arrow_left), contentDescription = null)
-        }
+        BackButton(onClick = { onAction(AddServerAction.OnBackClick) })
     }
 }
 

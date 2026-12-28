@@ -77,15 +77,9 @@ class ServersViewModel(application: Application) : AndroidViewModel(application)
 
     fun onAction(action: ServersAction) {
         when (action) {
-            is ServersAction.OnServerClick -> {
-                setCurrentServer(action.serverId)
-            }
-            is ServersAction.OnAddressClick -> {
-                setCurrentAddress(action.addressId)
-            }
-            is ServersAction.DeleteServer -> {
-                deleteServer(action.serverId)
-            }
+            is ServersAction.OnServerClick -> setCurrentServer(action.serverId)
+            is ServersAction.OnAddressClick -> setCurrentAddress(action.addressId)
+            is ServersAction.DeleteServer -> deleteServer(action.serverId)
             else -> Unit
         }
     }

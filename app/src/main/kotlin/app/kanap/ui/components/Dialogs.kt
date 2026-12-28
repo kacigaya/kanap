@@ -39,6 +39,8 @@ import app.kit.theme.Space
 fun BaseDialog(
     title: String,
     onDismiss: () -> Unit,
+    negativeButton: @Composable () -> Unit = {},
+    positiveButton: @Composable () -> Unit = {},
     content: @Composable ColumnScope.(contentPadding: PaddingValues) -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -55,30 +57,17 @@ fun BaseDialog(
                 )
                 Spacer(modifier = Modifier.height(Space.S16))
                 content(PaddingValues(horizontal = Space.S24))
+                Spacer(modifier = Modifier.height(Space.S24))
+                Row(
+                    modifier = Modifier.padding(horizontal = Space.S24).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    negativeButton()
+                    positiveButton()
+                }
+                Spacer(modifier = Modifier.height(Space.S24))
             }
         }
-    }
-}
-
-@Composable
-fun BaseDialog(
-    title: String,
-    onDismiss: () -> Unit,
-    negativeButton: @Composable () -> Unit,
-    positiveButton: @Composable () -> Unit,
-    content: @Composable ColumnScope.(contentPadding: PaddingValues) -> Unit,
-) {
-    BaseDialog(title = title, onDismiss = onDismiss) { contentPadding ->
-        content(contentPadding)
-        Spacer(modifier = Modifier.height(Space.S24))
-        Row(
-            modifier = Modifier.padding(horizontal = Space.S24).fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            negativeButton()
-            positiveButton()
-        }
-        Spacer(modifier = Modifier.height(Space.S24))
     }
 }
 
@@ -111,7 +100,7 @@ private fun BaseDialogButtonsPreview() {
 fun ErrorDialog(exception: Throwable, onDismissRequest: () -> Unit) {
     val context = LocalContext.current
 
-    Dialog(onDismissRequest = { onDismissRequest() }) {
+    Dialog(onDismissRequest = onDismissRequest) {
         Card(
             modifier = Modifier.fillMaxWidth().heightIn(200.dp, max = 540.dp),
             shape = RoundedCornerShape(28.dp),
@@ -154,21 +143,18 @@ fun ErrorDialog(exception: Throwable, onDismissRequest: () -> Unit) {
                     TextButton(
                         onClick = {
                             val sendIntent =
-                                Intent().apply {
-                                    action = Intent.ACTION_SEND
-                                    putExtra(
+                                Intent(Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(
                                         Intent.EXTRA_TEXT,
                                         "${exception.message}\n ${exception.stackTraceToString()}",
                                     )
-                                    type = "text/plain"
-                                }
-                            val shareIntent = Intent.createChooser(sendIntent, null)
-                            context.startActivity(shareIntent)
+                            context.startActivity(Intent.createChooser(sendIntent, null))
                         },
                     ) {
                         Text(stringResource(CoreR.string.share))
                     }
-                    TextButton(onClick = { onDismissRequest() }) {
+                    TextButton(onClick = onDismissRequest) {
                         Text(stringResource(CoreR.string.close))
                     }
                 }

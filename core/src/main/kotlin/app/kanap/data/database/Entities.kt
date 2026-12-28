@@ -37,8 +37,8 @@ data class KanapMovieDto(
     val chapters: List<KanapChapter>?,
 )
 
-fun KanapMovie.toKanapMovieDto(serverId: String? = null): KanapMovieDto {
-    return KanapMovieDto(
+fun KanapMovie.toKanapMovieDto(serverId: String? = null): KanapMovieDto =
+    KanapMovieDto(
         id = id,
         serverId = serverId,
         name = name,
@@ -53,7 +53,6 @@ fun KanapMovie.toKanapMovieDto(serverId: String? = null): KanapMovieDto {
         endDate = endDate,
         chapters = chapters,
     )
-}
 
 @Entity(tableName = "shows")
 data class KanapShowDto(
@@ -70,8 +69,8 @@ data class KanapShowDto(
     val endDate: LocalDateTime?,
 )
 
-fun KanapShow.toKanapShowDto(serverId: String? = null): KanapShowDto {
-    return KanapShowDto(
+fun KanapShow.toKanapShowDto(serverId: String? = null): KanapShowDto =
+    KanapShowDto(
         id = id,
         serverId = serverId,
         name = name,
@@ -84,7 +83,6 @@ fun KanapShow.toKanapShowDto(serverId: String? = null): KanapShowDto {
         productionYear = productionYear,
         endDate = endDate,
     )
-}
 
 @Entity(
     tableName = "seasons",
@@ -108,8 +106,8 @@ data class KanapSeasonDto(
     val indexNumber: Int,
 )
 
-fun KanapSeason.toKanapSeasonDto(): KanapSeasonDto {
-    return KanapSeasonDto(
+fun KanapSeason.toKanapSeasonDto(): KanapSeasonDto =
+    KanapSeasonDto(
         id = id,
         seriesId = seriesId,
         name = name,
@@ -117,7 +115,6 @@ fun KanapSeason.toKanapSeasonDto(): KanapSeasonDto {
         overview = overview,
         indexNumber = indexNumber,
     )
-}
 
 @Entity(
     tableName = "episodes",
@@ -155,8 +152,8 @@ data class KanapEpisodeDto(
     val chapters: List<KanapChapter>?,
 )
 
-fun KanapEpisode.toKanapEpisodeDto(serverId: String? = null): KanapEpisodeDto {
-    return KanapEpisodeDto(
+fun KanapEpisode.toKanapEpisodeDto(serverId: String? = null): KanapEpisodeDto =
+    KanapEpisodeDto(
         id = id,
         serverId = serverId,
         seasonId = seasonId,
@@ -172,7 +169,6 @@ fun KanapEpisode.toKanapEpisodeDto(serverId: String? = null): KanapEpisodeDto {
         communityRating = communityRating,
         chapters = chapters,
     )
-}
 
 @Entity(tableName = "sources")
 data class KanapSourceDto(
@@ -184,15 +180,14 @@ data class KanapSourceDto(
     val downloadId: Long? = null,
 )
 
-fun KanapSource.toKanapSourceDto(itemId: UUID, path: String): KanapSourceDto {
-    return KanapSourceDto(
+fun KanapSource.toKanapSourceDto(itemId: UUID, path: String): KanapSourceDto =
+    KanapSourceDto(
         id = id,
         itemId = itemId,
         name = name,
         type = KanapSourceType.LOCAL,
         path = path,
     )
-}
 
 @Entity(tableName = "mediastreams")
 data class KanapMediaStreamDto(
@@ -217,8 +212,8 @@ fun KanapMediaStream.toKanapMediaStreamDto(
     id: UUID,
     sourceId: String,
     path: String,
-): KanapMediaStreamDto {
-    return KanapMediaStreamDto(
+): KanapMediaStreamDto =
+    KanapMediaStreamDto(
         id = id,
         sourceId = sourceId,
         title = title,
@@ -234,7 +229,6 @@ fun KanapMediaStream.toKanapMediaStreamDto(
         width = width,
         videoDoViTitle = videoDoViTitle,
     )
-}
 
 @Entity(tableName = "segments", primaryKeys = ["itemId", "type"])
 data class KanapSegmentDto(
@@ -244,14 +238,13 @@ data class KanapSegmentDto(
     val endTicks: Long,
 )
 
-fun KanapSegment.toKanapSegmentsDto(itemId: UUID): KanapSegmentDto {
-    return KanapSegmentDto(
+fun KanapSegment.toKanapSegmentsDto(itemId: UUID): KanapSegmentDto =
+    KanapSegmentDto(
         itemId = itemId,
         type = type,
         startTicks = startTicks,
         endTicks = endTicks,
     )
-}
 
 @Entity(
     tableName = "trickplayInfos",
@@ -276,8 +269,8 @@ data class KanapTrickplayInfoDto(
     val bandwidth: Int,
 )
 
-fun KanapTrickplayInfo.toKanapTrickplayInfoDto(sourceId: String): KanapTrickplayInfoDto {
-    return KanapTrickplayInfoDto(
+fun KanapTrickplayInfo.toKanapTrickplayInfoDto(sourceId: String): KanapTrickplayInfoDto =
+    KanapTrickplayInfoDto(
         sourceId = sourceId,
         width = width,
         height = height,
@@ -287,7 +280,6 @@ fun KanapTrickplayInfo.toKanapTrickplayInfoDto(sourceId: String): KanapTrickplay
         interval = interval,
         bandwidth = bandwidth,
     )
-}
 
 @Entity(tableName = "userdata", primaryKeys = ["userId", "itemId"])
 data class KanapUserDataDto(
@@ -299,12 +291,11 @@ data class KanapUserDataDto(
     val toBeSynced: Boolean = false,
 )
 
-fun KanapItem.toKanapUserDataDto(userId: UUID): KanapUserDataDto {
-    return KanapUserDataDto(
+fun KanapItem.toKanapUserDataDto(userId: UUID): KanapUserDataDto =
+    KanapUserDataDto(
         userId = userId,
         itemId = id,
         played = played,
         favorite = favorite,
         playbackPositionTicks = playbackPositionTicks,
     )
-}

@@ -8,12 +8,13 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import app.kanap.data.model.KanapSeason
+import app.kanap.data.model.CollectionType
 import app.kanap.tv.ui.detail.MovieScreen
 import app.kanap.tv.ui.detail.SeasonScreen
 import app.kanap.tv.ui.detail.ShowScreen
@@ -21,7 +22,6 @@ import app.kanap.tv.ui.home.MainScreen
 import app.kanap.tv.ui.library.LibraryScreen
 import app.kanap.tv.ui.player.PlayerScreen
 import app.kanap.tv.ui.settings.SettingsScreen
-import app.kanap.tv.ui.settings.SettingsSubScreen
 import app.kanap.tv.ui.setup.AddServerScreen
 import app.kanap.tv.ui.setup.LoginScreen
 import app.kanap.tv.ui.setup.PermissionScreen
@@ -30,27 +30,25 @@ import app.kanap.tv.ui.setup.UsersScreen
 import app.kanap.tv.ui.setup.WelcomeScreen
 import app.kanap.util.navigateOrReuse
 import app.kanap.util.resumedAction
+import app.kanap.viewmodel.MainState
 import app.kanap.viewmodel.setup.PermissionAction
 import app.kanap.viewmodel.setup.PermissionViewModel
 import java.util.UUID
 import org.jellyfin.sdk.model.api.BaseItemKind
 
 @Composable
-fun TvRoot(
-    hasServers: Boolean,
-    hasCurrentServer: Boolean,
-    hasCurrentUser: Boolean,
-) {
-    val setupComplete = hasServers && hasCurrentServer && hasCurrentUser
+fun TvRoot(state: MainState) {
+    val setupComplete = state.hasServers && state.hasCurrentServer && state.hasCurrentUser
 
-    val setupStartRoute: NavKey =
+    val startRoute: NavKey =
         when {
-            hasServers && hasCurrentServer -> UsersRoute
-            hasServers -> ServersRoute
+            setupComplete -> MainRoute
+            state.hasServers && state.hasCurrentServer -> UsersRoute
+            state.hasServers -> ServersRoute
             else -> WelcomeRoute
         }
 
-    val backStack = rememberNavBackStack(if (setupComplete) MainRoute else setupStartRoute)
+    val backStack = rememberNavBackStack(startRoute)
 
     // The entry decorators hold the per-entry SavedState and ViewModel stores. They must be
     // hoisted here so the retained state survives the setup/main switch.
@@ -68,17 +66,9 @@ fun TvRoot(
     val appliedSetupMode = remember { AppliedSetupMode(setupComplete) }
     if (appliedSetupMode.setupComplete != setupComplete) {
         backStack.clear()
-        backStack.add(if (setupComplete) MainRoute else setupStartRoute)
+        backStack.add(startRoute)
         appliedSetupMode.setupComplete = setupComplete
     }
-
-    val navigate: (NavKey) -> Unit = backStack::add
-    val navigateToMain: () -> Unit = {
-        backStack.clear()
-        backStack.add(MainRoute)
-    }
-    val navigateOrReuse: (NavKey) -> Unit = backStack::navigateOrReuse
-    val goBack: () -> Unit = { backStack.removeLastOrNull() }
 
     // The activity-scoped permission ViewModel is shared by the interstitial and the setup screen.
     val permissionViewModel: PermissionViewModel = viewModel()
@@ -100,11 +90,8 @@ fun TvRoot(
             entryProvider =
                 entryProvider {
                     tvEntries(
+                        backStack = backStack,
                         inMainMode = setupComplete,
-                        navigate = navigate,
-                        navigateToMain = navigateToMain,
-                        navigateOrReuse = navigateOrReuse,
-                        goBack = goBack,
                         permissionViewModel = permissionViewModel,
                         permissionApplicable = permissionState.currentRequest != null,
                     )
@@ -120,14 +107,55 @@ fun TvRoot(
 private class AppliedSetupMode(var setupComplete: Boolean)
 
 private fun EntryProviderScope<NavKey>.tvEntries(
+    backStack: NavBackStack<NavKey>,
     inMainMode: Boolean,
-    navigate: (NavKey) -> Unit,
-    navigateToMain: () -> Unit,
-    navigateOrReuse: (NavKey) -> Unit,
-    goBack: () -> Unit,
     permissionViewModel: PermissionViewModel,
     permissionApplicable: Boolean,
 ) {
+    val navigate: (NavKey) -> Unit = backStack::add
+
+    @Composable
+    fun navigateToMain(): () -> Unit =
+        if (inMainMode) {
+            // Switching users does not change the setup condition: navigate to Main.
+            dropUnlessResumed {
+                backStack.clear()
+                backStack.add(MainRoute)
+            }
+        } else {
+            // Selecting a user or logging in completes the setup: the live condition switches to
+            // Main.
+            {}
+        }
+
+    @Composable
+    fun navigateToLibrary() =
+        resumedAction { libraryId: UUID, libraryName: String, libraryType: CollectionType ->
+            navigate(
+                LibraryRoute(
+                    libraryId = libraryId.toString(),
+                    libraryName = libraryName,
+                    libraryType = libraryType,
+                ),
+            )
+        }
+
+    @Composable
+    fun navigateToPlayer(itemKind: BaseItemKind) = resumedAction { itemId: UUID ->
+        navigate(PlayerRoute(itemId = itemId.toString(), itemKind = itemKind.serialName))
+    }
+
+    @Composable
+    fun Settings(indexes: List<Int>) {
+        SettingsScreen(
+            indexes = indexes,
+            navigateToUsers = dropUnlessResumed { navigate(UsersRoute) },
+            navigateToServers = dropUnlessResumed { navigate(ServersRoute) },
+            navigateToSubSettings =
+                resumedAction { subIndexes -> navigate(SettingsSubRoute(indexes = subIndexes)) },
+        )
+    }
+
     entry<WelcomeRoute> {
         WelcomeScreen(
             onContinueClick =
@@ -142,31 +170,23 @@ private fun EntryProviderScope<NavKey>.tvEntries(
             onDecided =
                 dropUnlessResumed {
                     // Pop the permission entry so back from Servers returns to Welcome.
-                    goBack()
+                    backStack.removeLastOrNull()
                     navigate(ServersRoute)
                 },
         )
     }
     entry<ServersRoute> {
         ServersScreen(
-            navigateToUsers = dropUnlessResumed { navigateOrReuse(UsersRoute) },
+            navigateToUsers = dropUnlessResumed { backStack.navigateOrReuse(UsersRoute) },
             onAddClick = dropUnlessResumed { navigate(AddServerRoute) },
         )
     }
     entry<AddServerRoute> {
-        AddServerScreen(onSuccess = dropUnlessResumed { navigateOrReuse(UsersRoute) })
+        AddServerScreen(onSuccess = dropUnlessResumed { backStack.navigateOrReuse(UsersRoute) })
     }
     entry<UsersRoute> {
         UsersScreen(
-            navigateToHome =
-                if (inMainMode) {
-                    // Switching users does not change the setup condition: navigate to Main.
-                    dropUnlessResumed { navigateToMain() }
-                } else {
-                    // Selecting a user completes the setup: the live condition switches to Main.
-                    {}
-                },
-            onChangeServerClick = dropUnlessResumed { navigateOrReuse(ServersRoute) },
+            navigateToHome = navigateToMain(),
             onAddClick = dropUnlessResumed { navigate(LoginRoute()) },
             onPublicUserClick =
                 resumedAction { username -> navigate(LoginRoute(username = username)) },
@@ -174,30 +194,15 @@ private fun EntryProviderScope<NavKey>.tvEntries(
     }
     entry<LoginRoute> { key ->
         LoginScreen(
-            onSuccess =
-                if (inMainMode) {
-                    dropUnlessResumed { navigateToMain() }
-                } else {
-                    // A successful login completes the setup: the live condition switches to Main.
-                    {}
-                },
-            onChangeServerClick = dropUnlessResumed { navigateOrReuse(ServersRoute) },
+            onSuccess = navigateToMain(),
+            onChangeServerClick = dropUnlessResumed { backStack.navigateOrReuse(ServersRoute) },
             prefilledUsername = key.username,
         )
     }
     entry<MainRoute> {
         MainScreen(
             navigateToSettings = dropUnlessResumed { navigate(SettingsRoute) },
-            navigateToLibrary =
-                resumedAction { libraryId, libraryName, libraryType ->
-                    navigate(
-                        LibraryRoute(
-                            libraryId = libraryId.toString(),
-                            libraryName = libraryName,
-                            libraryType = libraryType,
-                        ),
-                    )
-                },
+            navigateToLibrary = navigateToLibrary(),
             navigateToMovie = resumedAction { itemId -> navigate(MovieRoute(itemId.toString())) },
             navigateToShow = resumedAction { itemId -> navigate(ShowRoute(itemId.toString())) },
             navigateToPlayer =
@@ -213,16 +218,7 @@ private fun EntryProviderScope<NavKey>.tvEntries(
             libraryId = UUID.fromString(key.libraryId),
             libraryName = key.libraryName,
             libraryType = key.libraryType,
-            navigateToLibrary =
-                resumedAction { libraryId, libraryName, libraryType ->
-                    navigate(
-                        LibraryRoute(
-                            libraryId = libraryId.toString(),
-                            libraryName = libraryName,
-                            libraryType = libraryType,
-                        ),
-                    )
-                },
+            navigateToLibrary = navigateToLibrary(),
             navigateToMovie = resumedAction { itemId -> navigate(MovieRoute(itemId.toString())) },
             navigateToShow = resumedAction { itemId -> navigate(ShowRoute(itemId.toString())) },
         )
@@ -230,74 +226,29 @@ private fun EntryProviderScope<NavKey>.tvEntries(
     entry<MovieRoute> { key ->
         MovieScreen(
             movieId = UUID.fromString(key.itemId),
-            navigateToPlayer =
-                resumedAction { itemId ->
-                    navigate(
-                        PlayerRoute(
-                            itemId = itemId.toString(),
-                            itemKind = BaseItemKind.MOVIE.serialName,
-                        ),
-                    )
-                },
+            navigateToPlayer = navigateToPlayer(BaseItemKind.MOVIE),
         )
     }
     entry<ShowRoute> { key ->
         ShowScreen(
             showId = UUID.fromString(key.itemId),
-            navigateToItem =
-                resumedAction { item ->
-                    when (item) {
-                        is KanapSeason -> navigate(SeasonRoute(seasonId = item.id.toString()))
-                        else -> Unit
-                    }
-                },
-            navigateToPlayer =
-                resumedAction { itemId ->
-                    navigate(
-                        PlayerRoute(
-                            itemId = itemId.toString(),
-                            itemKind = BaseItemKind.SERIES.serialName,
-                        ),
-                    )
-                },
+            navigateToSeason =
+                resumedAction { itemId -> navigate(SeasonRoute(seasonId = itemId.toString())) },
+            navigateToPlayer = navigateToPlayer(BaseItemKind.SERIES),
         )
     }
     entry<SeasonRoute> { key ->
         SeasonScreen(
             seasonId = UUID.fromString(key.seasonId),
-            navigateToPlayer =
-                resumedAction { itemId ->
-                    navigate(
-                        PlayerRoute(
-                            itemId = itemId.toString(),
-                            itemKind = BaseItemKind.SEASON.serialName,
-                        ),
-                    )
-                },
+            navigateToPlayer = navigateToPlayer(BaseItemKind.SEASON),
         )
     }
     entry<PlayerRoute> { key ->
         PlayerScreen(
             itemId = UUID.fromString(key.itemId),
             itemKind = key.itemKind,
-            startFromBeginning = false,
         )
     }
-    entry<SettingsRoute> {
-        SettingsScreen(
-            navigateToUsers = dropUnlessResumed { navigate(UsersRoute) },
-            navigateToServers = dropUnlessResumed { navigate(ServersRoute) },
-            navigateToSubSettings =
-                resumedAction { indexes -> navigate(SettingsSubRoute(indexes = indexes)) },
-        )
-    }
-    entry<SettingsSubRoute> { key ->
-        SettingsSubScreen(
-            indexes = key.indexes,
-            navigateToUsers = dropUnlessResumed { navigate(UsersRoute) },
-            navigateToServers = dropUnlessResumed { navigate(ServersRoute) },
-            navigateToSubSettings =
-                resumedAction { indexes -> navigate(SettingsSubRoute(indexes = indexes)) },
-        )
-    }
+    entry<SettingsRoute> { Settings(indexes = emptyList()) }
+    entry<SettingsSubRoute> { key -> Settings(indexes = key.indexes) }
 }

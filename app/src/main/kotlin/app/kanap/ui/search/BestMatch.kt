@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,10 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.kanap.core.R as CoreR
 import app.kanap.data.model.KanapEpisode
@@ -49,11 +46,11 @@ import app.kanap.ui.components.ItemTitle
 import app.kanap.ui.components.LocalArtworkTransitions
 import app.kanap.ui.components.artworkSource
 import app.kanap.ui.components.rememberArtworkToken
+import app.kanap.ui.explore.Artwork
 import app.kanap.ui.explore.HeroScrim
 import app.kanap.ui.explore.mediaDetails
 import app.kanap.viewmodel.SearchAction
 import app.kit.theme.Space
-import coil3.compose.AsyncImage
 
 private val BestHeight = 160.dp
 
@@ -123,17 +120,14 @@ internal fun BestMatch(item: KanapItem, onAction: (SearchAction) -> Unit) {
             onAction(SearchAction.OnItemClick(item))
         },
         background = {
-            AsyncImage(
-                model = item.images.backdrop ?: item.images.primary,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            Artwork(
+                url = item.images.backdrop ?: item.images.primary,
                 modifier =
                     Modifier.artworkSource(
-                            token,
-                            Direction.HORIZONTAL,
-                            RoundedCornerShape(DeckCorner),
-                        )
-                        .fillMaxSize(),
+                        token,
+                        Direction.HORIZONTAL,
+                        RoundedCornerShape(DeckCorner),
+                    ),
             )
         },
         button = {
@@ -159,14 +153,7 @@ internal fun BestRequest(media: SeerrMedia, onClick: () -> Unit) {
         logo = null,
         details = mediaDetails(media),
         onClick = onClick,
-        background = {
-            AsyncImage(
-                model = media.backdropUrl ?: media.posterUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        },
+        background = { Artwork(media.backdropUrl ?: media.posterUrl) },
         button = {
             if (media.status.canRequest || media.status == SeerrStatus.PARTIALLY_AVAILABLE) {
                 CardButton(

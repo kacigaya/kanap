@@ -44,8 +44,8 @@ suspend fun MediaSourceInfo.toKanapSource(
     )
 }
 
-fun MediaStream.toKanapMediaStream(jellyfinRepository: JellyfinRepository): KanapMediaStream {
-    return KanapMediaStream(
+fun MediaStream.toKanapMediaStream(jellyfinRepository: JellyfinRepository): KanapMediaStream =
+    KanapMediaStream(
         title = title.orEmpty(),
         displayTitle = displayTitle,
         language = language.orEmpty(),
@@ -59,13 +59,11 @@ fun MediaStream.toKanapMediaStream(jellyfinRepository: JellyfinRepository): Kana
         width = width,
         videoDoViTitle = videoDoViTitle,
     )
-}
 
-fun BaseItemDto.toKanapChapters(): List<KanapChapter> {
-    return chapters?.map { chapter ->
+fun BaseItemDto.toKanapChapters(): List<KanapChapter> =
+    chapters?.map { chapter ->
         KanapChapter(startPosition = chapter.startPositionTicks / 10000, name = chapter.name)
     } ?: emptyList()
-}
 
 private fun MediaSegmentType.toKanapSegmentType(): KanapSegmentType =
     when (this) {
@@ -77,16 +75,15 @@ private fun MediaSegmentType.toKanapSegmentType(): KanapSegmentType =
         MediaSegmentType.COMMERCIAL -> KanapSegmentType.COMMERCIAL
     }
 
-fun MediaSegmentDto.toKanapSegment(): KanapSegment {
-    return KanapSegment(
+fun MediaSegmentDto.toKanapSegment(): KanapSegment =
+    KanapSegment(
         type = type.toKanapSegmentType(),
         startTicks = startTicks / 10000,
         endTicks = endTicks / 10000,
     )
-}
 
-fun TrickplayInfoDto.toKanapTrickplayInfo(): KanapTrickplayInfo {
-    return KanapTrickplayInfo(
+fun TrickplayInfoDto.toKanapTrickplayInfo(): KanapTrickplayInfo =
+    KanapTrickplayInfo(
         width = width,
         height = height,
         tileWidth = tileWidth,
@@ -95,4 +92,3 @@ fun TrickplayInfoDto.toKanapTrickplayInfo(): KanapTrickplayInfo {
         interval = interval,
         bandwidth = bandwidth,
     )
-}

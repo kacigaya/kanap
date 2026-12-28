@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -54,9 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -215,14 +212,10 @@ private fun ChapterList(controls: PlayerControlsState, onSelect: (Long) -> Unit)
                 horizontalArrangement = Arrangement.spacedBy(Space.S12),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                controls.trickplay?.imageAt(chapter.startPosition)?.let {
-                    Image(
-                        bitmap = it.asImageBitmap(),
-                        contentDescription = null,
-                        modifier = Modifier.size(96.dp, 54.dp).clip(MaterialTheme.shapes.small),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
+                Thumbnail(
+                    image = controls.trickplay?.imageAt(chapter.startPosition),
+                    modifier = Modifier.size(96.dp, 54.dp).clip(MaterialTheme.shapes.small),
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = chapterTitle(chapters, index),

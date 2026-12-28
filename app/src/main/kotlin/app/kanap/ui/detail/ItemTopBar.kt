@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,10 +32,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.kanap.core.R as CoreR
+import app.kanap.ui.components.IconAction
 import app.kanap.ui.components.rememberSafePadding
 import app.kanap.ui.theme.KanapTheme
 import app.kit.theme.Space
@@ -87,7 +84,7 @@ fun ItemTopBar(
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val container by
         animateColorAsState(
-            if (covered) Color.Black.copy(alpha = 0f) else Color.Black.copy(alpha = 0.6f),
+            Color.Black.copy(alpha = if (covered) 0f else 0.6f),
             effects,
             label = "button container",
         )
@@ -119,26 +116,18 @@ fun ItemTopBar(
                 containerColor = container,
                 contentColor = contentColor,
             )
-        IconButton(
-            shapes = IconButtonDefaults.shapes(),
+        IconAction(
+            icon = CoreR.drawable.ic_arrow_left,
+            label = stringResource(CoreR.string.back),
             onClick = onBackClick,
             colors = colors,
-        ) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_arrow_left),
-                contentDescription = stringResource(CoreR.string.back),
-            )
-        }
-        IconButton(
-            shapes = IconButtonDefaults.shapes(),
+        )
+        IconAction(
+            icon = CoreR.drawable.ic_home,
+            label = stringResource(CoreR.string.title_home),
             onClick = onHomeClick,
             colors = colors,
-        ) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_home),
-                contentDescription = stringResource(CoreR.string.title_home),
-            )
-        }
+        )
         content(
             ButtonDefaults.buttonColors(containerColor = container, contentColor = contentColor),
         )

@@ -87,6 +87,8 @@ import app.kanap.ui.player.onControlsAction
 import app.kanap.ui.player.rememberPlayerControlsState
 import app.kanap.ui.player.rememberPlayerOptionsState
 import app.kanap.ui.player.rememberPlayerPane
+import app.kanap.ui.player.restoreBrightness
+import app.kanap.ui.player.setBrightness
 import app.kanap.ui.theme.KanapTheme
 import app.kanap.viewmodel.PlayerEvents
 import app.kanap.viewmodel.PlayerViewModel
@@ -99,7 +101,7 @@ import timber.log.Timber
 
 var isControlsLocked: Boolean = false
 
-fun Context.startPlayer(item: KanapItem) {
+fun Context.startPlayer(item: KanapItem, startFromBeginning: Boolean = false) {
     val kind =
         when (item) {
             is KanapEpisode -> BaseItemKind.EPISODE
@@ -110,22 +112,25 @@ fun Context.startPlayer(item: KanapItem) {
     startActivity(
         Intent(this, PlayerActivity::class.java)
             .putExtra("itemId", item.id.toString())
-            .putExtra("itemKind", kind.serialName),
+            .putExtra("itemKind", kind.serialName)
+            .putExtra("startFromBeginning", startFromBeginning),
     )
 }
 
 private const val SUBTITLES_ABOVE_TOOLS = 0.32f
 
-class PlayerActivity : BasePlayerActivity() {
+class PlayerActivity : AppCompatActivity() {
 
     private val appPreferences by lazy { kanap.preferences }
 
     lateinit var binding: ActivityPlayerBinding
     private var playerGestureHelper: PlayerGestureHelper? = null
-    override val viewModel: PlayerViewModel by viewModels()
+    val viewModel: PlayerViewModel by viewModels()
     private val overlayState = PlayerOverlayState()
     private var isPip by mutableStateOf(false)
     private var wasZoom: Boolean = false
+    private lateinit var mediaSession: MediaSession
+    private var wasPip: Boolean = false
     private var pictureScale = 1f
     private var pictureOffset = Offset.Zero
 
@@ -146,10 +151,7 @@ class PlayerActivity : BasePlayerActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val itemId = UUID.fromString(intent.extras!!.getString("itemId"))
-        val itemKind = intent.extras!!.getString("itemKind")
-        val startFromBeginning = intent.extras!!.getBoolean("startFromBeginning")
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         binding = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -195,9 +197,7 @@ class PlayerActivity : BasePlayerActivity() {
                 launch {
                     viewModel.uiState.collect { uiState ->
                         Timber.d("$uiState")
-                        playerGestureHelper?.let {
-                            it.currentTrickplay = uiState.currentTrickplay
-                        }
+                        playerGestureHelper?.currentTrickplay = uiState.currentTrickplay
                     }
                 }
 
@@ -245,12 +245,17 @@ class PlayerActivity : BasePlayerActivity() {
             }
         }
 
-        viewModel.initializePlayer(
-            itemId = itemId,
-            itemKind = itemKind ?: "",
-            startFromBeginning = startFromBeginning,
-        )
+        initializePlayer()
         hideSystemUI()
+    }
+
+    private fun initializePlayer() {
+        val extras = intent.extras!!
+        viewModel.initializePlayer(
+            itemId = UUID.fromString(extras.getString("itemId")),
+            itemKind = extras.getString("itemKind") ?: "",
+            startFromBeginning = extras.getBoolean("startFromBeginning"),
+        )
     }
 
     @Composable
@@ -354,7 +359,7 @@ class PlayerActivity : BasePlayerActivity() {
                             PlayerPanelActions(
                                 onPanelChange = { overlayState.panel = it },
                                 onChapterSelect = viewModel.player::seekTo,
-                                onSpeedSelect = viewModel::selectSpeed,
+                                onSpeedSelect = viewModel.player::setPlaybackSpeed,
                                 onAudioSelect = {
                                     viewModel.switchToTrack(C.TRACK_TYPE_AUDIO, it)
                                 },
@@ -496,15 +501,7 @@ class PlayerActivity : BasePlayerActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
 
-        val itemId = UUID.fromString(intent.extras!!.getString("itemId"))
-        val itemKind = intent.extras!!.getString("itemKind")
-        val startFromBeginning = intent.extras!!.getBoolean("startFromBeginning")
-
-        viewModel.initializePlayer(
-            itemId = itemId,
-            itemKind = itemKind ?: "",
-            startFromBeginning = startFromBeginning,
-        )
+        initializePlayer()
     }
 
     override fun onUserLeaveHint() {
@@ -533,39 +530,25 @@ class PlayerActivity : BasePlayerActivity() {
     private fun pipParams(
         enableAutoEnter: Boolean = viewModel.player.isPlaying,
     ): PictureInPictureParams {
-        val displayAspectRatio = Rational(binding.playerView.width, binding.playerView.height)
+        val view = binding.playerView
+        val displayAspectRatio = Rational(view.width, view.height)
 
+        val video = view.player!!.videoSize
         val aspectRatio =
-            binding.playerView.player?.videoSize?.let {
-                Rational(
-                    it.width.coerceAtMost((it.height * 2.39f).toInt()),
-                    it.height.coerceAtMost((it.width * 2.39f).toInt()),
-                )
-            }
+            Rational(
+                video.width.coerceAtMost((video.height * 2.39f).toInt()),
+                video.height.coerceAtMost((video.width * 2.39f).toInt()),
+            )
 
         val sourceRectHint =
-            if (displayAspectRatio < aspectRatio!!) {
-                val space =
-                    ((binding.playerView.height -
-                            (binding.playerView.width.toFloat() / aspectRatio.toFloat())) / 2)
-                        .toInt()
-                Rect(
-                    0,
-                    space,
-                    binding.playerView.width,
-                    (binding.playerView.width.toFloat() / aspectRatio.toFloat()).toInt() + space,
-                )
+            if (displayAspectRatio < aspectRatio) {
+                val height = view.width / aspectRatio.toFloat()
+                val space = ((view.height - height) / 2).toInt()
+                Rect(0, space, view.width, height.toInt() + space)
             } else {
-                val space =
-                    ((binding.playerView.width -
-                            (binding.playerView.height.toFloat() * aspectRatio.toFloat())) / 2)
-                        .toInt()
-                Rect(
-                    space,
-                    0,
-                    (binding.playerView.height.toFloat() * aspectRatio.toFloat()).toInt() + space,
-                    binding.playerView.height,
-                )
+                val width = view.height * aspectRatio.toFloat()
+                val space = ((view.width - width) / 2).toInt()
+                Rect(space, 0, width.toInt() + space, view.height)
             }
 
         val builder =
@@ -597,52 +580,23 @@ class PlayerActivity : BasePlayerActivity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         viewModel.isInPictureInPictureMode = isInPictureInPictureMode
         isPip = isInPictureInPictureMode
-        when (isInPictureInPictureMode) {
-            true -> {
-                binding.playerView.useController = false
-                overlayState.message = null
-                if (overlayState.panel != null) closePanel()
+        if (isInPictureInPictureMode) {
+            binding.playerView.useController = false
+            overlayState.message = null
+            if (overlayState.panel != null) closePanel()
 
-                wasZoom = playerGestureHelper?.isZoomEnabled == true
-                playerGestureHelper?.updateZoomMode(false)
+            wasZoom = playerGestureHelper?.isZoomEnabled == true
+            playerGestureHelper?.updateZoomMode(false)
 
-                // Brightness mode Auto
-                window.attributes =
-                    window.attributes.apply {
-                        screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                    }
-            }
+            // Brightness mode Auto
+            window.setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+        } else {
+            binding.playerView.useController = true
+            playerGestureHelper?.updateZoomMode(wasZoom)
 
-            false -> {
-                binding.playerView.useController = true
-                playerGestureHelper?.updateZoomMode(wasZoom)
-
-                // Override auto brightness
-                if (
-                    appPreferences.getValue(appPreferences.playerGesturesVB) &&
-                        appPreferences.getValue(appPreferences.playerGesturesBrightnessRemember)
-                ) {
-                    window.attributes =
-                        window.attributes.apply {
-                            screenBrightness =
-                                appPreferences.getValue(appPreferences.playerBrightness)
-                        }
-                }
-            }
+            // Override auto brightness
+            window.restoreBrightness(appPreferences)
         }
-    }
-}
-
-abstract class BasePlayerActivity : AppCompatActivity() {
-
-    abstract val viewModel: PlayerViewModel
-
-    private lateinit var mediaSession: MediaSession
-    private var wasPip: Boolean = false
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
     }
 
     override fun onStart() {
@@ -684,7 +638,7 @@ abstract class BasePlayerActivity : AppCompatActivity() {
         }
     }
 
-    protected fun hideSystemUI() {
+    private fun hideSystemUI() {
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())

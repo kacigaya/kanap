@@ -88,12 +88,7 @@ class NavigationState(
             )
         }
 
-        return if (topLevelRoute == startRoute) {
-                listOf(startRoute)
-            } else {
-                listOf(startRoute, topLevelRoute)
-            }
-            .flatMap { decoratedEntries[it] ?: emptyList() }
+        return setOf(startRoute, topLevelRoute).flatMap { decoratedEntries[it] ?: emptyList() }
     }
 
     /** Returns the back stack of the currently active top level route. */
@@ -127,12 +122,9 @@ class Navigator(private val state: NavigationState) {
      * start route's stack instead.
      */
     fun goBack() {
-        val currentStack =
-            state.backStacks[state.topLevelRoute]
-                ?: error("Stack for ${state.topLevelRoute} not found")
-        val currentRoute = currentStack.last()
+        val currentStack = state.currentBackStack()
 
-        if (currentRoute == state.topLevelRoute) {
+        if (currentStack.last() == state.topLevelRoute) {
             state.topLevelRoute = state.startRoute
         } else {
             currentStack.removeLastOrNull()
@@ -150,9 +142,6 @@ class Navigator(private val state: NavigationState) {
      * (everything above it is popped). Otherwise, a new instance is pushed.
      */
     fun navigateOrReuse(route: NavKey) {
-        val currentStack =
-            state.backStacks[state.topLevelRoute]
-                ?: error("Stack for ${state.topLevelRoute} not found")
-        currentStack.navigateOrReuse(route)
+        state.currentBackStack().navigateOrReuse(route)
     }
 }

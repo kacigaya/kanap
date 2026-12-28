@@ -1,7 +1,9 @@
 package app.kanap.ui.detail
 
 import android.app.DownloadManager
+import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +39,7 @@ import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +53,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,10 +73,12 @@ import app.kanap.data.model.isDownloaded
 import app.kanap.download.DownloadProgress
 import app.kanap.preview.dummyEpisode
 import app.kanap.preview.dummyMovie
+import app.kanap.startPlayer
 import app.kanap.ui.components.CancelDownloadDialog
 import app.kanap.ui.components.DeleteDownloadDialog
 import app.kanap.ui.components.DownloadError
 import app.kanap.ui.components.DownloadStatus
+import app.kanap.ui.components.LocalOfflineMode
 import app.kanap.ui.components.LocalSnackbar
 import app.kanap.ui.components.StorageSheet
 import app.kanap.ui.components.number
@@ -80,28 +86,48 @@ import app.kanap.ui.components.playedFraction
 import app.kanap.ui.components.storageLocations
 import app.kanap.ui.components.timeLeftText
 import app.kanap.ui.theme.KanapTheme
+import app.kanap.util.ObserveAsEvents
+import app.kanap.viewmodel.downloads.DownloaderAction
+import app.kanap.viewmodel.downloads.DownloaderEvent
 import app.kanap.viewmodel.downloads.DownloaderState
+import app.kanap.viewmodel.downloads.DownloaderViewModel
 import app.kit.theme.Space
 import kotlinx.coroutines.launch
+
+@Composable
+internal fun DownloaderEffects(
+    viewModel: DownloaderViewModel,
+    item: KanapItem?,
+    navigateBack: () -> Unit,
+    reload: () -> Unit,
+) {
+    val isOfflineMode = LocalOfflineMode.current
+
+    LaunchedEffect(item) { item?.let { viewModel.update(it) } }
+
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            is DownloaderEvent.Successful -> reload()
+            is DownloaderEvent.Deleted -> if (isOfflineMode) navigateBack() else reload()
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ItemButtonsBar(
     item: KanapItem,
-    onPlayClick: (startFromBeginning: Boolean) -> Unit,
     onPlayedChange: (Boolean) -> Unit,
     onFavoriteChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     nextUp: KanapEpisode? = null,
-    onTrailerClick: (uri: String) -> Unit = {},
-    onDownloadClick: (storageIndex: Int) -> Unit = {},
-    onDownloadCancelClick: () -> Unit = {},
-    onDownloadDeleteClick: () -> Unit = {},
     downloaderState: DownloaderState? = null,
+    onDownloaderAction: (DownloaderAction) -> Unit = {},
     canPlay: Boolean = true,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
+    val uriHandler = LocalUriHandler.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val currentOnPlayedChange by rememberUpdatedState(onPlayedChange)
@@ -111,14 +137,12 @@ fun ItemButtonsBar(
     var deleteDownloadDialogOpen by remember { mutableStateOf(false) }
     var selectedStorageIndex by remember { mutableIntStateOf(0) }
 
-    val startDownload = {
-        if (context.storageLocations().size > 1) {
-            storageSelectionDialogOpen = true
-        } else {
-            selectedStorageIndex = 0
-            onDownloadClick(selectedStorageIndex)
-        }
+    val download = { storageIndex: Int ->
+        selectedStorageIndex = storageIndex
+        onDownloaderAction(DownloaderAction.Download(item, storageIndex))
     }
+    val failed = downloaderState?.status == DownloadManager.STATUS_FAILED
+    val downloading = downloaderState?.isDownloading == true && !failed
 
     val trailer =
         when (item) {
@@ -126,19 +150,17 @@ fun ItemButtonsBar(
             is KanapShow -> item.trailer
             else -> null
         }
-    val actions = buildList {
-        add(
+    val actions =
+        listOfNotNull(
             ItemAction(
-                label = stringResource(CoreR.string.action_favorite),
+                label = CoreR.string.action_favorite,
                 icon =
                     if (item.favorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
                 checked = item.favorite,
                 onClick = { onFavoriteChange(!item.favorite) },
             ),
-        )
-        add(
             ItemAction(
-                label = stringResource(CoreR.string.action_watched),
+                label = CoreR.string.action_watched,
                 icon = CoreR.drawable.ic_check,
                 checked = item.played,
                 onClick = {
@@ -159,63 +181,62 @@ fun ItemButtonsBar(
                     }
                 },
             ),
-        )
-        if (downloaderState != null) {
-            val failed = downloaderState.status == DownloadManager.STATUS_FAILED
             when {
-                downloaderState.isDownloading && !failed -> {
-                    add(
-                        ItemAction(
-                            label = stringResource(CoreR.string.cancel),
-                            icon = CoreR.drawable.ic_x,
-                            description = stringResource(CoreR.string.cancel_download),
-                            onClick = { cancelDownloadDialogOpen = true },
-                        ),
+                downloaderState == null -> null
+                downloading ->
+                    ItemAction(
+                        label = CoreR.string.cancel,
+                        icon = CoreR.drawable.ic_x,
+                        description = CoreR.string.cancel_download,
+                        onClick = { cancelDownloadDialogOpen = true },
                     )
-                }
                 item.isDownloaded() ->
-                    add(
-                        ItemAction(
-                            label = stringResource(CoreR.string.action_downloaded),
-                            icon = CoreR.drawable.ic_download,
-                            checked = true,
-                            onClick = { deleteDownloadDialogOpen = true },
-                        ),
+                    ItemAction(
+                        label = CoreR.string.action_downloaded,
+                        icon = CoreR.drawable.ic_download,
+                        checked = true,
+                        onClick = { deleteDownloadDialogOpen = true },
                     )
                 item.canDownload && !failed ->
-                    add(
-                        ItemAction(
-                            label = stringResource(CoreR.string.action_download),
-                            icon = CoreR.drawable.ic_download,
-                            onClick = startDownload,
-                        ),
+                    ItemAction(
+                        label = CoreR.string.action_download,
+                        icon = CoreR.drawable.ic_download,
+                        onClick = {
+                            if (context.storageLocations().size > 1) {
+                                storageSelectionDialogOpen = true
+                            } else {
+                                download(0)
+                            }
+                        },
                     )
-            }
-        }
-        trailer?.let { uri ->
-            add(
+                else -> null
+            },
+            trailer?.let { uri ->
                 ItemAction(
-                    label = stringResource(CoreR.string.action_trailer),
+                    label = CoreR.string.action_trailer,
                     icon = CoreR.drawable.ic_film,
-                    onClick = { onTrailerClick(uri) },
-                ),
-            )
-        }
-    }
+                    onClick = {
+                        try {
+                            uriHandler.openUri(uri)
+                        } catch (e: IllegalArgumentException) {
+                            Toast.makeText(context, e.localizedMessage, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
+            },
+        )
     val columns = if (LocalDensity.current.fontScale >= 1.5f) 1 else 2
+    val rowModifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
         PlayButton(
             item = item,
             nextUp = nextUp,
-            onClick = onPlayClick,
-            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+            onClick = { startFromBeginning -> context.startPlayer(item, startFromBeginning) },
+            modifier = rowModifier,
             enabled = item.canPlay && canPlay,
         )
-        if (
-            downloaderState?.isDownloading == true &&
-                downloaderState.status != DownloadManager.STATUS_FAILED
-        ) {
+        if (downloaderState != null && downloading) {
             Column(modifier = Modifier.widthIn(max = 480.dp).padding(top = Space.S8)) {
                 DownloadStatus(
                     DownloadProgress(
@@ -230,31 +251,23 @@ fun ItemButtonsBar(
         Column(
             verticalArrangement = Arrangement.spacedBy(if (columns == 1) Space.S8 else 0.dp),
         ) {
-            actions.chunked(columns).forEach { row ->
-                ItemActionRow(row, Modifier.widthIn(max = 480.dp).fillMaxWidth())
-            }
+            actions.chunked(columns).forEach { row -> ItemActionRow(row, rowModifier) }
         }
-        if (downloaderState?.status == DownloadManager.STATUS_FAILED) {
+        if (downloaderState != null && failed) {
             DownloadError(
                 state = downloaderState,
-                onRetryClick = { onDownloadClick(selectedStorageIndex) },
+                onRetryClick = { download(selectedStorageIndex) },
             )
         }
     }
 
     if (storageSelectionDialogOpen) {
-        StorageSheet(
-            onPick = { index ->
-                selectedStorageIndex = index
-                onDownloadClick(index)
-            },
-            onDismiss = { storageSelectionDialogOpen = false },
-        )
+        StorageSheet(onPick = download, onDismiss = { storageSelectionDialogOpen = false })
     }
     if (cancelDownloadDialogOpen) {
         CancelDownloadDialog(
             onCancel = {
-                onDownloadCancelClick()
+                onDownloaderAction(DownloaderAction.CancelDownload(item))
                 cancelDownloadDialogOpen = false
             },
             onDismiss = { cancelDownloadDialogOpen = false },
@@ -263,7 +276,7 @@ fun ItemButtonsBar(
     if (deleteDownloadDialogOpen) {
         DeleteDownloadDialog(
             onDelete = {
-                onDownloadDeleteClick()
+                onDownloaderAction(DownloaderAction.DeleteDownload(item))
                 deleteDownloadDialogOpen = false
             },
             onDismiss = { deleteDownloadDialogOpen = false },
@@ -272,16 +285,16 @@ fun ItemButtonsBar(
 }
 
 private class ItemAction(
-    val label: String,
+    @param:StringRes val label: Int,
     @param:DrawableRes val icon: Int,
     val checked: Boolean? = null,
-    val description: String? = null,
+    @param:StringRes val description: Int? = null,
     val onClick: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ItemActionRow(actions: List<ItemAction>, modifier: Modifier = Modifier) {
+private fun ItemActionRow(actions: List<ItemAction>, modifier: Modifier) {
     ButtonGroup(
         overflowIndicator = { menuState ->
             ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
@@ -293,9 +306,10 @@ private fun ItemActionRow(actions: List<ItemAction>, modifier: Modifier = Modifi
             customItem(
                 buttonGroupContent = {
                     val interactionSource = remember { MutableInteractionSource() }
+                    val description = action.description?.let { stringResource(it) }
                     val buttonModifier =
                         Modifier.weight(1f).animateWidth(interactionSource).semantics {
-                            action.description?.let { contentDescription = it }
+                            description?.let { contentDescription = it }
                         }
                     val content: @Composable RowScope.() -> Unit = {
                         Icon(
@@ -304,7 +318,11 @@ private fun ItemActionRow(actions: List<ItemAction>, modifier: Modifier = Modifi
                             modifier = Modifier.size(ButtonDefaults.IconSize),
                         )
                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(action.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            stringResource(action.label),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     if (action.checked == null) {
                         FilledTonalButton(
@@ -326,7 +344,7 @@ private fun ItemActionRow(actions: List<ItemAction>, modifier: Modifier = Modifi
                 },
                 menuContent = { menuState ->
                     DropdownMenuItem(
-                        text = { Text(action.label) },
+                        text = { Text(stringResource(action.label)) },
                         onClick = {
                             action.onClick()
                             menuState.dismiss()
@@ -344,7 +362,6 @@ private fun ItemButtonsBarPreview() {
     KanapTheme {
         ItemButtonsBar(
             item = dummyEpisode,
-            onPlayClick = {},
             onPlayedChange = {},
             onFavoriteChange = {},
         )
@@ -364,7 +381,6 @@ private fun ItemButtonsBarDownloadingPreview() {
                     downloadedBytes = 1_260_000_000,
                     totalBytes = 4_200_000_000,
                 ),
-            onPlayClick = {},
             onPlayedChange = {},
             onFavoriteChange = {},
         )
@@ -397,7 +413,17 @@ fun PlayButton(
             enabled = enabled,
             contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
         ) {
-            PlayLabel(label)
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_play),
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
+            )
+            Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(height)))
+            Text(
+                text = label,
+                fontWeight = FontWeight.Bold,
+                style = ButtonDefaults.textStyleFor(height),
+            )
         }
         return
     }
@@ -480,22 +506,6 @@ fun PlayButton(
             }
         }
     }
-}
-
-@Composable
-private fun PlayLabel(text: String) {
-    val height = ButtonDefaults.MediumContainerHeight
-    Icon(
-        painter = painterResource(CoreR.drawable.ic_play),
-        contentDescription = null,
-        modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
-    )
-    Spacer(modifier = Modifier.width(ButtonDefaults.iconSpacingFor(height)))
-    Text(
-        text = text,
-        fontWeight = FontWeight.Bold,
-        style = ButtonDefaults.textStyleFor(height),
-    )
 }
 
 @Preview(showBackground = true)

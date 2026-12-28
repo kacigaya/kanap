@@ -41,9 +41,9 @@ import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Glow
-import androidx.tv.material3.Icon
 import app.kanap.core.R as CoreR
 import app.kanap.playback.Track
+import app.kanap.tv.ui.components.DecorativeIcon
 import app.kanap.util.handleDPadKeyEvents
 import app.kanap.viewmodel.PlayerViewModel
 import app.kit.theme.Space
@@ -56,7 +56,6 @@ import kotlinx.coroutines.delay
 fun PlayerScreen(
     itemId: UUID,
     itemKind: String,
-    startFromBeginning: Boolean,
     // resultRecipient: ResultRecipient<VideoPlayerTrackSelectorDialogDestination,
     // VideoPlayerTrackSelectorDialogResult>,
 ) {
@@ -83,12 +82,10 @@ fun PlayerScreen(
             // Handle creation and release of media session
             when (lifecycle) {
                 Lifecycle.Event.ON_STOP -> {
-                    println("ON_STOP")
                     mediaSession?.release()
                 }
 
                 Lifecycle.Event.ON_START -> {
-                    println("ON_START")
                     mediaSession = MediaSession.Builder(context, viewModel.player).build()
                 }
 
@@ -172,7 +169,7 @@ fun PlayerScreen(
                     viewModel.initializePlayer(
                         itemId = itemId,
                         itemKind = itemKind,
-                        startFromBeginning = startFromBeginning,
+                        startFromBeginning = false,
                     )
                     playerView.setBackgroundColor(
                         context.resources.getColor(android.R.color.black, context.theme),
@@ -227,14 +224,6 @@ fun VideoPlayerControls(
     focusRequester: FocusRequester,
     // navigator: DestinationsNavigator,
 ) {
-    val onPlayPauseToggle = { shouldPlay: Boolean ->
-        if (shouldPlay) {
-            player.play()
-        } else {
-            player.pause()
-        }
-    }
-
     VideoPlayerControlsLayout(
         mediaTitle = { VideoPlayerMediaTitle(title = title, subtitle = null) },
         seeker = {
@@ -242,7 +231,7 @@ fun VideoPlayerControls(
                 focusRequester = focusRequester,
                 state = state,
                 isPlaying = isPlaying,
-                onPlayPauseToggle = onPlayPauseToggle,
+                onPlayPauseToggle = { play -> if (play) player.play() else player.pause() },
                 onSeek = { player.seekTo(player.duration.times(it).toLong()) },
                 contentProgress = contentCurrentPosition.milliseconds,
                 contentDuration = player.duration.milliseconds,
@@ -293,10 +282,7 @@ private fun SkipButton(
                     focusedGlow = Glow(elevationColor = Color.Gray, elevation = 20.dp),
                 ),
         ) {
-            Icon(
-                painter = painterResource(id = CoreR.drawable.ic_skip_forward),
-                contentDescription = null,
-            )
+            DecorativeIcon(CoreR.drawable.ic_skip_forward)
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             MaterialText(text = stringResource(stringRes), color = Color.Black)
         }
@@ -317,25 +303,19 @@ private fun Modifier.dPadEvents(exoPlayer: Player, videoPlayerState: VideoPlayer
 
 @androidx.annotation.OptIn(UnstableApi::class)
 private fun getTracks(player: Player, type: Int): Array<Track> {
-    val tracks = arrayListOf<Track>()
-    for (groupIndex in 0 until player.currentTracks.groups.count()) {
-        val group = player.currentTracks.groups[groupIndex]
-        if (group.type == type) {
+    val tracks =
+        player.currentTracks.groups.mapIndexedNotNull { groupIndex, group ->
+            if (group.type != type) return@mapIndexedNotNull null
             val format = group.mediaTrackGroup.getFormat(0)
-
-            val track =
-                Track(
-                    id = groupIndex,
-                    label = format.label,
-                    language = Locale(format.language.toString()).displayLanguage,
-                    codec = format.codecs,
-                    selected = group.isSelected,
-                    supported = group.isSupported,
-                )
-
-            tracks.add(track)
+            Track(
+                id = groupIndex,
+                label = format.label,
+                language = Locale(format.language.toString()).displayLanguage,
+                codec = format.codecs,
+                selected = group.isSelected,
+                supported = group.isSupported,
+            )
         }
-    }
 
     val noneTrack =
         Track(

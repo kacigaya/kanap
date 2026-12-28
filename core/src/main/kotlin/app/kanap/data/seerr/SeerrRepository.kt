@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.jellyfin.sdk.api.client.exception.ApiClientException
+import org.jellyfin.sdk.api.client.extensions.authenticationApi
 import timber.log.Timber
 
 class SeerrRepository(
@@ -26,7 +27,7 @@ class SeerrRepository(
             val server = client.findServer(address)
             val quickConnect = client.initiateQuickConnect(server)
             try {
-                jellyfinApi.authenticationApi.authorizeQuickConnect(quickConnect.code, userId)
+                jellyfinApi.api.authenticationApi.authorizeQuickConnect(quickConnect.code, userId)
             } catch (e: ApiClientException) {
                 Timber.e(e)
                 throw SeerrException(SeerrError.QUICK_CONNECT)

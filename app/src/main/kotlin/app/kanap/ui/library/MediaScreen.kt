@@ -1,12 +1,9 @@
 package app.kanap.ui.library
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,8 +43,8 @@ import app.kanap.ui.components.LocalBarSpace
 import app.kanap.ui.components.PageTopBar
 import app.kanap.ui.components.RevealErrorBanner
 import app.kanap.ui.components.TopFade
-import app.kanap.ui.explore.DisconnectDialog
 import app.kanap.ui.explore.ExploreSheet
+import app.kanap.ui.explore.LinkRow
 import app.kanap.ui.explore.RequestedSnackbar
 import app.kanap.ui.explore.SeerrConnectRow
 import app.kanap.ui.explore.exploreSections
@@ -61,6 +57,7 @@ import app.kanap.viewmodel.library.MediaAction
 import app.kanap.viewmodel.library.MediaState
 import app.kanap.viewmodel.library.MediaViewModel
 import app.kit.theme.Space
+import app.kit.ui.ConfirmDialog
 import app.kit.ui.RefreshBox
 import app.kit.ui.RefreshButton
 
@@ -231,8 +228,12 @@ internal fun MediaScreenLayout(
         ErrorDialog(exception = state.error!!, onDismissRequest = { showErrorDialog = false })
     }
     if (showDisconnectDialog && connected) {
-        DisconnectDialog(
-            onDisconnect = {
+        ConfirmDialog(
+            title = stringResource(CoreR.string.seerr_disconnect_title),
+            text = stringResource(CoreR.string.seerr_disconnect_text),
+            confirmLabel = stringResource(CoreR.string.seerr_disconnect_confirm),
+            cancelLabel = stringResource(CoreR.string.cancel),
+            onConfirm = {
                 showDisconnectDialog = false
                 onExploreAction(ExploreAction.OnDisconnectClick)
             },
@@ -256,24 +257,12 @@ private fun MediaScreenLayoutPreview() {
 }
 
 @Composable
-fun FavoritesRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = Space.S24)
-                .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(Space.S12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painter = painterResource(CoreR.drawable.ic_heart), contentDescription = null)
+fun FavoritesRow(onClick: () -> Unit) {
+    LinkRow(CoreR.drawable.ic_heart, onClick, Modifier.heightIn(min = 48.dp)) {
         Text(
             text = stringResource(CoreR.string.title_favorite),
-            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge,
         )
-        Icon(painter = painterResource(CoreR.drawable.ic_arrow_right), contentDescription = null)
     }
 }
 

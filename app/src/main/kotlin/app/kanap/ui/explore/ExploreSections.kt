@@ -1,6 +1,5 @@
 package app.kanap.ui.explore
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +36,6 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,13 +95,7 @@ internal fun LazyListScope.exploreSections(
 ) {
     val trending = state.lists[SeerrDiscovery.TRENDING].orEmpty()
     if (trending.isNotEmpty()) {
-        item(key = "trending") {
-            TrendingSection(
-                items = trending,
-                onAction = onAction,
-                modifier = Modifier.zIndex(-1f),
-            )
-        }
+        item(key = "trending") { TrendingSection(items = trending, onAction = onAction) }
     }
     val requests = state.requests.orEmpty()
     if (requests.isNotEmpty()) {
@@ -160,12 +152,8 @@ private fun ExploreHeader(
 }
 
 @Composable
-private fun TrendingSection(
-    items: List<SeerrMedia>,
-    onAction: (ExploreAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    BoxWithConstraints(modifier = modifier) {
+private fun TrendingSection(items: List<SeerrMedia>, onAction: (ExploreAction) -> Unit) {
+    BoxWithConstraints(modifier = Modifier.zIndex(-1f)) {
         if (maxWidth < DeckMaxWidth) {
             val pagerState = rememberPagerState { items.size }
             val colors = remember { mutableStateMapOf<Int, Color>() }
@@ -259,17 +247,27 @@ private fun TrendingCard(
 }
 
 @Composable
+internal fun Scrim(vararg stops: Pair<Float, Color>) {
+    Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(*stops)))
+}
+
+@Composable
 internal fun HeroScrim() {
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        drawRect(
-            brush =
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.2f),
-                    0.45f to Color.Black.copy(alpha = 0.55f),
-                    1f to Color.Black.copy(alpha = 0.75f),
-                ),
-        )
-    }
+    Scrim(
+        0f to Color.Black.copy(alpha = 0.2f),
+        0.45f to Color.Black.copy(alpha = 0.55f),
+        1f to Color.Black.copy(alpha = 0.75f),
+    )
+}
+
+@Composable
+internal fun Artwork(url: Any?, modifier: Modifier = Modifier) {
+    AsyncImage(
+        model = url,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.fillMaxSize(),
+    )
 }
 
 @Composable
@@ -289,16 +287,10 @@ private fun PopularSection(
         if (lists.size > 1) {
             SegmentedChoice(
                 options =
-                    lists.map {
-                        if (it == ExploreList.MOVIES) {
-                            Segment(
-                                stringResource(CoreR.string.movies_label),
-                                CoreR.drawable.ic_film,
-                            )
-                        } else {
-                            Segment(stringResource(CoreR.string.shows_label), CoreR.drawable.ic_tv)
-                        }
-                    },
+                    listOf(
+                        Segment(stringResource(CoreR.string.movies_label), CoreR.drawable.ic_film),
+                        Segment(stringResource(CoreR.string.shows_label), CoreR.drawable.ic_tv),
+                    ),
                 selected = lists.indexOf(selected),
                 onSelect = { onSelect(lists[it]) },
                 description = stringResource(CoreR.string.explore_popular),

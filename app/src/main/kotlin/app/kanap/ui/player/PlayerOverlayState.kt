@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -57,13 +58,17 @@ data class PlayerOptionsState(
 )
 
 @Composable
-fun rememberPlayerOptionsState(player: Player): PlayerOptionsState {
-    var state by remember(player) { mutableStateOf(player.optionsState()) }
+fun rememberPlayerOptionsState(player: Player): PlayerOptionsState =
+    rememberPlayerState(player) { optionsState() }.value
+
+@Composable
+internal fun <T> rememberPlayerState(player: Player, read: Player.() -> T): MutableState<T> {
+    val state = remember(player) { mutableStateOf(player.read()) }
     DisposableEffect(player) {
         val listener =
             object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) {
-                    state = player.optionsState()
+                    state.value = player.read()
                 }
             }
         player.addListener(listener)
@@ -77,9 +82,9 @@ private fun Player.optionsState(): PlayerOptionsState {
     val subtitles = supportedTracks(C.TRACK_TYPE_TEXT)
     return PlayerOptionsState(
         speed = playbackParameters.speed,
-        audioTracks = audio.getTrackNames().toList(),
+        audioTracks = audio.getTrackNames(),
         selectedAudio = audio.indexOfFirst { it.isSelected },
-        subtitles = subtitles.getTrackNames().toList(),
+        subtitles = subtitles.getTrackNames(),
         selectedSubtitle = subtitles.indexOfFirst { it.isSelected },
     )
 }

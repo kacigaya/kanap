@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -20,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -54,7 +53,6 @@ import app.kanap.viewmodel.ExploreAction
 import app.kanap.viewmodel.ExploreState
 import app.kanap.viewmodel.ExploreViewModel
 import app.kit.theme.Space
-import app.kit.ui.ConfirmDialog
 
 @Composable
 fun SeerrConnectScreen(
@@ -95,45 +93,42 @@ internal fun SeerrConnectLayout(
 }
 
 @Composable
-internal fun SeerrConnectRow(error: UiText?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun LinkRow(
+    icon: Int,
+    onClick: () -> Unit,
+    contentModifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Row(
         modifier =
-            modifier
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(horizontal = Space.S24, vertical = Space.S16),
+                .padding(horizontal = Space.S24)
+                .then(contentModifier),
         horizontalArrangement = Arrangement.spacedBy(Space.S12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painter = painterResource(CoreR.drawable.ic_compass), contentDescription = null)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(CoreR.string.seerr_connect_title),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = error?.asString() ?: stringResource(CoreR.string.seerr_connect_text),
-                color =
-                    if (error == null) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+        Icon(painter = painterResource(icon), contentDescription = null)
+        Column(modifier = Modifier.weight(1f), content = content)
         Icon(painter = painterResource(CoreR.drawable.ic_arrow_right), contentDescription = null)
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun DisconnectDialog(onDisconnect: () -> Unit, onDismiss: () -> Unit) {
-    ConfirmDialog(
-        title = stringResource(CoreR.string.seerr_disconnect_title),
-        text = stringResource(CoreR.string.seerr_disconnect_text),
-        confirmLabel = stringResource(CoreR.string.seerr_disconnect_confirm),
-        cancelLabel = stringResource(CoreR.string.cancel),
-        onConfirm = onDisconnect,
-        onDismiss = onDismiss,
-    )
+internal fun SeerrConnectRow(error: UiText?, onClick: () -> Unit) {
+    LinkRow(CoreR.drawable.ic_compass, onClick, Modifier.padding(vertical = Space.S16)) {
+        Text(
+            text = stringResource(CoreR.string.seerr_connect_title),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = error?.asString() ?: stringResource(CoreR.string.seerr_connect_text),
+            color =
+                if (error == null) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }
 
 @Composable

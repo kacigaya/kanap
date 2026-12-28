@@ -1,5 +1,6 @@
 package app.kanap.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +50,6 @@ import app.kit.theme.Space
 @Composable
 fun PageTopBar(
     title: String,
-    modifier: Modifier = Modifier,
     details: String? = null,
     onBack: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
@@ -56,21 +57,16 @@ fun PageTopBar(
 ) {
     Column(
         modifier =
-            modifier
-                .background(MaterialTheme.colorScheme.surface)
+            Modifier.background(MaterialTheme.colorScheme.surface)
                 .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
     ) {
         if (onBack != null) {
-            IconButton(
-                shapes = IconButtonDefaults.shapes(),
+            IconAction(
+                icon = CoreR.drawable.ic_arrow_left,
+                label = stringResource(CoreR.string.back),
                 onClick = onBack,
                 modifier = Modifier.padding(start = Space.S4, top = Space.S8),
-            ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_arrow_left),
-                    contentDescription = stringResource(CoreR.string.back),
-                )
-            }
+            )
         }
         Row(
             modifier =
@@ -84,12 +80,11 @@ fun PageTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onClose != null) {
-                IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
-                        painter = painterResource(CoreR.drawable.ic_x),
-                        contentDescription = stringResource(CoreR.string.end_selection),
-                    )
-                }
+                IconAction(
+                    icon = CoreR.drawable.ic_x,
+                    label = stringResource(CoreR.string.end_selection),
+                    onClick = onClose,
+                )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -118,7 +113,6 @@ fun CollapsingTopBar(
     title: String,
     onBack: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
-    modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     LargeFlexibleTopAppBar(
@@ -131,14 +125,12 @@ fun CollapsingTopBar(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        modifier = modifier,
         navigationIcon = {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_arrow_left),
-                    contentDescription = stringResource(CoreR.string.back),
-                )
-            }
+            IconAction(
+                icon = CoreR.drawable.ic_arrow_left,
+                label = stringResource(CoreR.string.back),
+                onClick = onBack,
+            )
         },
         actions = actions,
         windowInsets =
@@ -190,15 +182,29 @@ fun SectionHeader(
 }
 
 @Composable
-fun ShowAllButton(title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ShowAllButton(title: String, onClick: () -> Unit) {
+    IconAction(
+        icon = CoreR.drawable.ic_arrow_right,
+        label = stringResource(CoreR.string.show_all, title),
+        onClick = onClick,
+        modifier = Modifier.offset(x = Space.S12),
+    )
+}
+
+@Composable
+internal fun IconAction(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    colors: IconButtonColors = IconButtonDefaults.iconButtonColors(),
+) {
     IconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(),
-        modifier = modifier.offset(x = Space.S12),
+        modifier = modifier,
+        colors = colors,
     ) {
-        Icon(
-            painter = painterResource(CoreR.drawable.ic_arrow_right),
-            contentDescription = stringResource(CoreR.string.show_all, title),
-        )
+        Icon(painter = painterResource(icon), contentDescription = label)
     }
 }

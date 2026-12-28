@@ -30,6 +30,7 @@ import app.kanap.data.model.KanapMovie
 import app.kanap.ui.components.DeckCorner
 import app.kanap.ui.components.Direction
 import app.kanap.ui.components.DownloadStatus
+import app.kanap.ui.components.IconAction
 import app.kanap.ui.components.ItemPoster
 import app.kanap.ui.components.ItemTitle
 import app.kanap.ui.components.LocalArtworkTransitions
@@ -74,22 +75,17 @@ internal fun ActiveDownloadCard(
             )
             HeroScrim()
         }
-        IconButton(
+        IconAction(
+            icon = CoreR.drawable.ic_x,
+            label = stringResource(CoreR.string.download_cancel_item, itemTitle(item)),
             onClick = onCancelClick,
-            shapes = IconButtonDefaults.shapes(),
             modifier = Modifier.align(Alignment.TopEnd).padding(Space.S8),
             colors =
                 IconButtonDefaults.iconButtonColors(
                     containerColor = Color.Black.copy(alpha = 0.6f),
                     contentColor = Color.White,
                 ),
-        ) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_x),
-                contentDescription =
-                    stringResource(CoreR.string.download_cancel_item, itemTitle(item)),
-            )
-        }
+        )
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             Column(
                 modifier =

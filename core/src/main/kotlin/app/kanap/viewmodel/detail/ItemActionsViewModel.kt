@@ -2,7 +2,6 @@ package app.kanap.viewmodel.detail
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import app.kanap.core.R
 import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapItem
@@ -12,15 +11,13 @@ import app.kanap.data.model.UiText
 import app.kanap.data.model.isDownloaded
 import app.kanap.data.model.isDownloading
 import app.kanap.kanap
+import app.kanap.viewmodel.launchCatching
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import timber.log.Timber
 
 data class ItemChange(val played: Boolean? = null, val favorite: Boolean? = null)
 
@@ -33,7 +30,7 @@ class ItemActionsViewModel(application: Application) : AndroidViewModel(applicat
     private val messageChannel = Channel<UiText>(Channel.BUFFERED)
     val messages = messageChannel.receiveAsFlow()
 
-    fun setFavorite(item: KanapItem, favorite: Boolean) = launchCatching {
+    fun setFavorite(item: KanapItem, favorite: Boolean) = launchWithMessage {
         if (favorite) kanap.repository.markAsFavorite(item.id)
         else kanap.repository.unmarkAsFavorite(item.id)
         change(item.id) { it.copy(favorite = favorite) }
@@ -44,7 +41,7 @@ class ItemActionsViewModel(application: Application) : AndroidViewModel(applicat
         )
     }
 
-    fun setPlayed(item: KanapItem, played: Boolean) = launchCatching {
+    fun setPlayed(item: KanapItem, played: Boolean) = launchWithMessage {
         if (played) kanap.repository.markAsPlayed(item.id)
         else kanap.repository.markAsUnplayed(item.id)
         change(item.id) { it.copy(played = played) }
@@ -55,12 +52,12 @@ class ItemActionsViewModel(application: Application) : AndroidViewModel(applicat
         )
     }
 
-    fun download(item: KanapItem, storageIndex: Int) = launchCatching {
+    fun download(item: KanapItem, storageIndex: Int) = launchWithMessage {
         val current =
             when (item) {
                 is KanapMovie -> kanap.repository.getMovie(item.id)
                 is KanapEpisode -> kanap.repository.getEpisode(item.id)
-                else -> return@launchCatching
+                else -> return@launchWithMessage
             }
         val message =
             when {
@@ -83,16 +80,10 @@ class ItemActionsViewModel(application: Application) : AndroidViewModel(applicat
         it + (itemId to change(it[itemId] ?: ItemChange()))
     }
 
-    private fun launchCatching(block: suspend () -> Unit) {
-        viewModelScope.launch {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e)
-                messageChannel.send(UiText.StringResource(R.string.unknown_error))
-            }
-        }
+    private fun launchWithMessage(block: suspend () -> Unit) {
+        launchCatching(
+            onError = { messageChannel.send(UiText.StringResource(R.string.unknown_error)) },
+            block = block,
+        )
     }
 }
