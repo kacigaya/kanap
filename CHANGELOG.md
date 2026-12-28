@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.1
+
+- A fast scroll in a library no longer stops every few rows.
+- Home stays at the top when Continue watching loads after the other rows.
+- A held poster at the edge of the screen lifts at its full size, and a double tap on an action runs it only once.
+- The video in the player moves together with its black border when a side panel opens.
+- "Add server" lists every server found on your network. Before, it could show only the first one.
+- Lists from Seerr show that they are loading.
+- The tab name in the navigation bar changes smoothly, without a dark tint.
+- Holding a server or a user vibrates once, not twice.
+- The image cache is now 100 MB by default, up from 20 MB. If you chose a size in Settings, it does not change.
+- The app has less code, with the same features and the same look.
+
+Requires Android 10 or later. Version 0.5.0 and later can install this one from Settings. Otherwise, install the APK for your device over the previous version. Use `SHA256SUMS.txt` to check the file.
+
 ## 0.6.0
 
 - My media and Explore are now one Library page. It starts with your libraries and favorites, then shows trending titles, the progress of your requests, and popular titles from Seerr.

@@ -1,0 +1,5 @@
+- Fast scrolling in a library no longer stops every few rows.
+- Home stays at the top while its rows load.
+- Smoother motion for held posters, the player panels, and the tab names.
+- "Add server" lists every server found on your network.
+- Pictures load again less often, with a larger default image cache.
