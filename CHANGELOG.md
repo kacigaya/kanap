@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1
+
+- The suggestions on Home stay the same when you come back to it. They change when you refresh Home or start the app again.
+- The buttons on movie and episode pages no longer move when the video details load. The badges fade in.
+
+Requires Android 10 or later. Version 0.5.0 and later can install this one from Settings. Otherwise, install the APK for your device over the previous version. Use `SHA256SUMS.txt` to check the file.
+
 ## 0.7.0
 
 - On wide screens, the picture stays large beside the player options, and nothing covers it. The play and jump buttons move below the picture.

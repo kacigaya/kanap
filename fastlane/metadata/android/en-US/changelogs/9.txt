@@ -1,0 +1,2 @@
+- The suggestions on Home stay the same until you refresh it or start the app again.
+- The buttons on movie and episode pages no longer move when the video details load.
