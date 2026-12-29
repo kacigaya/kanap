@@ -1,5 +1,6 @@
 package app.kanap.ui.detail
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -52,6 +53,7 @@ import app.kanap.data.model.KanapEpisode
 import app.kanap.data.model.KanapItem
 import app.kanap.data.model.KanapItemPerson
 import app.kanap.data.model.KanapSeason
+import app.kanap.data.model.KanapShow
 import app.kanap.data.model.VideoMetadata
 import app.kanap.ui.components.Direction
 import app.kanap.ui.components.HeaderTitle
@@ -112,8 +114,8 @@ internal fun <T : KanapItem> ItemPage(
                 }
                 ItemSheet(item = item, color = color.value, details = { details(item) }) {
                     Column(modifier = Modifier.padding(sides)) {
-                        if (videoMetadata != null) {
-                            VideoMetadataBar(videoMetadata)
+                        if (item !is KanapShow) {
+                            Crossfade(videoMetadata, label = "badges") { VideoMetadataBar(it) }
                             Spacer(Modifier.height(Space.S16))
                         }
                         buttons(item)
