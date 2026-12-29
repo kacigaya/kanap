@@ -101,15 +101,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun loadSuggestions(refresh: Boolean) {
         Timber.i("Loading suggestions")
         val baseUrl = repository.getBaseUrl()
+        val userId = _state.value.server?.currentUserId
         val section =
             ifEnabled(appPreferences.homeSuggestions) {
-                    _state.value.suggestionsSection
-                        ?.items
-                        ?.takeUnless { refresh || baseUrl != suggestionsBaseUrl }
-                        ?: repository.getSuggestions().also { suggestionsBaseUrl = baseUrl }
+                    _state.value.suggestionsSection?.items?.takeUnless {
+                        refresh || baseUrl != suggestionsBaseUrl
+                    } ?: repository.getSuggestions().also { suggestionsBaseUrl = baseUrl }
                 }
                 ?.let { HomeSuggestions(id = uuidSuggestions, items = it) }
-        _state.emit(_state.value.copy(suggestionsSection = section))
+        _state.update {
+            if (it.server?.currentUserId == userId) it.copy(suggestionsSection = section) else it
+        }
     }
 
     private suspend fun loadResumeItems() {
