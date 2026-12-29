@@ -1,5 +1,6 @@
 package app.kanap.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -27,6 +29,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.paging.PagingData
 import app.kanap.core.R as CoreR
 import app.kanap.data.Preference
@@ -34,6 +37,7 @@ import app.kanap.data.model.KanapChapter
 import app.kanap.data.model.KanapItem
 import app.kanap.data.model.SortBy
 import app.kanap.data.model.SortOrder
+import app.kanap.data.model.VideoMetadata
 import app.kanap.data.seerr.SeerrMedia
 import app.kanap.data.seerr.SeerrMediaType
 import app.kanap.data.seerr.SeerrRequest
@@ -45,11 +49,13 @@ import app.kanap.preview.dummyHomeSuggestions
 import app.kanap.preview.dummyHomeView
 import app.kanap.preview.dummyMovie
 import app.kanap.preview.dummyShow
+import app.kanap.preview.dummyVideoMetadata
 import app.kanap.ui.components.Direction
 import app.kanap.ui.components.ItemCard
 import app.kanap.ui.components.LiftState
 import app.kanap.ui.components.LocalLift
 import app.kanap.ui.components.LocalOfflineMode
+import app.kanap.ui.detail.VideoMetadataBar
 import app.kanap.ui.downloads.DownloadsScreenLayout
 import app.kanap.ui.explore.RequestCard
 import app.kanap.ui.home.HomeScreenLayout
@@ -99,6 +105,19 @@ class InteractionTest {
                 KanapTheme(dynamicColor = false) { content() }
             }
         }
+    }
+
+    @Test
+    fun badgesKeepTheirHeightWhenTheyLoad() {
+        var metadata by mutableStateOf<VideoMetadata?>(null)
+        show { Box(Modifier.testTag("badges")) { VideoMetadataBar(metadata) } }
+        fun height() = rule.onNodeWithTag("badges").getUnclippedBoundsInRoot().height
+
+        val loading = height()
+        metadata = dummyVideoMetadata
+
+        rule.onNodeWithText("HDR10").assertIsDisplayed()
+        assertEquals(loading, height())
     }
 
     @Test

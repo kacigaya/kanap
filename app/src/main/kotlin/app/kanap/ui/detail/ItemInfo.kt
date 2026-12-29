@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -154,11 +155,16 @@ private fun OverviewTextPreview() {
 }
 
 @Composable
-fun VideoMetadataBar(videoMetadata: VideoMetadata) {
+fun VideoMetadataBar(videoMetadata: VideoMetadata?) {
     FlowRow(
+        modifier = if (videoMetadata == null) Modifier.clearAndSetSemantics {} else Modifier,
         horizontalArrangement = Arrangement.spacedBy(Space.S8),
         verticalArrangement = Arrangement.spacedBy(Space.S4),
     ) {
+        if (videoMetadata == null) {
+            repeat(5) { VideoMetadataBarItem("\u00A0".repeat(8)) }
+            return@FlowRow
+        }
         videoMetadata.resolution.firstOrNull()?.let { VideoMetadataBarItem(it.raw) }
         videoMetadata.videoCodecs.firstOrNull()?.let { VideoMetadataBarItem(it.raw) }
         videoMetadata.displayProfiles.firstOrNull()?.let {
