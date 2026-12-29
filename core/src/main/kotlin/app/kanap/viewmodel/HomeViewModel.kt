@@ -63,7 +63,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val uiTextContinueWatching = UiText.StringResource(R.string.continue_watching)
     private val uiTextNextUp = UiText.StringResource(R.string.next_up)
 
-    fun loadData() {
+    private var suggestionsBaseUrl: String? = null
+
+    fun loadData(refresh: Boolean = false) {
         Timber.i("Loading data")
         viewModelScope.launch(Dispatchers.Default) {
             _state.emit(_state.value.copy(isLoading = true, error = null))
@@ -77,7 +79,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                loadSection { loadSuggestions() }
+                loadSection { loadSuggestions(refresh) }
                 loadSection { loadResumeItems() }
                 loadSection { loadNextUpItems() }
                 loadSection { loadViews() }
@@ -96,12 +98,20 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun loadSuggestions() {
+    private suspend fun loadSuggestions(refresh: Boolean) {
         Timber.i("Loading suggestions")
+        val baseUrl = repository.getBaseUrl()
+        val userId = _state.value.server?.currentUserId
         val section =
-            ifEnabled(appPreferences.homeSuggestions) { repository.getSuggestions() }
+            ifEnabled(appPreferences.homeSuggestions) {
+                    _state.value.suggestionsSection?.items?.takeUnless {
+                        refresh || baseUrl != suggestionsBaseUrl
+                    } ?: repository.getSuggestions().also { suggestionsBaseUrl = baseUrl }
+                }
                 ?.let { HomeSuggestions(id = uuidSuggestions, items = it) }
-        _state.emit(_state.value.copy(suggestionsSection = section))
+        _state.update {
+            if (it.server?.currentUserId == userId) it.copy(suggestionsSection = section) else it
+        }
     }
 
     private suspend fun loadResumeItems() {

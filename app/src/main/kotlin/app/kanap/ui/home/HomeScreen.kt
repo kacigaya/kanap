@@ -108,7 +108,7 @@ fun HomeScreen(
                 is HomeAction.OnLibraryClick -> onLibraryClick(action.library)
                 is HomeAction.OnSettingsClick -> onSettingsClick()
                 is HomeAction.OnManageServers -> onManageServers()
-                is HomeAction.OnRetryClick -> viewModel.loadData()
+                is HomeAction.OnRetryClick -> viewModel.loadData(refresh = true)
             }
         },
     )
