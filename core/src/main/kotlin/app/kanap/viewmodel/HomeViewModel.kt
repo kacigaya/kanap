@@ -63,7 +63,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val uiTextContinueWatching = UiText.StringResource(R.string.continue_watching)
     private val uiTextNextUp = UiText.StringResource(R.string.next_up)
 
-    fun loadData() {
+    fun loadData(refresh: Boolean = false) {
         Timber.i("Loading data")
         viewModelScope.launch(Dispatchers.Default) {
             _state.emit(_state.value.copy(isLoading = true, error = null))
@@ -77,7 +77,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                loadSection { loadSuggestions() }
+                loadSection { loadSuggestions(refresh) }
                 loadSection { loadResumeItems() }
                 loadSection { loadNextUpItems() }
                 loadSection { loadViews() }
@@ -96,10 +96,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun loadSuggestions() {
+    private suspend fun loadSuggestions(refresh: Boolean) {
         Timber.i("Loading suggestions")
         val section =
-            ifEnabled(appPreferences.homeSuggestions) { repository.getSuggestions() }
+            ifEnabled(appPreferences.homeSuggestions) {
+                    _state.value.suggestionsSection?.items?.takeUnless { refresh }
+                        ?: repository.getSuggestions()
+                }
                 ?.let { HomeSuggestions(id = uuidSuggestions, items = it) }
         _state.emit(_state.value.copy(suggestionsSection = section))
     }
