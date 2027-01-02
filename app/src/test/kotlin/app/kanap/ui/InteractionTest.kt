@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -58,7 +60,9 @@ import app.kanap.ui.components.LocalOfflineMode
 import app.kanap.ui.detail.VideoMetadataBar
 import app.kanap.ui.downloads.DownloadsScreenLayout
 import app.kanap.ui.explore.RequestCard
+import app.kanap.ui.explore.SeerrConnectLayout
 import app.kanap.ui.home.HomeScreenLayout
+import app.kanap.ui.library.CollectionScreenLayout
 import app.kanap.ui.library.LibraryScreenLayout
 import app.kanap.ui.player.PlayerControls
 import app.kanap.ui.player.PlayerControlsAction
@@ -81,6 +85,7 @@ import app.kanap.viewmodel.SearchState
 import app.kanap.viewmodel.downloads.DownloadsAction
 import app.kanap.viewmodel.downloads.DownloadsState
 import app.kanap.viewmodel.downloads.ReadyDownload
+import app.kanap.viewmodel.library.CollectionState
 import app.kanap.viewmodel.library.LibraryState
 import app.kanap.viewmodel.settings.PreferenceMultiSelect
 import app.kanap.viewmodel.settings.PreferenceSelect
@@ -246,6 +251,29 @@ class InteractionTest {
                 actions,
             )
         }
+    }
+
+    @Test
+    fun aScaledPageFinishesItsLayout() {
+        show {
+            LookaheadScope {
+                Box(Modifier.graphicsLayer(scaleX = 0.9f, scaleY = 0.9f)) {
+                    LibraryScreenLayout(
+                        libraryName = "Library",
+                        state = LibraryState(flowOf(PagingData.from(listOf(dummyMovie)))),
+                        onItemClick = {},
+                        onBack = {},
+                        onSortingChange = { _, _ -> },
+                    )
+                    CollectionScreenLayout("Collection", CollectionState(), {}, {})
+                    DownloadsScreenLayout(DownloadsState(isLoading = false), onAction = {})
+                    SeerrConnectLayout(ExploreState(), onAction = {}, onBack = {})
+                }
+            }
+        }
+
+        rule.onNodeWithText("Library").assertExists()
+        rule.onNodeWithText("Collection").assertExists()
     }
 
     @Test
