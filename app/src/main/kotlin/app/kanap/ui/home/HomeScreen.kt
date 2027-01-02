@@ -182,7 +182,6 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                         )
                     }
                 }
-                section(state.resumeSection, resumable = true)
                 state.suggestionsSection?.let { section ->
                     item(key = section.id) {
                         HomeCarousel(
@@ -193,6 +192,7 @@ internal fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) 
                         )
                     }
                 }
+                section(state.resumeSection, resumable = true)
                 section(state.nextUpSection, resumable = false)
                 items(state.views, key = { it.id }) { library ->
                     HomeRow(
