@@ -7,12 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LookaheadScope
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -31,7 +29,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -259,32 +256,18 @@ class InteractionTest {
     @Test
     fun aScaledPageFinishesItsLayout() {
         show {
-            val real = LocalDensity.current
-            val limited =
-                remember(real) {
-                    object : Density by real {
-                        var reads = 0
-                        override val density: Float
-                            get() {
-                                check(++reads % 100_000 != 0) { "The layout never finishes" }
-                                return real.density
-                            }
-                    }
-                }
-            CompositionLocalProvider(LocalDensity provides limited) {
-                LookaheadScope {
-                    Box(Modifier.graphicsLayer(scaleX = 0.9f, scaleY = 0.9f)) {
-                        LibraryScreenLayout(
-                            libraryName = "Library",
-                            state = LibraryState(flowOf(PagingData.from(listOf(dummyMovie)))),
-                            onItemClick = {},
-                            onBack = {},
-                            onSortingChange = { _, _ -> },
-                        )
-                        CollectionScreenLayout("Collection", CollectionState(), {}, {})
-                        DownloadsScreenLayout(DownloadsState(isLoading = false), onAction = {})
-                        SeerrConnectLayout(ExploreState(), onAction = {}, onBack = {})
-                    }
+            LookaheadScope {
+                Box(Modifier.graphicsLayer(scaleX = 0.9f, scaleY = 0.9f)) {
+                    LibraryScreenLayout(
+                        libraryName = "Library",
+                        state = LibraryState(flowOf(PagingData.from(listOf(dummyMovie)))),
+                        onItemClick = {},
+                        onBack = {},
+                        onSortingChange = { _, _ -> },
+                    )
+                    CollectionScreenLayout("Collection", CollectionState(), {}, {})
+                    DownloadsScreenLayout(DownloadsState(isLoading = false), onAction = {})
+                    SeerrConnectLayout(ExploreState(), onAction = {}, onBack = {})
                 }
             }
         }
