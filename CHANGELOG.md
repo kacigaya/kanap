@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- The app no longer freezes after a back swipe on a library, a collection, Downloads, or a Seerr page.
+- Home shows Suggested first, above Continue watching.
+- In French, the button that clears your recent searches now has the correct text, "Tout effacer".
+
+Requires Android 10 or later. Version 0.5.0 and later can install this one from Settings. Otherwise, install the APK for your device over the previous version. Use `SHA256SUMS.txt` to check the file.
+
 ## 0.7.1
 
 - The suggestions on Home stay the same when you come back to it. They change when you refresh Home or start the app again.
