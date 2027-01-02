@@ -266,7 +266,7 @@ class InteractionTest {
                         var reads = 0
                         override val density: Float
                             get() {
-                                check(++reads % 1_000_000 != 0) { "The layout never finishes" }
+                                check(++reads % 100_000 != 0) { "The layout never finishes" }
                                 return real.density
                             }
                     }
