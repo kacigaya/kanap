@@ -384,6 +384,7 @@
     <string name="search_seerr_loading">Searching Seerr</string>
     <string name="collection_label">Collection</string>
     <string name="search_recent">Recent searches</string>
+    <string name="search_recent_clear">Clear all</string>
     <string name="search_recent_remove">Remove %1$s</string>
     <string name="item_actions">Show actions</string>
     <string name="mark_as_watched">Mark as watched</string>
