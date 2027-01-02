@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -115,7 +114,7 @@ fun ExploreListScreen(
     RequestedSnackbar(viewModel)
 
     Scaffold(
-        modifier = Modifier.fillMaxSize().recalculateWindowInsets(),
+        modifier = Modifier.fillMaxSize(),
         topBar = { PageTopBar(title = stringResource(list.title), onBack = navigateBack) },
     ) { innerPadding ->
         RefreshBox(

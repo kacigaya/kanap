@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
@@ -78,7 +77,7 @@ internal fun SeerrConnectLayout(
     onBack: () -> Unit,
 ) {
     Scaffold(
-        modifier = Modifier.fillMaxSize().recalculateWindowInsets(),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             PageTopBar(title = stringResource(CoreR.string.seerr_connect_title), onBack = onBack)
         },

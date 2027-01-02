@@ -125,6 +125,7 @@ To record them on GitHub instead, once `ci.yml` is on `main`, run `gh workflow r
 
 ## Gotchas
 
+- Never use `Modifier.recalculateWindowInsets()` in a page. The shared pictures place each page twice per frame, and while the page is scaled (back card, push, pop) the two positions differ, so the layout never finishes and the app freezes. `NavigationSuiteScaffold` already consumes the inset of the rail.
 - Room schemas are in `core/schemas/` and are committed. A change to an entity needs a new database version, a migration, and a new schema file. Do not delete old ones.
 - Translations came from Findroid and have no Weblate project now. Root `lint.xml` ignores `MissingTranslation`.
 - All strings are in `core/src/main/res/values/strings.xml`.
