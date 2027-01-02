@@ -39,7 +39,7 @@ export const site: SiteConfig = {
   preview: "dark",
   screen: {
     src: "screen.jpg",
-    alt: "The Kanap home screen in the dark theme: Continue Watching with a button that resumes Caminandes: Gran Dillama, a stack of suggestions with Sahara and its logo in front, Latest Movies, and a navigation bar with Search beside it.",
+    alt: "The Kanap home screen in the dark theme: a stack of suggestions with Sahara and its logo in front, Continue Watching with a button that resumes Caminandes: Gran Dillama, Latest Movies, and a navigation bar with Search beside it.",
     width: 564,
     height: 1254,
   },
