@@ -377,6 +377,7 @@
     <string name="search_seerr_loading">Recherche sur Seerr</string>
     <string name="collection_label">Collection</string>
     <string name="search_recent">Recherches récentes</string>
+    <string name="search_recent_clear">Tout effacer</string>
     <string name="search_recent_remove">Retirer %1$s</string>
     <string name="item_actions">Afficher les actions</string>
     <string name="mark_as_watched">Marquer comme vu</string>

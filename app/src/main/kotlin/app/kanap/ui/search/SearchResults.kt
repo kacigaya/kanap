@@ -233,7 +233,7 @@ private fun LazyGridScope.recentItems(
                 onClick = { onAction(SearchAction.OnRecentClear) },
                 shapes = ButtonDefaults.shapes(),
             ) {
-                Text(stringResource(CoreR.string.seerr_clear_all))
+                Text(stringResource(CoreR.string.search_recent_clear))
             }
         }
     }
